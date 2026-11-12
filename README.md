@@ -82,7 +82,6 @@ Start at [docs/README.md](docs/README.md). Most useful:
 - [API surface](docs/architecture/api-surface.md)
 - [Data dictionary](docs/data/data-dictionary.md) and [provenance](docs/data/provenance.md)
 - [Model lifecycle](docs/ml/model-lifecycle.md)
-- [Auth architecture](docs/security/auth-architecture.md)
 - [Contributing](CONTRIBUTING.md)
 
 ## Limitations
