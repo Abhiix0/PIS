@@ -5,7 +5,7 @@ the acceptance criteria for a prompt are verified.
 
 ```text
 [x] 0.1 [x] 0.2 [x] 0.3                                   Phase 0  DoD met [x]
-[ ] 1.1 [ ] 1.2 [ ] 1.3                                   Phase 1  DoD met [ ]
+[x] 1.1 [ ] 1.2 [ ] 1.3                                   Phase 1  DoD met [ ]
 [ ] 2.1 [ ] 2.2 [ ] 2.3                                   Phase 2  DoD met [ ]
 [ ] 3.1 [ ] 3.2 [ ] 3.3                                   Phase 3  DoD met [ ]
 [ ] 4.1 [ ] 4.2 [ ] 4.3 [ ] 4.4 [ ] 4.5 [ ] 4.6 [ ] 4.7 [ ] 4.8   Phase 4  DoD met [ ]

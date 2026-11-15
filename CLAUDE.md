@@ -90,16 +90,16 @@ as each prompt runs them.
 
 | Command | Purpose | Status |
 |---|---|---|
-| `python -m pytest -q` | run backend tests | UNVERIFIED |
-| `ruff check .` | lint | UNVERIFIED |
-| `ruff format --check .` | format check | UNVERIFIED |
-| `mypy` | type check | UNVERIFIED |
-| `lint-imports` | enforce module boundaries | UNVERIFIED |
+| `python -m pytest -q` | run backend tests | verified |
+| `ruff check .` | lint | verified |
+| `ruff format --check .` | format check | verified |
+| `python -m mypy src` | type check | verified |
+| `lint-imports` (or in-process CliRunner) | enforce module boundaries | verified |
 | `alembic upgrade head` | apply migrations | UNVERIFIED |
 | `alembic check` | detect model/migration drift | UNVERIFIED |
 | `python -m nexgauge.content validate` | validate content YAML | UNVERIFIED |
 | `python -m nexgauge.content sync` | publish content to DB | UNVERIFIED |
-| `uvicorn nexgauge.app.main:app` | run API | UNVERIFIED |
+| `uvicorn nexgauge.app.main:app` | run API | verified (binds, /health=200, 404) |
 
 ### Desktop (`desktop/`)
 
