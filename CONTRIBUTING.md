@@ -1,24 +1,46 @@
 # Contributing
 
+NexGauge 2.0 follows the prompt-by-prompt build in `AI_AGENT_PROMPTS.md`.
+
 ## Branching and commits
 
-- Branch from `main` (`feature/<topic>`, `fix/<topic>`, `docs/<topic>`). Work lands through a pull request; do not commit to `main`.
-- Small commits with a prefix as in `git log` (`polish:`, `docs:`, `fix:`, `feat:`). Never commit `.env`, tokens or keys.
+- Branch from `main`: `phase-N/prompt-N.M-slug`
+  (e.g. `phase-1/prompt-1.1-app-skeleton`).
+- Each prompt produces 1–3 focused commits using Conventional Commits:
+  - `feat(engine): ...`
+  - `feat(db): ...`
+  - `fix(security): ...`
+  - `docs: ...`
+  - `test: ...`
+  - `chore: ...`
+- Do not commit to `main` directly in the legacy flow; work lands through a
+  pull request unless running autonomously with explicit approval.
+- Never force-push, rewrite history, or discard uncommitted work.
 
-## Before you push
+## Review expectations
 
-```bash
-make check      # ruff + format check + mypy, then pytest with the coverage floor (.coveragerc)
-make check-ui   # only if you touched apps/desktop
-```
+- Review the plan, not just the code. Check against `MVP_PLAN.md`. Ask: is
+  anything added that is not in scope? Any new dependency? Any silent deviation?
+- Verify test results yourself; re-run verification commands. Do not trust a
+  pasted summary.
+- Inspect the diff (`git diff`, every file) before committing. Read the tests:
+  could they fail if the code were wrong?
+- Keep commits focused. Update docs when behavior changes, in the same commit.
+- Never accept code merely because tests pass.
+- Record architectural decisions when they change in `docs/adr/` and in the AI
+  collaboration log in `ENGINEERING_DECISIONS.md`.
 
-`make check` needs a live PostgreSQL and `TEST_ADMIN_DATABASE_URL` (a role that can CREATE DATABASE). Without a DB, run the DB-free subset listed in the README and say so in the PR. Report only checks you ran. Do not weaken or delete a test to make it pass.
+## When things go wrong
 
-## Rules
-
-- **Migrations**: schema changes are a new numbered file in `sql/migrations/` with the next free prefix (see `sql/migrations/README.md`). Never edit an applied file. Check a new migration on a clean database. There is no other schema path.
-- **Routes**: a new route needs a row in `docs/architecture/api-surface.md` and a test (an auth test for `/api/v1`).
-- **Synthetic data**: the only synthetic data is `sql/seed.sql` (local/test). A failed provider call must never fall back to synthetic data. Never present synthetic-derived results as a user's real activity. Record `provenance` for every datum; never invent timestamps from aggregates.
-- **ML changes**: the score is a readiness *proxy*, never a hiring/placement prediction. Any model, feature or label change needs a documented baseline, experiment and evaluation (`docs/ml/experiment-protocol.md`), a candidate bundle that passes the smoke test, operator approval, and a rollback path (`docs/ml/model-lifecycle.md`). Adding a feature touches the SQL, `features/compute.py`, `ml/labels.py`, `ml/train.py`, `ml/predict.py` and `docs/data/data-dictionary.md`.
-- **Dependencies**: no LLM, vector DB, queue, Redis or new model family without a written requirement.
-- **Docs**: describe what the code does. Mark anything you did not verify as unverified. New docs go in the topical folder listed in `docs/README.md`, not in stage- or date-named folders.
+- Tests fail: diagnose the root cause before changing anything. State the
+  hypothesis, then fix the code or the test and say which and why. Never delete
+  or weaken a test without a written reason.
+- A proposed change conflicts with the plan: write an ADR first, update
+  `MVP_PLAN.md`, then continue — or keep the plan.
+- Output is incomplete (stubs, TODOs): reject and require implementation or a
+  written out-of-scope reason.
+- A claim has no command output: require it to be run and shown.
+- Files outside scope were touched: revert them and re-prompt with the
+  exclusion stated.
+- A new library is wanted: default answer is no; require the specific
+  requirement it solves.

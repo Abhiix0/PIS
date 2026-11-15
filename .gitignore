@@ -25,3 +25,21 @@ experiments/*
 experiments/spikes/*
 !experiments/spikes/github_calendar_spike.py
 .coverage
+
+# --- NexGauge 2.0 ---
+# generated OpenAPI schema is committed; backend lockfile committed
+backend/.venv/
+backend/dist/
+backend/build/
+# generated types are committed for drift detection
+desktop/.vite/
+desktop/dist/
+desktop/src-tauri/target/
+desktop/.eslintcache
+# local env files (kept out of git)
+desktop/.env.local
+*.local
+# e2e artifacts
+e2e/playwright-report/
+e2e/test-results/
+e2e/.cache/

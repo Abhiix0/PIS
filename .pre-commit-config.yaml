@@ -1,0 +1,18 @@
+# Pre-commit hooks for NexGauge 2.0.
+# Phase 0: language-agnostic hooks only. Language-specific hooks (ruff, mypy,
+# eslint, prettier, cargo) are added by their prompts.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+        # content YAML may use multi-document and custom tags; keep it permissive
+        args: [--allow-multiple-documents]
+      - id: check-added-large-files
+        args: [--maxkb=512]
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2
+    hooks:
+      - id: gitleaks

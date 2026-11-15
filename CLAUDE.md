@@ -1,72 +1,140 @@
 # CLAUDE.md
 
-Guidance for Claude Code in this repository. Verify files and commands against the repo before relying on them; do not assume they exist.
+Guidance for AI coding agents (Claude Code and others) working on NexGauge 2.0.
+The authoritative design is `MVP_PLAN.md`; the operating manual is
+`AI_AGENT_PROMPTS.md`.
 
-## Documents
+## Standing Preamble
 
-- `docs/README.md` — index of all documentation (topical folders: architecture, data, ml, security, ops, research, design, product, history).
-- `docs/architecture/current-state.md` — verified description of today's system, known limitations, open decisions.
-- `docs/product/PIS_PRD.md` — product specification (open decisions in §19). The implementation plan was deleted; `docs/history/` is historical.
-- `CONTRIBUTING.md` — branching, `make check`, migration/synthetic-data/ML rules.
+You are a senior engineer working on NexGauge 2.0: a desktop (Tauri 2 + React +
+TypeScript) tool that shows a student which software skills they have
+DEMONSTRATED vs only CLAIMED vs UNKNOWN, with traceable recommendations and
+immutable history. Backend: FastAPI, Pydantic v2, SQLAlchemy 2, Alembic,
+PostgreSQL. Authoritative design: `MVP_PLAN.md` (cited as §N). Operating manual:
+`AI_AGENT_PROMPTS.md`.
 
-## Product and stack
+### NON-NEGOTIABLES
 
-NexGauge (Personal Career Intelligence System; formerly Placement Intelligence System, PIS) scores student **placement-readiness** from coding (LeetCode) and GitHub activity plus CGPA. PostgreSQL 15 (SQL feature engineering) → FastAPI (`app/`) → the desktop client (`apps/desktop/`, HTTP client of `/api/v1`). Python 3.11, scikit-learn RandomForest, pandas, `psycopg2` only (no SQLAlchemy usage, although it is in `requirements.txt`) via one `ThreadedConnectionPool` in `ingest/db_connection.py`. Docker Compose: `db`, `api`.
+- Missing is not zero. Never merge declared / observed / assessed / evaluated
+  evidence silently. No composite score. No prediction of hiring or placement.
+  No ML. CGPA never enters the engine.
+- The backend owns all business rules. The frontend renders what the engine
+  produced.
+- Budget is Rs 0/month. No paid services, no card-required services, no AWS.
+  Flag anything that could incur charges and stop.
+- Do NOT add dependencies, technologies, abstraction layers, or features that
+  are not in the plan. If you believe one is needed, STOP and ask.
+- The legacy repository code (`app/`, `apps/`, `services/`, `ingest/`, `sql/`,
+  `ml/`, `models/`, `features/`, `experiments/`, `dashboard/`, `insights/`, and
+  the legacy `docs/`, `tests/`, `deploy/aws/`) is read-only reference. Never
+  modify, import, or delete it. New code lives under `backend/`, `desktop/`,
+  `content/`, `engine/`, `e2e/`, `deploy/` (new files only).
+- Never commit secrets. Never log tokens, emails, or usernames. Never store
+  tokens in web storage.
+
+### WORKFLOW (strict)
+
+PLAN -> IMPLEMENT -> TEST -> AUDIT -> report. Propose commits (Conventional
+Commits); the owner commits unless running autonomously with explicit approval.
+
+1. Inspect before editing: read the files named in the prompt and anything they
+   import; summarize what you found, including anything that contradicts the
+   plan.
+2. PLAN: list files to create/change, approach, risks, open questions.
+3. Implement only the requested scope. No unrelated refactors. Follow existing
+   conventions.
+4. If you find a significant conflict with `MVP_PLAN.md` or an approved
+   decision: STOP and report. Do not silently change the approved architecture.
+5. Write meaningful tests with the feature. Run the verification commands. Show
+   real output (trimmed). Never claim success without evidence. Mark anything
+   you could not run as UNVERIFIED.
+6. AUDIT your own diff against the acceptance criteria, line by line, and list
+   gaps honestly.
+
+### FINAL REPORT FORMAT
+
+(a) Files changed (b) Key decisions and why (c) Commands run + results
+(d) Tests added and what each proves (e) UNVERIFIED items (f) Deviations / ADRs
+needed (g) Proposed commit messages.
 
 ## Repository map
 
-| Path | Role |
-|---|---|
-| `app/` | FastAPI app (`main.py` lifespan fails fast on DB/model problems), `routers/v1.py` (`/api/v1/*` + `/auth/logout`), `routers/admin.py` (operator). Route table: `docs/architecture/api-surface.md`; all errors use one `{error:{code,message,request_id}}` envelope |
-| `services/sync.py` | Real-user sync lifecycle (`sync_runs`, `source_observations`, quarantine); routes in `app/routers/v1.py` |
-| `services/privacy.py` | Export, account deletion, audit events |
-| `ingest/` | `leetcode_api.py`/`github_api.py` (provider adapters -> typed `Observation`, raise `ProviderError`; `provider.py`), `validators.py`, `db_connection.py` (`get_connection`, `fetch_all` for read-only dict queries) |
-| `features/compute.py` | Runs feature SQL, loads, MinMax-scales, writes `models/scaler.pkl` and `features/*.csv` |
-| `sql/` | `migrations/` (ordered; the only schema path, run by `python -m ingest.migrate`), `seed.sql` (demo data, local/test only), `feature_engineering.sql` (full table) |
-| `ml/` | `labels.py` (constructed labels), `train.py`, `bundle.py` (registry; `bootstrap` = local-only activation as `local-bootstrap`), `predict.py` (batch, boot-time) |
-| `models/` | `bundles/<version>/` (immutable model bundles, registry in `model_versions`; `ml/bundle.py`), `staging/` for training output. Legacy top-level `.pkl` are unused |
-| `tests/` | pytest; see below |
-| `venv/` | Local virtualenv, git-ignored; ignore it |
+```
+MVP_PLAN.md              Authoritative design (cited as §N)
+AI_AGENT_PROMPTS.md      Operating manual (prompts, phases)
+IMPLEMENTATION_PROGRESS.md  Phase-by-phase status
+CLAUDE.md                This file
+CONTRIBUTING.md          Branching, commits, review
+ENGINEERING_DECISIONS.md ADR index + AI collaboration log
+content/                 Versioned content (YAML): taxonomy, question_bank,
+                         rubrics, rules, recommendations, explanations
+backend/                 FastAPI modular monolith (src package: nexgauge)
+desktop/                 Tauri 2 + React + TS app
+engine/                  (legacy placeholder; the pure engine lives at
+                         backend/src/nexgauge/engine per §22)
+e2e/                     Playwright end-to-end tests
+deploy/                  docker-compose.yml (+ legacy aws/ reference, unused)
+docs/adr/                Architecture decision records
+docs/domain/             domain-model, engine-spec, content-schemas, api-contract
+docs/security/           security design
+docs/ops/                ops: local-dev, testing, content, runbook
+docs/legacy-reference/   Archived legacy docs (read-only, may be inaccurate)
+```
 
 ## Commands
 
-Verified by inspecting files unless marked **(ran)**.
+Commands are UNVERIFIED until a prompt verifies them. Replace TODO/UNVERIFIED
+as each prompt runs them.
 
-```bash
-cp .env.example .env            # DATABASE_URL required; GITHUB_TOKEN optional; AUTH_ISSUER/AUTH_AUDIENCE/AUTH_JWKS_URL required in staging/production
-make up                         # docker-compose up --build (API :8000/docs)
-make down | make down-clean     # stop | stop and wipe DB volume
-make test                       # pytest inside api container (docker-compose exec)
-make test-local                 # pytest tests/ -v --tb=short (needs live DB + models/)
-make health | make logs
-python -m features.compute && python -m ml.train && python -m ml.bundle bootstrap && python -m ml.predict   # entrypoint.sh boot order (train makes a candidate; activate via ml.bundle), then uvicorn app.main:app
-# No DB/models needed:
-pytest tests/test_core.py tests/test_github_api.py tests/test_leetcode_api.py tests/test_config.py tests/test_route_coverage.py
-make check                      # lint + mypy + pytest with coverage floor (needs DB and TEST_ADMIN_DATABASE_URL, a role that can CREATE DATABASE)
+### Backend (`backend/`)
+
+| Command | Purpose | Status |
+|---|---|---|
+| `python -m pytest -q` | run backend tests | UNVERIFIED |
+| `ruff check .` | lint | UNVERIFIED |
+| `ruff format --check .` | format check | UNVERIFIED |
+| `mypy` | type check | UNVERIFIED |
+| `lint-imports` | enforce module boundaries | UNVERIFIED |
+| `alembic upgrade head` | apply migrations | UNVERIFIED |
+| `alembic check` | detect model/migration drift | UNVERIFIED |
+| `python -m nexgauge.content validate` | validate content YAML | UNVERIFIED |
+| `python -m nexgauge.content sync` | publish content to DB | UNVERIFIED |
+| `uvicorn nexgauge.app.main:app` | run API | UNVERIFIED |
+
+### Desktop (`desktop/`)
+
+| Command | Purpose | Status |
+|---|---|---|
+| `npm ci` | install | UNVERIFIED |
+| `npm run dev` | web dev server | UNVERIFIED |
+| `npm run tauri dev` | tauri window | UNVERIFIED |
+| `npm run typecheck` | tsc --noEmit | UNVERIFIED |
+| `npm run lint` | eslint | UNVERIFIED |
+| `npm run format:check` | prettier check | UNVERIFIED |
+| `npm run gen:api` | regenerate types from OpenAPI | UNVERIFIED |
+| `npm test` | vitest | UNVERIFIED |
+| `npm run build` | vite build | UNVERIFIED |
+
+### E2E / Rust
+
+| Command | Purpose | Status |
+|---|---|---|
+| `npx playwright test` | e2e | UNVERIFIED |
+| `cargo test` (in `desktop/src-tauri`) | rust unit tests | UNVERIFIED |
+
+## Module dependency rules (MVP_PLAN §22)
+
+`backend/src/nexgauge/<module>/{router.py,schemas.py,service.py,models.py}`.
+Files exist only when needed. **No repository layer**; services use the
+SQLAlchemy `Session` directly.
+
+Allowed dependency direction (enforced by `import-linter`):
+
 ```
-
-Make targets take the interpreter via `make PY=<path-to-venv-python> ...` (default `python`, which may lack `psycopg2`). With `TEST_ADMIN_DATABASE_URL` set, the test session builds its own migrated, seeded throwaway database. `docs/architecture/audit-report.md` lists what was last run (Phase 1b: 277 backend tests, coverage 82.50%; desktop 55 tests) and what was never verified (Docker, Tauri, Terraform, remote CI, live IdP).
-
-Real users get `insufficient_evidence` from `POST /api/v1/assessments`, never a score. The GitHub daily-calendar collector is off unless `GITHUB_CALENDAR_ENABLED=true` (default `false`, needs `GITHUB_TOKEN`).
-
-## Execution flow
-
-Real users: `PUT /api/v1/integrations/{provider}` → `POST .../sync` (202, background `services.sync.execute_run`) → `source_observations` → `POST /api/v1/assessments` snapshots evidence (`insufficient_evidence`, no score). Operators: `/admin/retrain` → candidate bundle → approve → activate. Boot (`entrypoint.sh`, local only): migrate → `features.compute` → `ml.train` → `ml.bundle bootstrap` → `ml.predict`.
-
-## Conventions
-
-- Adding a feature touches `sql/feature_engineering.sql`, `features/compute.py` (`SCALE_COLS`, scaler), `ml/labels.py`, `ml/train.py`, `ml/predict.py`, and the `features` table.
-- Schema changes = a new numbered file in `sql/migrations/` (applied in filename order, recorded in `schema_migrations`; never edit an applied file). No other schema path exists. Config lives in `config.py` (`APP_ENV`, `validate()`).
-- A new route needs a row in `docs/architecture/api-surface.md` (a test compares it to `app.routes`) and a test.
-- Match surrounding style (psycopg2 `get_connection()` context manager, Pydantic schemas, flat routers). No wholesale rewrites.
-- Tests: pytest, external HTTP mocked with `unittest.mock`; API tests (`test_api_v1.py`, `test_sync.py`, `test_auth.py`) hit a real DB migrated with `python -m ingest.migrate --seed`; `tests/test_migrate.py` DB tests need `TEST_ADMIN_DATABASE_URL` (a role that can CREATE DATABASE) and use a throwaway database. New logic gets a test; schema changes need a clean-database check.
-- Workflow: inspect → plan → implement → test → review. Report only checks you actually ran.
-
-## Mandatory safeguards
-
-- **Synthetic data**: the random generators were removed; the only synthetic data is `sql/seed.sql` (local/test), and the `provenance` column on `coding_activity`/`github_activity` defaults to `synthetic`. A failed provider call never falls back to synthetic data. Never add hidden fallbacks; synthetic data belongs only in labelled demo/test paths. Do not describe synthetic-derived results as the user's real activity.
-- **Provenance**: real-user provider data is stored only as `source_observations` (migration 005) with `provenance`, `granularity`, `event_at_precision`, and a `sync_run_id`; LeetCode is aggregate-only (no solve dates, disabled unless `LEETCODE_INTEGRATION_ENABLED`). Never invent exact timestamps from aggregates; GitHub `commit_date`/`event_at` is the repo's `pushed_at` (precision `repo_push`), not a commit date. Record the source of every datum. Feature definitions: `docs/data/data-dictionary.md`.
-- **ML claims**: labels are a weighted formula of the same features plus fixed-seed Gaussian noise (σ=5). The models learn that formula, not placement outcomes, on ~8 seed students. Never claim they predict hiring/placement; call the output a readiness *proxy score*. Any ML change needs documented baseline, experiment, and evaluation; promote models only after validation and smoke test with a rollback path.
-- **Security**: `app/auth.py` verifies IdP-issued RS256 JWTs (see `docs/security/auth-architecture.md`); every route except `/health*` requires a token. `/admin/*` is operator-only (role claim `pis_operator`); user data lives in `profiles`, scoped by `user_id` in the SQL itself. Never expose one user's records via an identifier alone. Real-user ingestion runs only through `/api/v1/integrations/*` (owner-scoped, public usernames, per-connection cooldown; see `docs/data/provenance.md`). staging/production refuse to start without AUTH_* settings.
-- **Secrets**: never commit `.env`, tokens, or admin keys; never print them; never embed server secrets in any client bundle. The `Dockerfile` does `COPY . .`; `.dockerignore` excludes `.env`, but do not push images built from a tree with other local secrets.
-- Do not add an LLM, vector DB, queue, Redis, Kubernetes, microservices, or new model family without a written requirement and rationale.
+core  <-  identity  <-  profiles  <-  taxonomy  <-  evidence
+   <-  {integrations, assessments, projects}  <-  snapshots
+   <-  {recommendations, progress}
+engine         imports ONLY the standard library and its own dataclasses
+privacy, audit depend on core only and use registered per-module hooks
+                (export_user_data, delete_user_data) instead of importing models
+```
