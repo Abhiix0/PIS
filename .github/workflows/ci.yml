@@ -1,0 +1,37 @@
+name: ci
+
+# Phase 0 CI skeleton: docs link check + secret scan only.
+# Later prompts add backend, desktop, rust, and e2e jobs.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs-and-secrets:
+    name: docs links & secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # full history for gitleaks
+          fetch-depth: 0
+      - name: Markdown link check (docs)
+        uses: lycheeverse/lychee-action@v2
+        with:
+          # Check links inside docs (excluding legacy-reference) and top-level docs.
+          args: >
+            --no-progress
+            --exclude 'docs/legacy-reference'
+            'docs/**/*.md'
+            '*.md'
+          fail: true
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
