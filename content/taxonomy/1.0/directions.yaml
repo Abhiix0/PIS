@@ -1,0 +1,47 @@
+# NexGauge taxonomy 1.0 — career directions and reference targets.
+# Source: MVP_PLAN.md §15.3. Targets use level numbers (MVP targets never
+# exceed 2). criticality is core or supporting.
+#
+# IMPORTANT: these are opinions. The UI states:
+#   "Reference profile defined by the NexGauge author; not derived from hiring
+#    data."
+# They are unvalidated (MVP_PLAN.md §12 O9, §40).
+
+version: "1.0"
+
+directions:
+  - key: "backend"
+    label: "Backend engineering"
+    description: "Server-side software engineering: APIs, data, reliability."
+    introduced_in: "1.0"
+    targets:
+      - { skill_key: "PF.core_constructs",      target_level: 2, criticality: "core" }
+      - { skill_key: "PF.reading_debugging",    target_level: 2, criticality: "supporting" }
+      - { skill_key: "PF.modularity",          target_level: 2, criticality: "supporting" }
+      - { skill_key: "BE.api_design",           target_level: 2, criticality: "core" }
+      - { skill_key: "BE.auth_access",          target_level: 2, criticality: "core" }
+      - { skill_key: "BE.reliability",          target_level: 2, criticality: "core" }
+      - { skill_key: "DB.modeling",             target_level: 2, criticality: "core" }
+      - { skill_key: "DB.querying",             target_level: 2, criticality: "core" }
+      - { skill_key: "DB.transactions_integrity", target_level: 2, criticality: "core" }
+      - { skill_key: "SE.version_control",      target_level: 2, criticality: "supporting" }
+      - { skill_key: "SE.testing",              target_level: 2, criticality: "supporting" }
+      - { skill_key: "SE.delivery",             target_level: 1, criticality: "supporting" }
+
+  - key: "general_software"
+    label: "General software engineering"
+    description: "Broad software engineering readiness across fundamentals and practices."
+    introduced_in: "1.0"
+    targets:
+      - { skill_key: "PF.core_constructs",      target_level: 2, criticality: "core" }
+      - { skill_key: "PF.reading_debugging",    target_level: 2, criticality: "core" }
+      - { skill_key: "PF.modularity",          target_level: 2, criticality: "supporting" }
+      - { skill_key: "BE.api_design",           target_level: 1, criticality: "supporting" }
+      - { skill_key: "BE.auth_access",          target_level: 1, criticality: "supporting" }
+      - { skill_key: "BE.reliability",          target_level: 1, criticality: "supporting" }
+      - { skill_key: "DB.modeling",             target_level: 1, criticality: "supporting" }
+      - { skill_key: "DB.querying",             target_level: 2, criticality: "core" }
+      - { skill_key: "DB.transactions_integrity", target_level: 1, criticality: "supporting" }
+      - { skill_key: "SE.version_control",      target_level: 2, criticality: "core" }
+      - { skill_key: "SE.testing",              target_level: 1, criticality: "supporting" }
+      - { skill_key: "SE.delivery",             target_level: 1, criticality: "supporting" }

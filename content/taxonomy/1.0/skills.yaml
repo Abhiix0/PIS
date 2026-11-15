@@ -1,0 +1,130 @@
+# NexGauge taxonomy 1.0 — skills.
+# Source: MVP_PLAN.md §15.1. Keys are stable and never reused.
+# artifact_ceiling: 3 only for skills with a verified deterministic (D) level-3
+# project criterion (SE.version_control, SE.testing, SE.delivery). All others
+# cap at 2 (working). See MVP_PLAN.md §17.5.
+
+version: "1.0"
+
+skills:
+  - key: "PF.core_constructs"
+    dimension_key: "PF"
+    dimension_label: "Programming fundamentals"
+    label: "Core constructs"
+    description: "Control flow, data types, functions, and basic error handling."
+    introduced_in: "1.0"
+    retired_in: null
+    assessable: true
+    artifact_ceiling: 2
+
+  - key: "PF.reading_debugging"
+    dimension_key: "PF"
+    dimension_label: "Programming fundamentals"
+    label: "Reading and debugging"
+    description: "Tracing code, predicting output, and locating defects."
+    introduced_in: "1.0"
+    retired_in: null
+    assessable: true
+    artifact_ceiling: 2
+
+  - key: "PF.modularity"
+    dimension_key: "PF"
+    dimension_label: "Programming fundamentals"
+    label: "Modularity"
+    description: "Decomposing into functions/classes/modules; separation of concerns."
+    introduced_in: "1.0"
+    retired_in: null
+    assessable: true
+    artifact_ceiling: 2
+
+  - key: "BE.api_design"
+    dimension_key: "BE"
+    dimension_label: "Backend engineering"
+    label: "API design"
+    description: "HTTP semantics, resources, status codes, validation at the boundary."
+    introduced_in: "1.0"
+    retired_in: null
+    assessable: true
+    artifact_ceiling: 2
+
+  - key: "BE.auth_access"
+    dimension_key: "BE"
+    dimension_label: "Backend engineering"
+    label: "Auth and access"
+    description: "Authentication vs authorization, sessions/tokens, ownership checks."
+    introduced_in: "1.0"
+    retired_in: null
+    assessable: true
+    artifact_ceiling: 2
+
+  - key: "BE.reliability"
+    dimension_key: "BE"
+    dimension_label: "Backend engineering"
+    label: "Reliability"
+    description: "Timeouts, retries, idempotency, error handling, and logging."
+    introduced_in: "1.0"
+    retired_in: null
+    assessable: true
+    artifact_ceiling: 2
+
+  - key: "DB.modeling"
+    dimension_key: "DB"
+    dimension_label: "Database engineering"
+    label: "Modeling"
+    description: "Tables, keys, relationships, and normalization trade-offs."
+    introduced_in: "1.0"
+    retired_in: null
+    assessable: true
+    artifact_ceiling: 2
+
+  - key: "DB.querying"
+    dimension_key: "DB"
+    dimension_label: "Database engineering"
+    label: "Querying"
+    description: "Joins, aggregation, indexes, and reading query plans."
+    introduced_in: "1.0"
+    retired_in: null
+    assessable: true
+    artifact_ceiling: 2
+
+  - key: "DB.transactions_integrity"
+    dimension_key: "DB"
+    dimension_label: "Database engineering"
+    label: "Transactions and integrity"
+    description: "Transactions, isolation, constraints, and concurrency hazards."
+    introduced_in: "1.0"
+    retired_in: null
+    assessable: true
+    artifact_ceiling: 2
+
+  - key: "SE.version_control"
+    dimension_key: "SE"
+    dimension_label: "Software engineering practices"
+    label: "Version control"
+    description: "Commits, branches, and pull-request workflow."
+    introduced_in: "1.0"
+    retired_in: null
+    assessable: true
+    artifact_ceiling: 3
+
+  - key: "SE.testing"
+    dimension_key: "SE"
+    dimension_label: "Software engineering practices"
+    label: "Testing"
+    description: "Unit/integration tests, fixtures, and what to test."
+    introduced_in: "1.0"
+    retired_in: null
+    assessable: true
+    artifact_ceiling: 3
+
+  - key: "SE.delivery"
+    dimension_key: "SE"
+    dimension_label: "Software engineering practices"
+    label: "Delivery"
+    description: "CI, containers, configuration, and deployment."
+    introduced_in: "1.0"
+    retired_in: null
+    assessable: true
+    artifact_ceiling: 3
+
+skill_mappings: []
