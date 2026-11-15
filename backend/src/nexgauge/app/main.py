@@ -1,0 +1,51 @@
+"""FastAPI application factory.
+
+All domain routers are mounted under `/api/v1`; health endpoints are mounted at
+the root (unauthenticated). CORS is added in Prompt 3.1 with auth.
+"""
+
+from __future__ import annotations
+
+from fastapi import FastAPI
+
+from nexgauge.app.health import router as health_router
+from nexgauge.core.errors import install_error_handlers
+from nexgauge.core.logging import setup_logging
+from nexgauge.core.middleware import (
+    BodySizeLimitMiddleware,
+    RequestIDMiddleware,
+    RequestLoggingMiddleware,
+)
+from nexgauge.core.settings import Settings, get_settings
+
+DESCRIPTION = (
+    "NexGauge is an evidence-based Personal Career Intelligence System. "
+    "It shows which software skills a student has demonstrated vs only claimed "
+    "vs unknown, with traceable next steps and immutable history. No composite "
+    "score; no placement or hiring prediction."
+)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    setup_logging()
+    app_settings = settings or get_settings()
+
+    app = FastAPI(
+        title="NexGauge",
+        version="0.1.0",
+        description=DESCRIPTION,
+    )
+
+    # Middleware order (outermost -> innermost): Logging, RequestID, BodySize.
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=app_settings.max_request_body_bytes)
+    app.add_middleware(RequestIDMiddleware)
+    app.add_middleware(RequestLoggingMiddleware)
+
+    install_error_handlers(app)
+
+    app.include_router(health_router)
+
+    return app
+
+
+app = create_app()

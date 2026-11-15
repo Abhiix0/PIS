@@ -66,6 +66,43 @@ key files, tests/verification actually run with results, and the commit.
 ### Commit
 - (pending in this working tree; committed at end of Phase 0.)
 
+## Phase 1 — Backend foundation
+
+### Prompt 1.1 — FastAPI skeleton, errors, logging, module boundaries
+- **Status:** done.
+- **Implemented:** `backend/pyproject.toml` (hatchling, pip — ADR 0004) with
+  ruff (E,F,I,B,UP,S,SIM), mypy (strict on core+engine), pytest, coverage and
+  import-linter config. `nexgauge.core.settings` (env-driven; production rejects
+  wildcard CORS; auth settings are optional placeholders until 3.1).
+  `nexgauge.core.errors` (exception hierarchy + RFC 9457 problem+json handler
+  with `code`/`request_id`; unexpected -> `internal_error` with no internals).
+  `nexgauge.core.logging` (JSON formatter; contextvars for request_id/user_id;
+  `RedactingFilter` strips Authorization/cookie headers). `nexgauge.core.clock`
+  (injectable SystemClock/FixedClock). `nexgauge.core.middleware` — **pure ASGI**
+  (not BaseHTTPMiddleware) `RequestIDMiddleware`, `BodySizeLimitMiddleware`
+  (fixed-length + chunked), `RequestLoggingMiddleware`. `nexgauge.app.main`
+  `create_app()` + `/health`; `nexgauge.app.health`.
+- **Key decisions:** pip over uv (ADR 0004). Rewrote middleware as pure ASGI
+  after BaseHTTPMiddleware caused nondeterministic TestClient/anyio deadlocks.
+  Import-linter `forbidden` contract used for engine isolation (the `independence`
+  `unwanted_imports` option is invalid in import-linter 2.16).
+- **Tests added (17):** problem+json shape for 404/422/500-injected (no internals
+  leaked); request-id generated/echoed/well-formed-accepted/malformed-replaced;
+  body-size cap rejects large (fixed + chunked) and allows small; Authorization
+  not logged; redacting filter + JSON formatter; settings wildcard-CORS
+  rejection in production; import-linter passes (in-process CliRunner).
+- **Verification (all run):**
+  - `python -m pytest -q` -> 17 passed in 0.69s
+  - `ruff check .` -> All checks passed
+  - `ruff format --check .` -> 31 files unchanged (formatted)
+  - `python -m mypy src` -> Success: no issues found in 23 source files
+  - `lint-imports` -> 3 contracts kept (module layering, engine isolation,
+    privacy/audit depend only on core); negative proof (engine importing core)
+    fails as expected, then reverted.
+  - `uvicorn nexgauge.app.main:app` -> `/health` returns `{"status":"ok"}`;
+    missing route returns 404.
+- **Commit:** (pending below.)
+
 ## Known issues and deferred work
 - The legacy product code remains in the working tree as read-only reference;
   it is not imported by NexGauge 2.0 and must be excluded from new tooling
