@@ -1,0 +1,47 @@
+# NexGauge 2.0 local development via Docker Compose.
+# Start: docker compose -f deploy/docker-compose.yml up --build
+# Reset DB: docker compose -f deploy/docker-compose.yml down -v && up --build
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nexgauge
+      POSTGRES_PASSWORD: nexgauge
+      POSTGRES_DB: nexgauge_dev
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexgauge -d nexgauge_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5434:5432"
+
+  api:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      APP_ENV: local
+      DATABASE_URL: "postgresql+psycopg://nexgauge:nexgauge@db:5432/nexgauge_dev"
+      CORS_ORIGINS: "http://localhost:5173,tauri://localhost,http://tauri.localhost"
+      # Optional: set a GitHub token to raise API rate limit to 5000/h
+      # GITHUB_TOKEN: ""
+    command: ["sh", "-c", "alembic upgrade head && uvicorn nexgauge.app.main:app --host 0.0.0.0 --port 8000"]
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:

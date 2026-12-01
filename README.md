@@ -1,66 +1,86 @@
-# NexGauge 2.0
+# NexGauge
 
-> **Status: pre-implementation.** NexGauge 2.0 is being built phase by phase.
-> No feature is claimed to work until it is implemented and tested. See
-> `IMPLEMENTATION_PROGRESS.md` for the current state.
+NexGauge is a desktop-first personal career intelligence system. The repository
+contains the NexGauge 2 foundation (`backend/` and `apps/desktop/`) alongside
+the preserved PIS implementation at the repository root. The root implementation
+is historical and is not part of the NexGauge development or deployment path.
 
-NexGauge is an **evidence-based Personal Career Intelligence System** for an
-individual technical student. It shows, with receipts, which software skills a
-student has **demonstrated**, which they have only **claimed**, and which are
-**unknown** against a chosen career direction, then gives traceable next steps
-and tracks whether the *evidence* (not the activity volume) changed.
+## Current implementation
 
-It is a desktop-first tool (Tauri 2 + React + TypeScript) backed by a modular
-FastAPI monolith (Python 3.12, SQLAlchemy 2, Alembic, PostgreSQL).
+- `backend/`: Python 3.12, FastAPI, SQLAlchemy, Alembic, PostgreSQL. The current
+  API implements liveness and database/migration readiness endpoints. The
+  initial schema contains users, profiles, and audit events.
+- `apps/desktop/`: Tauri 2, React, TypeScript, Vite. It has sign-in/session
+  handling, API connectivity, and screens for the planned workflows; those
+  screens are not all backed by NexGauge API endpoints yet.
+- `deploy/docker-compose.yml`: local PostgreSQL and backend only. It uses
+  development-only credentials and does not require paid infrastructure.
+- `MVP_PLAN.md`: product scope. `IMPLEMENTATION_PROGRESS.md`: source-checked
+  implementation status and verification record.
 
-## What NexGauge is
+The legacy root `app/`, `services/`, `ingest/`, `ml/`, `sql/`, root
+`docker-compose.yml`, and root `Dockerfile` are retained as research/reference
+material. Do not use the root compose file for NexGauge: it starts the legacy
+pipeline, which can generate synthetic data and train models during startup.
 
-- A per-**skill** map of capability using a small, honest taxonomy
-  (taxonomy 1.0: 4 dimensions / 12 skills).
-- Four evidence strength classes kept separate and never merged silently:
-  `declared` (self-report), `observed_signal` (public GitHub tree), `assessed`
-  (server-scored assessment), `evaluated_artifact` (deterministic project
-  verification).
-- Categorical capability states — `not_assessed`, `declared_only`,
-  `indicated`, and established levels `not_yet_demonstrated`, `foundational`,
-  `working`, `proficient` — each with a stated meaning.
-- Immutable snapshots, deterministic recommendations, and history comparison
-  that only labels improvement from genuinely new strong evidence.
-- Traceability: every conclusion carries rule ids and links to the evidence
-  behind it.
+## Local development
 
-## What NexGauge is not
+Requirements: Python 3.12, Node.js 22 or newer, Rust stable and the Tauri
+platform prerequisites. Docker Desktop is required for the PostgreSQL compose
+workflow. The frontend can be built without Docker.
 
-- **No placement or hiring predictions.**
-- **No composite "readiness" score.** Capability is categorical, not a number.
-- **No treating missing data as zero.** "Not assessed" is not "assessed and
-  failed".
-- **No GitHub activity as proof of skill.** Public signals can at most
-  *indicate* a skill; they never establish capability.
-- **No fabricated assessment results or fake AI/ML.** The engine is pure,
-  deterministic, explainable logic.
-- **No recommendations without supporting evidence.**
-- **No mixing of synthetic demo data with real user data.** Demo data lives
-  only in a separate throwaway database.
+Start the API and PostgreSQL from the repository root:
 
-## Principles (summary)
+```powershell
+docker compose -f deploy/docker-compose.yml up --build
+```
 
-1. Four evidence categories, never merged silently.
-2. Missing is not zero.
-3. No composite score, no prediction.
-4. Every conclusion has a rule id and evidence references.
-5. Uncertainty is a first-class output.
-6. Snapshots are immutable.
-7. Business rules live on the server; the client only renders.
-8. Privacy by default (public GitHub data only, user-controlled deletion, CGPA
-   never enters the engine).
-9. Smaller and complete beats larger and unfinished.
+The API is at `http://localhost:8000`; liveness is `/health` and readiness is
+`/health/ready`. The compose service waits for PostgreSQL, applies Alembic
+migrations, then starts the API. To apply migrations manually after a schema
+change:
 
-The authoritative specification is `MVP_PLAN.md`; the build order is in
-`AI_AGENT_PROMPTS.md`. Domain contracts are in `docs/domain/`. Architecture
-decisions are in `docs/adr/`. The legacy product is documented (for reference
-only) in `docs/legacy-reference/`.
+```powershell
+docker compose -f deploy/docker-compose.yml exec api alembic upgrade head
+```
 
-## License
+Run the desktop in another terminal:
 
-MIT. See `LICENSE`.
+```powershell
+cd apps/desktop
+npm ci
+npm run dev
+```
+
+For direct backend work, from `backend/` create an environment and install the
+declared development dependencies with `python -m venv .venv`, then
+`.venv\\Scripts\\python -m pip install -e ".[dev]"` on Windows (or
+`source .venv/bin/activate && python -m pip install -e ".[dev]"` on macOS/Linux).
+Copy `.env.example` to `.env` when running the backend or migrations outside
+Compose; set `DATABASE_URL` to a local PostgreSQL database.
+The backend check commands are `python -m pytest`, `ruff check src tests`,
+`ruff format --check src tests`, `mypy src`, and `lint-imports`. Database tests
+need a migrated PostgreSQL database; see `backend/tests/db/conftest.py`.
+
+Frontend checks, from `apps/desktop/`:
+
+```sh
+npm run typecheck
+npm run lint
+npm run format
+npm test
+npm run build
+npm run tauri:build
+```
+
+Set only public OIDC/API values in `apps/desktop/.env.local` (copy
+`apps/desktop/.env.example`). Never place tokens or private keys in `VITE_*`
+variables. Backend settings are listed in `backend/src/nexgauge/core/settings.py`;
+local compose supplies a development database URL.
+
+## Product and architecture notes
+
+`MVP_PLAN.md` is the product specification; `docs/domain/` and `docs/adr/`
+contain domain contracts and decisions. Historical PIS documentation is in
+`docs/legacy-reference/`. AWS Terraform under `deploy/aws/` is experimental and
+is not required for local development or deployment.

@@ -14,6 +14,9 @@ dependencies = [
     "pydantic>=2.9",
     "pydantic-settings>=2.5",
     "uvicorn[standard]>=0.32",
+    "sqlalchemy>=2.0.36",
+    "psycopg[binary]>=3.2",
+    "alembic>=1.14",
 ]
 
 [project.optional-dependencies]
@@ -73,6 +76,7 @@ strict = true
 testpaths = ["tests"]
 addopts = "-ra"
 filterwarnings = ["error::DeprecationWarning"]
+markers = ["integration: tests that require a running PostgreSQL database"]
 
 # --- coverage ---
 [tool.coverage.run]
@@ -90,14 +94,14 @@ root_package = "nexgauge"
 name = "Module layering"
 type = "layers"
 layers = [
-    "core",
-    "identity",
-    "profiles",
-    "taxonomy",
-    "evidence",
-    "integrations | assessments | projects",
-    "snapshots",
     "recommendations | progress",
+    "snapshots",
+    "integrations | assessments | projects",
+    "evidence",
+    "taxonomy",
+    "profiles",
+    "identity",
+    "core",
 ]
 containers = ["nexgauge"]
 

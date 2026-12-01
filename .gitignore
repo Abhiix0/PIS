@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 .env*
 !.env.example
+!backend/.env.example
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
