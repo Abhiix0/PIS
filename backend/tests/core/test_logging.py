@@ -35,6 +35,25 @@ def test_redacting_filter_strips_authorization():
     assert "a=b" not in out
 
 
+def test_redacting_filter_handles_overlapping_and_repeated_headers():
+    record = logging.LogRecord(
+        name="x",
+        level=logging.INFO,
+        pathname="",
+        lineno=0,
+        msg="proxy-authorization: bearer one\nauthorization: bearer two\nx-auth-token: three",
+        args=(),
+        exc_info=None,
+    )
+
+    assert RedactingFilter().filter(record)
+    out = record.getMessage()
+    assert "bearer one" not in out
+    assert "bearer two" not in out
+    assert "three" not in out
+    assert out.count("[redacted]") == 3
+
+
 def test_json_formatter_emits_request_id():
     from nexgauge.core.logging import request_id_var
 

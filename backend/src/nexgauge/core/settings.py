@@ -6,10 +6,10 @@ makes them required in production and enforces their presence at startup.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import AliasChoices, Field, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 AppEnv = Literal["local", "test", "production"]
 
@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     )
 
     # CORS: comma-separated list of origins.
-    cors_origins: list[str] = Field(
+    cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [
             "tauri://localhost",
             "http://tauri.localhost",

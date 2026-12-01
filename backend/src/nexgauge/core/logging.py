@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import sys
 from contextvars import ContextVar
 from datetime import UTC, datetime
@@ -29,6 +30,12 @@ _REDACTED_HEADERS = frozenset(
     }
 )
 _REDACT_VALUE = "[redacted]"
+_REDACTED_HEADER_PATTERN = "|".join(
+    sorted(map(re.escape, _REDACTED_HEADERS), key=len, reverse=True)
+)
+_REDACTION_PATTERN = re.compile(
+    rf"(?im)(?P<header>\b(?:{_REDACTED_HEADER_PATTERN})\s*:\s*)[^\r\n]*"
+)
 
 
 class JsonFormatter(logging.Formatter):
@@ -60,18 +67,9 @@ class RedactingFilter(logging.Filter):
 
     def filter(self, record: logging.LogRecord) -> bool:
         msg = record.getMessage()
-        changed = msg
-        lowered = msg.lower()
-        for h in _REDACTED_HEADERS:
-            marker = f"{h}:"
-            idx = lowered.find(marker)
-            while idx != -1:
-                end = msg.find("\n", idx)
-                if end == -1:
-                    end = len(msg)
-                changed = changed[:idx] + f"{h}: {_REDACT_VALUE}" + changed[end:]
-                lowered = changed.lower()
-                idx = lowered.find(marker, idx + len(marker) + 2)
+        changed = _REDACTION_PATTERN.sub(
+            lambda match: f"{match.group('header')}{_REDACT_VALUE}", msg
+        )
         if changed != msg:
             record.msg = changed
             record.args = ()

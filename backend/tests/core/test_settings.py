@@ -30,3 +30,12 @@ def test_production_accepts_explicit_origins():
 def test_cors_origins_split_from_string():
     s = Settings(app_env="test", cors_origins="a, b ,c")
     assert s.cors_origins == ["a", "b", "c"]
+
+
+def test_cors_origins_split_from_environment(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "local")
+    monkeypatch.setenv("CORS_ORIGINS", "http://localhost:1420,tauri://localhost")
+
+    s = Settings()
+
+    assert s.cors_origins == ["http://localhost:1420", "tauri://localhost"]

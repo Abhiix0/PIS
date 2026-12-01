@@ -9,6 +9,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    pool: "threads",
+    maxWorkers: 1,
     setupFiles: ["./src/test-setup.ts"],
     css: { include: [/tokens.css/] }, // Phase62.test.tsx reads the design tokens as text
   },

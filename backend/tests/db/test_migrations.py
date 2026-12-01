@@ -43,7 +43,7 @@ def test_audit_events_update_rejected(db_session):
         {"a": "login", "t": "user"},
     )
     db_session.flush()
-    with pytest.raises(Exception, match=""):
+    with pytest.raises(Exception):
         db_session.execute(text("UPDATE audit_events SET action='x' WHERE true"))
         db_session.flush()
 
@@ -55,7 +55,7 @@ def test_audit_events_delete_rejected(db_session):
         {"a": "logout", "t": "user"},
     )
     db_session.flush()
-    with pytest.raises(Exception, match=""):
+    with pytest.raises(Exception):
         db_session.execute(text("DELETE FROM audit_events WHERE true"))
         db_session.flush()
 
@@ -114,7 +114,7 @@ def test_immutable_trigger_allows_delete_with_setting(db_session):
     db_session.flush()
 
     # Without the setting: should raise.
-    with pytest.raises(Exception):
+    with pytest.raises(Exception), db_session.begin_nested():
         db_session.execute(text("DELETE FROM _bypass_test WHERE true"))
         db_session.flush()
 

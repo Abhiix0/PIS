@@ -1,129 +1,91 @@
 # NexGauge implementation progress
 
-Phase status is based on repository source and checks run in the current
-workspace. A capability is not considered implemented because it appears in a
-plan or desktop screen.
-
 ## Phase 01 — Audit and stabilization
 
-**Status: BLOCKED.** Source fixes and all available non-database checks are
-complete. Clean database migrations and database-backed tests remain blocked by
-the unavailable Docker engine. Phase 02 must wait for those checks.
+**Status: COMPLETE. Phase 02 readiness: READY.** The previously blocked clean
+database, integration, container, health, frontend worker, and secret-scan checks
+have now been executed. No Phase 02 features were implemented.
 
-### Baseline findings
+### Baseline and implementation status
 
-- The repository contains two products. `backend/` plus `apps/desktop/` are the
-  NexGauge 2 foundation. Legacy PIS code remains at the root (`app/`, `services/`,
-  `ingest/`, `ml/`, `sql/`, and root Docker files).
-- The NexGauge API currently exposes only `GET /health` and `GET /health/ready`
-  from `backend/src/nexgauge/app/health.py`, mounted by
-  `backend/src/nexgauge/app/main.py`. Its initial Alembic migration creates
-  users, profiles, and audit events. Domain package directories and desktop
-  screens do not imply working endpoints.
-- The desktop is Tauri 2 + React 19 + TypeScript + Vite. It has auth/session
-  handling and calls `/api/v1` routes, but those product routes are not present
-  in the NexGauge backend. Several screens cannot complete against this backend.
-- The root compose/entrypoint is the old PIS path; it applies legacy SQL and can
-  run feature generation and ML training. `deploy/docker-compose.yml` is the
-  NexGauge local stack and has no training/data generation step. AWS Terraform
-  is not required for development.
-- `MVP_PLAN.md` and `docs/domain/` describe target requirements, not current
-  capabilities. The previous progress log described a pre-code bootstrap as
-  current product status. The previous root `Makefile` selected the legacy
-  Docker and ML commands by default.
-- Extensive uncommitted work was present before this audit across auth,
-  configuration, health, desktop CSP, workflows, tests, and planning. Existing
-  changes were preserved.
+The repository has two product trees. NexGauge 2 is `backend/` plus
+`apps/desktop/`; legacy PIS code remains at the root. The NexGauge API currently
+mounts liveness and readiness routes only. The first migration creates users,
+profiles, and audit events. The desktop has session handling and product screens,
+but its product API routes are not yet implemented in the NexGauge backend.
 
-### Fixes and cleanup
+The root compose and ML pipeline remain legacy. NexGauge development uses
+`deploy/docker-compose.yml`; it starts PostgreSQL, applies Alembic migrations,
+and starts the backend without ML training or synthetic-data generation.
 
-- Rewrote `README.md` around the actual NexGauge tree and marked the legacy stack
-  as reference-only, including its synthetic-data/training startup path.
-- Replaced root `Makefile` commands with NexGauge compose, migration, backend,
-  frontend, and Tauri targets. The default development path no longer starts the
-  legacy ML pipeline.
-- Added `backend/.env.example`, fixed Alembic URL fallback and warning settings,
-  registered the integration test marker, corrected import-layer ordering,
-  typed the session factory, and fixed backend Ruff findings.
-- Fixed the backend image build order so package source is present before wheel
-  installation. Local compose now applies migrations after PostgreSQL is healthy
-  and probes readiness with Python's standard library (the slim image has no
-  `curl`).
-- Added backend lint/type/import and PostgreSQL test jobs to
-  `.github/workflows/ci.yml`.
-- Formatted three desktop CSS files that failed the configured Prettier check.
-- Confirmed `.env` is ignored and untracked; root `.env.example` is tracked.
-  Gitleaks exists locally but Windows denied executing it, so a full secret scan
-  was not completed. `git diff --check` passed before the final review.
-- No product code, experiments, datasets, or dependencies were deleted: the two
-  implementations overlap and are useful historical/research source. The
-  experimental ML and synthetic-data path is excluded from NexGauge README,
-  Makefile, and deployment compose instructions.
+### Fixes completed
+
+- Corrected the backend Docker build order, compose readiness probe, and local
+  migration startup path.
+- Fixed Pydantic Settings handling of comma-separated `CORS_ORIGINS`; added an
+  environment-source regression test.
+- Fixed an infinite loop in `RedactingFilter` for overlapping/repeated header
+  names; added regression coverage.
+- Fixed database test transaction recovery by containing the expected rejected
+  DELETE in a savepoint.
+- Configured Vitest to use a single thread. The prior default fork pool launched
+  11 workers whose startup timed out on this Windows environment.
+- Kept the verification PostgreSQL volume isolated from all existing Docker
+  projects and volumes. No database was reset or removed.
 
 ### MVP readiness
 
-These ratings describe NexGauge 2 (`backend/` and `apps/desktop/`), not the
-historical PIS product. Evidence is from source inspection.
+These ratings refer to NexGauge 2, not legacy PIS.
 
 | Capability | Status | Evidence |
 |---|---|---|
-| Authentication and authorization | PARTIAL | Desktop OIDC/session flow exists in `apps/desktop/src/auth/`; backend `main.py` mounts no auth or protected router. |
-| Student profiles and onboarding | PARTIAL | `backend/src/nexgauge/profiles/models.py` defines a profile table; no profile endpoint is mounted. Desktop `Dashboard.tsx` calls the absent `/api/v1/me` contract. |
-| Career direction selection | PARTIAL | `Profile.direction_key` and `content/taxonomy/1.0/directions.yaml` exist; no directions endpoint or persisted-selection workflow is mounted. |
-| GitHub integration | PARTIAL | Desktop `Integrations.tsx` and legacy provider code exist; no NexGauge integration routes are mounted. |
-| Skill assessments | BROKEN | Desktop calls `/api/v1/assessments`; no such endpoint or question-bank runtime exists in the NexGauge backend. |
-| Project evidence | MISSING | No project submission/verification route or implementation exists in `backend/src/nexgauge/`. |
-| Evidence provenance | PARTIAL | Provenance is specified in `docs/data/provenance.md` and `MVP_PLAN.md`; there is no NexGauge evidence model or ingestion endpoint. |
-| Assessment engine | MISSING | `backend/src/nexgauge/engine/` has no engine implementation; only health routes are mounted. |
-| Skill gap analysis | MISSING | No engine, gap endpoint, or skill-result persistence exists. |
-| Recommendations | MISSING | Desktop plan screen exists; backend has no recommendation endpoint or engine. |
-| Progress tracking | MISSING | No backend action/progress model or endpoint exists. |
-| Historical assessments | PARTIAL | Desktop `History.tsx` and database planning exist; backend has no assessment snapshot model or route. |
-| Desktop workflows | PARTIAL | Screens, session handling, API client, production build, and Rust shell exist; workflow APIs are absent from the NexGauge backend. |
-| Privacy and account management | PARTIAL | User model, audit table, and privacy UI/API calls exist; backend has no account/export/delete endpoints. |
+| Authentication and authorization | PARTIAL | Desktop session flow exists; the backend mounts no auth or protected routes. |
+| Student profiles and onboarding | PARTIAL | Profile schema exists; no profile API route is mounted. |
+| Career direction selection | PARTIAL | Profile field and taxonomy data exist; no selection API is mounted. |
+| GitHub integration | PARTIAL | Desktop UI exists; no NexGauge integration route is mounted. |
+| Skill assessments | BROKEN | Desktop calls an absent assessment route; no question-bank runtime exists. |
+| Project evidence | MISSING | No project submission or verification implementation exists. |
+| Evidence provenance | PARTIAL | Documented, but no evidence model or ingestion endpoint exists. |
+| Assessment engine | MISSING | No engine implementation; only health routes are mounted. |
+| Skill gap analysis | MISSING | No engine, endpoint, or skill-result persistence exists. |
+| Recommendations | MISSING | UI exists; backend logic and route do not. |
+| Progress tracking | MISSING | No backend model or endpoint exists. |
+| Historical assessments | PARTIAL | UI exists; backend snapshot model and route do not. |
+| Desktop workflows | PARTIAL | Screens and builds work; product APIs are absent. |
+| Privacy and account management | PARTIAL | User/audit schema and UI exist; backend privacy endpoints do not. |
 
 ### Verification results
 
-| Check | Result | Details |
+| Check | Result | Evidence |
 |---|---|---|
-| Backend unit tests | PASS | `tests/core` and `tests/test_import_linter.py`: 17 passed. |
-| Full backend pytest | BLOCKED | 17 unit tests passed; six PostgreSQL integration tests timed out connecting to `127.0.0.1:5434`. Docker cannot connect to `npipe:////./pipe/docker_engine`. |
-| Backend Ruff | PASS | `ruff check src tests`; `ruff format --check src tests`. Initial lint findings were fixed. |
-| Backend mypy | PASS | `mypy src`: no issues in 29 source files. |
-| Import boundary check | PASS | `lint-imports`: 3 contracts kept, 0 broken. Initial layer order was corrected. |
-| Migration SQL generation | PASS | `alembic upgrade head --sql` generated PostgreSQL DDL. It does not verify execution against PostgreSQL. |
-| Clean PostgreSQL migration | BLOCKED | No PostgreSQL service; integration test connections timed out. |
-| Compose configuration | PASS | `docker compose -f deploy/docker-compose.yml config --quiet`; CI and compose YAML also parsed. |
-| Docker image build | BLOCKED | Docker daemon is unavailable, so the Dockerfile changes could not be exercised in a build. |
-| Backend startup and health | PASS / BLOCKED | Uvicorn started; `GET /health` returned `{"status":"ok"}`. `GET /health/ready` returned 503 because no database is available. |
-| Frontend typecheck | PASS | `npm run typecheck`. |
-| Frontend tests | PASS | Single-worker Vitest: 11 files, 111 tests passed. Default worker pool failed to start workers (11 errors, 0 tests). |
-| Frontend lint | PASS | `npm run lint`. |
-| Frontend format | PASS | `npm run format`; three failing CSS files were formatted. |
-| Frontend production build | PASS | `npm run build`; 61 modules transformed. |
-| Tauri build | PASS | `npm run tauri:build` produced the Windows x64 NSIS installer. |
-| Backend-to-frontend workflow smoke | BLOCKED | Backend liveness works, but database readiness and product routes are unavailable, so authenticated UI workflows cannot complete. |
-| Legacy root pytest | BLOCKED | Initial collection failed because active Python environment lacks PyJWT. Legacy tests were not installed or rerun. |
-| CI YAML parse | PASS | `.github/workflows/ci.yml` parsed with PyYAML. |
-| Gitleaks | BLOCKED | Executable launch returned Windows “Access is denied.” No full automated secret scan result is claimed. |
-| Diff whitespace check | PASS | `git diff --check` passed before final review; it will be rerun before commit. |
+| Docker engine | PASS | `docker info` reached Docker Desktop Linux engine. |
+| NexGauge PostgreSQL | PASS | PostgreSQL 16 healthy under isolated Compose project `nexgauge-phase01-verify`; its fresh volume remains running. |
+| Clean Alembic migration | PASS | Applied to fresh `nexgauge_migration_verify`; revision `93bebfed8a6e (head)`, tables `users`, `profiles`, `audit_events`, `alembic_version`, audit immutability trigger present. |
+| Backend unit + DB integration tests | PASS | Full `pytest -vv`: 25 passed against separate fresh `nexgauge_test_phase01`. |
+| Backend Ruff, mypy, import boundaries | PASS | Ruff check/format clean; mypy clean across 29 source files; 3 import contracts kept. |
+| Backend Docker image | PASS | Built `nexgauge-phase01-verify-api` from `backend/Dockerfile`; container started and applied migration. |
+| `/health` and `/health/ready` | PASS | Both returned HTTP 200 from inside the running container; compose health status is healthy. |
+| Frontend tests | PASS | Plain `npm test`: 11 files, 111 tests passed with the configured single-thread pool. |
+| Frontend typecheck and build | PASS | `npm run typecheck`; `npm run build` (61 modules). |
+| Gitleaks Git history scan | PASS | 114 commits scanned; no leaks. |
+| Gitleaks tracked working diff | PASS | One diff scanned; no leaks. |
+| Gitleaks whole-worktree scan | CLASSIFIED | Eight matches were only in ignored local `.env` files, generated caches/build artifacts, and installed dependencies. No tracked exposure. A GitHub-token-shaped value remains in the ignored local root `.env`; its value was redacted, it was not changed, and it is not present in Git history or tracked diffs. |
+| Preserved local changes | REVIEWED | Existing local configuration was left untouched. Changes relevant to the NexGauge foundation were tested; unrelated legacy configuration was not repaired or committed. |
 
-### Remaining blockers and technical debt
+The Gitleaks binary installed on Windows could not execute, so Gitleaks 8.24.2
+was run in a temporary Docker container. The full-worktree matches were
+classified; history and tracked-diff scans were clean.
 
-- Enable Docker Desktop/PostgreSQL, migrate a clean development database, and
-  rerun all backend integration tests.
-- Run authenticated desktop workflows against a live API after its product
-  routes are implemented.
-- Run a supported secret scanner and inspect the commit history for exposed
-  credentials.
-- No MVP journey is end-to-end working yet; the desktop screens depend on API
-  routes that the NexGauge backend does not expose.
-- `deploy/docker-compose.yml` uses development-only credentials and must stay
-  local. The retained root compose and ML scripts are legacy only.
+### Remaining issues
 
-### Phase 02 prerequisites
+- Product API routes and end-to-end MVP workflows remain future implementation
+  work, as shown in the readiness matrix. They do not block Phase 02 foundation
+  work.
+- The ignored local `.env` still contains a GitHub-token-shaped value. It is not
+  tracked or exposed in Git; it was preserved as user-local configuration.
+- Pytest emitted a Starlette/httpx deprecation warning and a cache-directory
+  access warning in the managed Windows environment; all tests passed.
+- Compose uses development-only credentials and must remain local.
 
-**Phase 02 readiness: BLOCKED.** First enable PostgreSQL, prove the migration on
-a clean database, and rerun all backend integration tests. Then select the
-first end-to-end slice from `MVP_PLAN.md` with matching backend and desktop
-contracts. No Phase 02 product work was started in this phase.
+Phase 02 may begin. Phase 01 verification is complete; no Phase 02 work was
+started here.
