@@ -28,7 +28,9 @@ services:
       DATABASE_URL: postgresql://pis_user:${POSTGRES_PASSWORD:-pis_local_dev}@db:5432/pis_db
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       AUTH_ISSUER: ${AUTH_ISSUER:-}
+      AUTH_TOKEN_BINDING: ${AUTH_TOKEN_BINDING:-audience}
       AUTH_AUDIENCE: ${AUTH_AUDIENCE:-}
+      AUTH_CLIENT_ID: ${AUTH_CLIENT_ID:-}
       AUTH_JWKS_URL: ${AUTH_JWKS_URL:-}
       AUTH_ROLE_CLAIM: ${AUTH_ROLE_CLAIM:-pis_roles}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}

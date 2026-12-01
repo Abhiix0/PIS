@@ -87,6 +87,34 @@ def test_calendar_default_is_off():
         assert config.AUTH_ISSUER == saved["AUTH_ISSUER"]
 
 
+@pytest.mark.parametrize(
+    "binding,aud,cid,expect",
+    [
+        ("audience", "pis", "", None),
+        ("audience", "", "", "AUTH_AUDIENCE must be set"),
+        ("audience", "pis", "abc", "AUTH_CLIENT_ID must be unset"),
+        ("client_id", "", "abc", None),
+        ("client_id", "", "", "AUTH_CLIENT_ID must be set"),
+        ("client_id", "pis", "abc", "AUTH_AUDIENCE must be unset"),
+        ("", "pis", "", "AUTH_TOKEN_BINDING must be"),
+    ],
+)
+def test_auth_binding_config(monkeypatch, binding, aud, cid, expect):
+    _set(
+        monkeypatch,
+        APP_ENV="staging",
+        DATABASE_URL="postgresql://u:s3cr3t-real@h/db",
+        AUTH_ISSUER="https://idp.example/",
+        AUTH_JWKS_URL="https://idp.example/jwks",
+        AUTH_TOKEN_BINDING=binding,
+        AUTH_AUDIENCE=aud,
+        AUTH_CLIENT_ID=cid,
+    )
+    errs = " ".join(config.validate())
+    assert (expect in errs) if expect else errs == ""
+    assert config.auth_configured() is (expect is None)
+
+
 def test_errors_never_contain_secret_values(monkeypatch):
     _set(monkeypatch, APP_ENV="production", DATABASE_URL="postgresql://u:topsecretpw@h/db")
     assert "topsecretpw" not in " ".join(config.validate())

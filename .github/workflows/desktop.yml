@@ -9,6 +9,10 @@ jobs:
   frontend:
     runs-on: windows-latest
     defaults: { run: { working-directory: apps/desktop } }
+    env: # public OAuth config (no secrets); set repo variables to override
+      VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'http://localhost:8000' }}
+      VITE_AUTH_ISSUER: ${{ vars.VITE_AUTH_ISSUER || 'https://content-chicken-7455.clerk.accounts.dev' }}
+      VITE_AUTH_CLIENT_ID: ${{ vars.VITE_AUTH_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,7 +25,7 @@ jobs:
       - run: npm run build
       # Compiles the Rust shell and builds the (unsigned, non-public) NSIS installer.
       - uses: dtolnay/rust-toolchain@stable
-      - run: npx tauri build
+      - run: npm run tauri:build
       - uses: actions/upload-artifact@v4
         with:
           name: nexgauge-desktop-windows-unsigned

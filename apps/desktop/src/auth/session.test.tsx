@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SessionProvider, useSession } from "./session";
-import { parseCallback, makePkce, discover, buildAuthUrl, describeClaims } from "./oidc";
+import { parseCallback, makePkce, discover, buildAuthUrl, describeClaims, classifyTokenError } from "./oidc";
 import { setAuthHooks } from "../api/client";
 import type { Native } from "./native";
 
@@ -121,6 +121,38 @@ it("an unreachable IdP on restore keeps the stored token so the user can retry",
   expect(n.store.v).toBe("old");
 });
 
+it.each([
+  ["429", 429, "rate_limited"],
+  ["5xx", 502, "server_error"],
+  ["invalid_client", 401, "invalid_client"],
+])("restore with %s keeps the stored token and does not say expired", async (_n, status, error) => {
+  idp(() => bad(error, status));
+  const n = fakeNative("old");
+  mount(n);
+  await waitFor(() => expect(screen.getByTestId("s")).toHaveTextContent("signed-out"));
+  expect(screen.getByTestId("n")).not.toHaveTextContent("expired");
+  expect(n.store.v).toBe("old");
+});
+
+it("restore with the IdP unreachable (fetch rejects) keeps the stored token", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Promise.reject(new TypeError("offline"))),
+  );
+  const n = fakeNative("old");
+  mount(n);
+  await waitFor(() => expect(screen.getByTestId("n")).toHaveTextContent("Cannot reach"));
+  expect(n.store.v).toBe("old");
+});
+
+it("classifies token errors explicitly", () => {
+  expect(classifyTokenError(400, "invalid_grant").kind).toBe("invalid_grant");
+  expect(classifyTokenError(429).kind).toBe("network");
+  expect(classifyTokenError(503).kind).toBe("network");
+  expect(classifyTokenError(401, "invalid_client").kind).toBe("config");
+  expect(classifyTokenError(400, "weird").kind).toBe("other");
+});
+
 it("sign out revokes server-side and at the IdP, then clears the credential", async () => {
   idp(() => ok());
   const n = fakeNative("old");
@@ -141,21 +173,28 @@ it("rejects a callback whose state does not match", async () => {
 
 it("metadata is rejected when its issuer differs, a field is missing, or the fetch fails", async () => {
   const meta = (m: object, status = 200) =>
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json(m, { status })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(m, { status })),
+    );
   meta({ ...META, issuer: "https://evil" });
   await expect(discover("https://idp")).rejects.toMatchObject({ kind: "config" });
   meta({ issuer: "https://idp", token_endpoint: "t" });
   await expect(discover("https://idp")).rejects.toMatchObject({ kind: "config" });
   meta(META, 500);
   await expect(discover("https://idp")).rejects.toMatchObject({ kind: "network" });
-  vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("offline"))));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Promise.reject(new TypeError("offline"))),
+  );
   await expect(discover("https://idp")).rejects.toMatchObject({ kind: "network" });
   meta(META);
   await expect(discover("https://idp")).resolves.toMatchObject({ token_endpoint: META.token_endpoint });
 });
 
 it("auth URL carries PKCE S256 and scopes, and no audience parameter", () => {
-  const q = new URL(buildAuthUrl(META, "http://127.0.0.1:1/callback", { challenge: "c", state: "s" })).searchParams;
+  const q = new URL(buildAuthUrl(META, "http://127.0.0.1:1/callback", { challenge: "c", state: "s" }))
+    .searchParams;
   expect(q.get("code_challenge_method")).toBe("S256");
   expect(q.get("scope")).toBe("openid email offline_access");
   expect(q.has("audience")).toBe(false);

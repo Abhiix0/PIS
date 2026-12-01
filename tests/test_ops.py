@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+import config
 from app.logger import JsonFormatter
 from app.main import app
 from tests.conftest import bearer, make_token
@@ -153,6 +154,13 @@ def test_cors_allowed_origin_and_preflight(monkeypatch):
         assert r.headers["access-control-allow-origin"] == origin
     finally:
         app.middleware_stack = None
+
+
+def test_cors_test_config_ignores_developer_env():
+    from starlette.middleware.cors import CORSMiddleware
+
+    cors = next(m for m in app.user_middleware if m.cls is CORSMiddleware)
+    assert config.CORS_ALLOWED_ORIGINS == [] and cors.kwargs["allow_origins"] == []
 
 
 def test_cors_default_denies_every_origin():

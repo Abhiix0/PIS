@@ -1,8 +1,8 @@
 // Builds the Tauri config override that sets the webview CSP for one API and one IdP. The base
 // tauri.conf.json allows only localhost; no arbitrary https: origin is ever allowed.
-// Usage (apps/desktop): node scripts/csp.mjs && npx tauri build|dev --config src-tauri/tauri.csp.conf.json
+// Usage (apps/desktop): npm run tauri:build | tauri:dev (runs this script, then tauri with the override)
 // Env: VITE_API_BASE_URL, VITE_AUTH_ISSUER, optional CSP_EXTRA_ORIGINS (comma list, e.g. an IdP token host).
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const LOCAL = new Set(["localhost", "127.0.0.1"]);
@@ -17,6 +17,19 @@ export function origin(value, name) {
   const ok = u.protocol === "https:" || (u.protocol === "http:" && LOCAL.has(u.hostname));
   if (!ok) throw new Error(`${name} must be https (http only for localhost)`);
   return u.origin;
+}
+
+// Standalone node does not load Vite's .env.local; read only the public VITE_*/CSP_* keys, never overriding process.env.
+export function parseEnvText(text, env) {
+  for (const line of text.split(/\r?\n/)) {
+    const m = /^\s*((?:VITE|CSP)_[A-Z_]+)\s*=\s*(.*?)\s*$/.exec(line);
+    if (m && env[m[1]] === undefined) env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, "$2");
+  }
+  return env;
+}
+
+export function loadLocalEnv(file = ".env.local", env = process.env) {
+  return existsSync(file) ? parseEnvText(readFileSync(file, "utf8"), env) : env;
 }
 
 export function buildCsp(env) {
@@ -35,6 +48,6 @@ export function buildCsp(env) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = "src-tauri/tauri.csp.conf.json";
-  writeFileSync(out, JSON.stringify({ app: { security: { csp: buildCsp(process.env) } } }, null, 2));
+  writeFileSync(out, JSON.stringify({ app: { security: { csp: buildCsp(loadLocalEnv()) } } }, null, 2));
   console.log(`wrote ${out}`);
 }

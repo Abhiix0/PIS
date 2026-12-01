@@ -70,6 +70,16 @@ export const setAuthHooks = (h: AuthHooks | null) => {
 };
 const IDEMPOTENT = new Set(["GET", "HEAD", "PUT", "DELETE"]);
 
+// 401 after a successful refresh means the API rejected a valid IdP token (server config), not an expired session.
+const rejected = (e: ApiError) =>
+  new ApiError(
+    "http",
+    "The server rejected your sign-in token. This is a server configuration problem, not an expired session.",
+    401,
+    e.code ?? "auth_rejected",
+    e.requestId,
+  );
+
 export async function request<T>(path: string, o: RequestOptions = {}): Promise<T> {
   if (!hooks || o.token !== undefined || o.anonymous) return send<T>(path, o);
   const h = hooks;
@@ -77,16 +87,17 @@ export async function request<T>(path: string, o: RequestOptions = {}): Promise<
     return await send<T>(path, { ...o, token: (await h.getToken()) ?? undefined });
   } catch (e) {
     if (!(e instanceof ApiError) || e.status !== 401) throw e;
-    if (IDEMPOTENT.has(o.method ?? "GET") && (await h.refresh())) {
-      try {
-        return await send<T>(path, { ...o, token: (await h.getToken()) ?? undefined });
-      } catch (e2) {
-        if (e2 instanceof ApiError && e2.status === 401) h.onSessionLost();
-        throw e2;
-      }
+    // refresh() resolves false only for a definitive end of session; transient failures reject and propagate.
+    if (!(await h.refresh())) {
+      h.onSessionLost();
+      throw e;
     }
-    h.onSessionLost();
-    throw e;
+    if (!IDEMPOTENT.has(o.method ?? "GET")) throw rejected(e); // never replay a possibly-executed mutation
+    try {
+      return await send<T>(path, { ...o, token: (await h.getToken()) ?? undefined });
+    } catch (e2) {
+      throw e2 instanceof ApiError && e2.status === 401 ? rejected(e2) : e2;
+    }
   }
 }
 

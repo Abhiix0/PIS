@@ -97,13 +97,21 @@ async function post(endpoint: string, form: Record<string, string>) {
   return res;
 }
 
+/** Maps a failed token response to an AuthError. Raw bodies never leave this function. */
+export function classifyTokenError(status: number, error?: unknown): AuthError {
+  if (error === "invalid_grant") return new AuthError("invalid_grant", "Your session has ended.");
+  if (status === 429 || status >= 500)
+    return new AuthError("network", "The sign-in service is unavailable. Try again shortly.");
+  if (error === "invalid_client" || error === "unauthorized_client" || error === "invalid_request")
+    return new AuthError("config", "Sign-in is misconfigured (the sign-in service rejected this app).");
+  return new AuthError("other", "Sign-in service rejected the request.");
+}
+
 async function toTokens(res: Response, prevRefresh?: string): Promise<Tokens> {
   const j = await res.json().catch(() => null);
   if (!res.ok || !j?.access_token) {
     // Only an explicit invalid_grant means the session is really over; anything else may be transient.
-    throw j?.error === "invalid_grant"
-      ? new AuthError("invalid_grant", "Your session has ended.")
-      : new AuthError(res.status >= 500 ? "network" : "other", "Sign-in service rejected the request.");
+    throw classifyTokenError(res.status, j?.error);
   }
   return {
     access: j.access_token,

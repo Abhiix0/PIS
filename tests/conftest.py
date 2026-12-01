@@ -15,6 +15,9 @@ _KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 _OTHER = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 
 config.AUTH_ISSUER, config.AUTH_AUDIENCE, config.AUTH_JWKS_URL = ISS, AUD, "https://idp.test/jwks"
+# Pin every setting a developer's .env may override, before app.main builds its middleware from them.
+config.AUTH_TOKEN_BINDING, config.AUTH_CLIENT_ID = "audience", ""
+config.CORS_ALLOWED_ORIGINS = []
 
 
 def make_token(sub, roles=(), exp_in=3600, iat_offset=0, key=_KEY, aud=AUD, **extra):

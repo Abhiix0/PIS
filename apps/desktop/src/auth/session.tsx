@@ -72,8 +72,14 @@ export function SessionProvider({ children, native = realNative }: { children: R
         if (t.refresh) await native.saveRefresh(t.refresh);
         return true;
       } catch (e) {
-        if (e instanceof AuthError && e.kind !== "network") return false;
-        throw new ApiError("network", "Cannot reach the sign-in service. Check your connection and retry.");
+        // Only a definitive invalid_grant ends the session; everything else keeps the stored token.
+        if (e instanceof AuthError && e.kind === "invalid_grant") return false;
+        throw new ApiError(
+          "network",
+          e instanceof AuthError && e.kind === "config"
+            ? e.message
+            : "Cannot reach the sign-in service. Check your connection and retry.",
+        );
       } finally {
         inflight.current = null;
       }
@@ -91,7 +97,7 @@ export function SessionProvider({ children, native = realNative }: { children: R
   useEffect(() => {
     setAuthHooks({
       getToken,
-      refresh: () => refresh().catch(() => false),
+      refresh,
       onSessionLost: () => void lost(EXPIRED),
     });
     return () => setAuthHooks(null);
@@ -108,10 +114,10 @@ export function SessionProvider({ children, native = realNative }: { children: R
         if (!live) return;
         if (ok) setState("signed-in");
         else await lost(EXPIRED);
-      } catch {
-        // IdP unreachable: keep the stored token, let the user retry.
+      } catch (e) {
+        // IdP unreachable or rejecting config: keep the stored token, let the user retry.
         if (live) {
-          setNotice("Cannot reach the sign-in service. Check your connection and retry.");
+          setNotice(e instanceof ApiError ? e.message : "Cannot reach the sign-in service.");
           setState("signed-out");
         }
       }

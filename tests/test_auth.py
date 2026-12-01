@@ -14,6 +14,7 @@ from app.main import app
 from tests.conftest import _OTHER, bearer, make_token
 
 client = TestClient(app)
+quiet = TestClient(app, raise_server_exceptions=False)  # handler may hit a missing DB
 OPS = {"roles": ["pis_operator"]}
 
 # every operator-only route family; the guard runs before any handler/DB access
@@ -113,9 +114,130 @@ def test_suspended_account_rejected(fake_user):
     assert client.get(ME, headers=bearer(make_token("alice"))).status_code == 403
 
 
-def test_auth_unconfigured_fails_closed(fake_user, monkeypatch):
+def test_auth_unconfigured_fails_closed_with_503(fake_user, monkeypatch):
     monkeypatch.setattr(config, "AUTH_JWKS_URL", "")
-    assert client.get(ME, headers=bearer(make_token("alice"))).status_code == 401
+    r = client.get(ME, headers=bearer(make_token("alice")))
+    assert r.status_code == 503 and r.json()["error"]["code"] == "unavailable"
+    assert client.get(ME).status_code == 401  # no credential is still a plain 401
+
+
+def test_wrong_issuer_and_missing_claims_rejected(fake_user):
+    import time as _t
+
+    for claims in (
+        {"sub": "a", "aud": "pis-api", "iss": "https://evil/", "iat": 1, "exp": _t.time() + 99},
+        {"aud": "pis-api", "iss": config.AUTH_ISSUER, "iat": 1, "exp": _t.time() + 99},  # no sub
+        {"sub": "a", "aud": "pis-api", "iss": config.AUTH_ISSUER, "exp": _t.time() + 99},  # no iat
+    ):
+        t = jwt.encode(
+            claims, __import__("tests.conftest", fromlist=["_KEY"])._KEY, algorithm="RS256"
+        )
+        assert client.get(ME, headers=bearer(t)).status_code == 401
+
+
+def test_token_without_audience_rejected(fake_user):
+    t = make_token("alice")
+    claims = jwt.decode(t, options={"verify_signature": False})
+    del claims["aud"]
+    from tests.conftest import _KEY
+
+    assert (
+        client.get(ME, headers=bearer(jwt.encode(claims, _KEY, algorithm="RS256"))).status_code
+        == 401
+    )
+
+
+CID = "test-client-id"
+
+
+@pytest.fixture
+def by_client(fake_user, monkeypatch):
+    monkeypatch.setattr(config, "AUTH_TOKEN_BINDING", "client_id")
+    monkeypatch.setattr(config, "AUTH_CLIENT_ID", CID)
+    monkeypatch.setattr(config, "AUTH_AUDIENCE", "")
+
+
+def clerk_token(drop=(), key=None, **over):
+    """Clerk-style access token: client_id, no aud."""
+    from tests.conftest import _KEY
+
+    now = int(time.time())
+    claims = {
+        "sub": "u1", "iss": config.AUTH_ISSUER, "iat": now, "nbf": now, "exp": now + 600,
+        "client_id": CID, "scope": "openid", "jti": "j",
+    }  # fmt: skip
+    claims = {k: v for k, v in {**claims, **over}.items() if k not in drop}
+    return jwt.encode(claims, key or _KEY, algorithm="RS256")
+
+
+def test_client_id_mode_accepts_token_without_aud(by_client):
+    assert quiet.get(ME, headers=bearer(clerk_token())).status_code != 401
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        {"drop": ("client_id",)},
+        {"client_id": "other"},
+        {"client_id": ""},
+        {"client_id": ["x"]},
+        {"client_id": 5},
+        {"iss": "https://evil/"},
+        {"exp": 1},
+        {"drop": ("sub",)},
+        {"drop": ("iat",)},
+        {"drop": ("exp",)},
+        {"aud": "pis-api"},  # unexpected aud fails closed
+        {"key": _OTHER},
+    ],
+)
+def test_client_id_mode_rejects(by_client, kw):
+    assert client.get(ME, headers=bearer(clerk_token(**kw))).status_code == 401
+
+
+def test_client_id_mode_rejects_audience_token_without_client_id(by_client):
+    assert client.get(ME, headers=bearer(make_token("a"))).status_code == 401
+
+
+def test_audience_mode_rejects_clerk_style_token(fake_user):
+    assert client.get(ME, headers=bearer(clerk_token())).status_code == 401
+
+
+def test_audience_mode_accepts_correct_audience(fake_user):
+    assert quiet.get(ME, headers=bearer(make_token("a"))).status_code != 401
+
+
+@pytest.mark.parametrize(
+    "binding,aud,cid",
+    [
+        ("audience", "", ""),
+        ("client_id", "", ""),
+        ("client_id", "pis-api", CID),
+        ("bogus", "x", ""),
+    ],
+)
+def test_misconfigured_binding_fails_closed_503(fake_user, monkeypatch, binding, aud, cid):
+    for k, v in (("AUTH_TOKEN_BINDING", binding), ("AUTH_AUDIENCE", aud), ("AUTH_CLIENT_ID", cid)):
+        monkeypatch.setattr(config, k, v)
+    assert client.get(ME, headers=bearer(clerk_token())).status_code == 503
+
+
+def test_jwks_failure_rejected_and_log_has_no_token(fake_user, monkeypatch, caplog):
+    def boom(token):
+        raise RuntimeError("secret-token-text")
+
+    monkeypatch.setattr(auth, "_signing_key", boom)
+    tok = make_token("alice")
+    with caplog.at_level("WARNING", logger="pis"):
+        assert client.get(ME, headers=bearer(tok)).status_code == 401
+    assert "RuntimeError" in caplog.text
+    assert "secret-token-text" not in caplog.text and tok not in caplog.text
+
+
+@pytest.mark.parametrize("roles", ["pis_operator", "xpis_operatorx", {"pis_operator": 1}, None])
+def test_malformed_role_claim_is_not_operator(fake_user, roles):
+    t = make_token("alice", **{config.AUTH_ROLE_CLAIM: roles})
+    assert client.get("/admin/audit-events", headers=bearer(t)).status_code == 403
 
 
 def test_repeated_bad_credentials_are_throttled(fake_user):

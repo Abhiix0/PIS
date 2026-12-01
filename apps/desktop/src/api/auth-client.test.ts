@@ -37,21 +37,46 @@ it("on 401 refreshes once and replays an idempotent request", async () => {
   expect(h.onSessionLost).not.toHaveBeenCalled();
 });
 
-it("never replays a POST after 401; the session is declared lost", async () => {
+it("never replays a POST after 401 and does not declare the session lost", async () => {
   const f = vi.fn().mockResolvedValue(res(401));
   vi.stubGlobal("fetch", f);
   const h = hooks();
-  await expect(request("/x", { method: "POST" })).rejects.toMatchObject({ status: 401 });
+  await expect(request("/x", { method: "POST" })).rejects.toMatchObject({
+    status: 401,
+    code: "auth_rejected",
+  });
   expect(f).toHaveBeenCalledTimes(1);
-  expect(h.refresh).not.toHaveBeenCalled();
+  expect(h.onSessionLost).not.toHaveBeenCalled();
+});
+
+it("401 -> refresh ok -> replay 401 surfaces a distinct error and keeps the session", async () => {
+  const f = vi.fn().mockResolvedValue(res(401));
+  vi.stubGlobal("fetch", f);
+  const h = hooks();
+  await expect(request("/x")).rejects.toMatchObject({
+    status: 401,
+    message: expect.stringContaining("not an expired session"),
+  });
+  expect(f).toHaveBeenCalledTimes(2);
+  expect(h.refresh).toHaveBeenCalledOnce();
+  expect(h.onSessionLost).not.toHaveBeenCalled();
+});
+
+it("declares the session lost only when refresh reports a definitive end", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(res(401)));
+  const h = hooks({ refresh: vi.fn().mockResolvedValue(false) });
+  await expect(request("/x")).rejects.toBeInstanceOf(ApiError);
   expect(h.onSessionLost).toHaveBeenCalledOnce();
 });
 
-it("declares the session lost when the replay is still 401, and ignores 403", async () => {
+it("a transient refresh failure propagates and keeps the session", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(res(401)));
-  const h = hooks();
-  await expect(request("/x")).rejects.toBeInstanceOf(ApiError);
-  expect(h.onSessionLost).toHaveBeenCalledOnce();
+  const h = hooks({ refresh: vi.fn().mockRejectedValue(new ApiError("network", "down")) });
+  await expect(request("/x")).rejects.toMatchObject({ kind: "network" });
+  expect(h.onSessionLost).not.toHaveBeenCalled();
+});
+
+it("ignores 403", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(res(403)));
   const h2 = hooks();
   await expect(request("/x")).rejects.toMatchObject({ status: 403 });

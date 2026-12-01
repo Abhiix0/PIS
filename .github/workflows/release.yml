@@ -25,7 +25,7 @@ jobs:
           $pkg = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $cargo = (Select-String -Path src-tauri/Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
           if ((@($tag, $conf, $pkg, $cargo) | Sort-Object -Unique).Count -ne 1) { throw "version mismatch: tag=$tag conf=$conf pkg=$pkg cargo=$cargo" }
-          if (-not $env:VITE_API_BASE_URL.StartsWith("https://")) { throw "PIS_API_BASE_URL must be an https URL for release builds" }
+          if (-not $env:VITE_API_BASE_URL.StartsWith("https://")) { throw "VITE_API_BASE_URL must be an https URL for release builds" }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: apps/desktop/package-lock.json }
       - uses: dtolnay/rust-toolchain@stable

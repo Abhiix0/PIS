@@ -53,7 +53,7 @@ async def lifespan(app: FastAPI):
             f"Startup failed with {len(errors)} error(s). See logs above for details."
         )
 
-    if not (config.AUTH_ISSUER and config.AUTH_AUDIENCE and config.AUTH_JWKS_URL):
+    if not config.auth_configured():
         print("[STARTUP WARNING] AUTH_* not configured. Every protected endpoint will return 401.")
 
     print("NexGauge API started successfully")
