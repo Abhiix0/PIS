@@ -171,3 +171,48 @@ At the Phase 01 checkpoint, Phase 02 had not yet begun.
 ### Remaining blocker
 
 After the owner configures the public Desktop client ID locally, run the real Tauri flow through first login, database provisioning, profile/career onboarding, restart/session restoration, returning-user routing, refresh, logout, protected access and two-account isolation. Until this completes, provider compatibility is established from Google's documentation and application tests only; live authentication is not verified.
+
+## Phase 03 — Skills and evidence collection
+
+**Status: COMPLETE. Phase 04 readiness: READY.** Live Google authentication remains a release blocker; this phase's automated routes use the existing signed-token test harness and did not add a production bypass.
+
+### Implementation
+
+- Added migration `6ad3b940e12f` for owned integration connections, sync runs, provenance-bearing evidence, skill links, project submissions and project-skill links.
+- Added authenticated skill catalogue and declaration APIs. Self-reports are stored as `declared`; missing answers are omitted, not converted to a zero.
+- Added public GitHub connect/update/disconnect and bounded sync APIs. Collection uses the public API only, paginates repository listings, filters forks, caps at eight owned repositories and 25 seconds, records profile/repository metadata and positive tree signals, and preserves prior observations after failed syncs. Signals indicate artifact presence only, not authorship or proficiency.
+- Added a validated, versioned signal-to-skill map at `content/rules/signal-map-1.0.yaml`.
+- Added project evidence CRUD. Project claims and associated skills remain user-described and explicitly unverified; updates supersede prior evidence. No submitted URL is fetched.
+- Connected desktop integrations to GitHub APIs and added persisted self-assessment and project workflows with loading, empty, validation, success and error states. Removed the unsupported LeetCode card from the active integration UI.
+- Updated [the API contract](docs/domain/api-contract.md) to distinguish mounted Phase 03 endpoints from planned endpoints.
+
+### MVP readiness (Phase 03 scope)
+
+| Capability | Status | Evidence |
+|---|---|---|
+| GitHub public connection and synchronization | WORKING | Authenticated API, repository pagination/tree collection, sync history and live unauthenticated API smoke completed. |
+| Skill catalogue and self-assessment | WORKING | Taxonomy-backed API and persistent declared evidence; unanswered skills remain absent. |
+| Project evidence collection | WORKING | Owned create/read/update/delete; each claim is `unverified` and represented as declared evidence. |
+| Evidence provenance and freshness | WORKING | Source, type, provenance, collected timestamp, 30-day freshness, availability and skill links persisted. |
+| Assessment scoring and skill-gap analysis | MISSING | Explicitly excluded from this phase. |
+| Recommendations and progress intelligence | MISSING | Explicitly excluded from this phase. |
+
+### Verification
+
+| Check | Result | Evidence |
+|---|---|---|
+| Fresh PostgreSQL migration | PASS | New isolated `nexgauge_phase03_test`; migrated from empty to `6ad3b940e12f (head)`. `alembic check`: no new operations. |
+| Backend tests | PASS | `58 passed`, including PostgreSQL ownership, CRUD, sync failure/deduplication, disconnect/data retention, health/readiness and mocked GitHub pagination/rate-limit/partial cases; one existing Starlette/httpx deprecation warning. |
+| Backend lint, format, type and import boundaries | PASS | Ruff check and format; mypy reports 39 source files clean; all 3 import-linter contracts kept. |
+| Frontend tests | PASS | Vitest: 12 files, 117 tests passed. |
+| Frontend lint, formatting, typecheck and production build | PASS | ESLint, Prettier, `tsc --noEmit`, and Vite production build. |
+| Backend Docker image and startup | PASS | Final image built; temporary container started on the development network and `/health/ready` returned HTTP 200 against the migrated PostgreSQL database. |
+| Liveness/readiness | PASS | Authenticated-test-harness integration check returned HTTP 200 for `/health` and `/health/ready` with the migrated PostgreSQL database. |
+| Live GitHub API | PASS | Unauthenticated `octocat` public API smoke: profile present, six observations, no partial result; no credentials used. |
+| Secret scan | PASS | Gitleaks 8.24.2 Docker `protect --staged --redact`: staged Phase 03 diff scanned, no leaks found. |
+
+### Remaining blockers and Phase 04 prerequisites
+
+- Live Google desktop sign-in remains unverified and is still a release blocker; owner configuration listed in Phase 02.1 is required for a real sign-in. Automated identity tests are not live authentication.
+- GitHub unauthenticated quota is shared per server IP; syncs stay bounded and can return rate-limit responses. No OAuth or paid provider service is required.
+- Phase 04 can proceed using the current verified test harness and declared/observed/project evidence contracts. Keep artifact verification/scoring out of this phase.

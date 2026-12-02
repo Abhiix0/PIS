@@ -1,0 +1,8 @@
+version: "1.0"
+rules_version: "github-tree-signals/1.0"
+signals:
+  repo_has_ci: [SE.delivery]
+  repo_has_tests: [SE.testing]
+  repo_has_dockerfile: [SE.delivery]
+  repo_has_migrations: [DB.modeling]
+  repo_uses_language: [PF.core_constructs]

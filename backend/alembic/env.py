@@ -20,6 +20,14 @@ from nexgauge.core.settings import get_settings
 # Import models so Base.metadata is populated.
 from nexgauge.identity.models import User  # noqa: F401
 from nexgauge.profiles.models import Profile  # noqa: F401
+from nexgauge.evidence.models import (  # noqa: F401
+    EvidenceItem,
+    EvidenceSkill,
+    Integration,
+    Project,
+    ProjectSkill,
+    SyncRun,
+)
 
 config = context.config
 

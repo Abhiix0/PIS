@@ -9,6 +9,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from nexgauge.app.evidence import router as evidence_router
 from nexgauge.app.health import router as health_router
 from nexgauge.app.profiles import router as profiles_router
 from nexgauge.core.errors import install_error_handlers
@@ -57,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(identity_router)
     app.include_router(profiles_router)
+    app.include_router(evidence_router)
 
     return app
 

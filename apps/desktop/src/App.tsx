@@ -13,6 +13,7 @@ import Overview from "./screens/Overview";
 import Plan from "./screens/Plan";
 import Privacy from "./screens/Privacy";
 import Onboarding from "./screens/Onboarding";
+import SkillsEvidence from "./screens/SkillsEvidence";
 import { getMe, type Me } from "./api/v1";
 import { friendly } from "./screens/Dashboard";
 
@@ -142,6 +143,7 @@ function AccountGate() {
       <Routes>
         <Route path="/overview" element={<Overview />} />
         <Route path="/integrations" element={<Integrations />} />
+        <Route path="/skills" element={<SkillsEvidence />} />
         <Route path="/assessment" element={<Assessment />} />
         <Route path="/plan" element={<Plan />} />
         <Route path="/history" element={<History />} />
@@ -157,6 +159,7 @@ function AccountGate() {
 const NAV = [
   { to: "/overview", label: "Overview" },
   { to: "/integrations", label: "Integrations" },
+  { to: "/skills", label: "Skills and projects" },
   { to: "/assessment", label: "Assessment" },
   { to: "/plan", label: "Development plan" },
   { to: "/history", label: "History" },

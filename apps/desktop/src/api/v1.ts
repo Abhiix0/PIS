@@ -36,6 +36,38 @@ export interface Integration {
   last_attempt_at: string | null;
   last_success_at: string | null;
 }
+export interface Skill {
+  key: string;
+  dimension_key: string;
+  dimension_label: string;
+  label: string;
+  description: string;
+}
+export interface Evidence {
+  id: string;
+  source: string;
+  evidence_type: string;
+  strength_class: string;
+  provenance: Record<string, unknown>;
+  payload: Record<string, unknown>;
+  availability: string;
+  collected_at: string;
+  fresh_until: string | null;
+  skill_keys: string[];
+}
+export type DeclarationLevel = "none" | "beginner" | "intermediate" | "advanced";
+export interface ProjectEvidence {
+  id: string;
+  title: string;
+  description: string;
+  reference: string | null;
+  skill_keys: string[];
+  contributions: string;
+  source: "user_submission";
+  verification_status: "unverified";
+  submitted_at: string;
+  updated_at: string;
+}
 
 export const getMe = () => request<Me>("/api/v1/me");
 export const putProfile = (p: ProfileInput) =>
@@ -46,6 +78,19 @@ export const completeOnboarding = () =>
     method: "POST",
   });
 export const getIntegrations = () => request<{ items: Integration[] }>("/api/v1/integrations");
+export const getSkills = () => request<Skill[]>("/api/v1/taxonomy/skills");
+export const getDeclarations = () => request<Evidence[]>("/api/v1/me/declarations");
+export const putDeclarations = (items: { skill_key: string; level: DeclarationLevel }[]) =>
+  request<Evidence[]>("/api/v1/me/declarations", { method: "PUT", body: { items } });
+export const getProjects = () => request<ProjectEvidence[]>("/api/v1/projects");
+export const createProject = (
+  payload: Omit<ProjectEvidence, "id" | "source" | "verification_status" | "submitted_at" | "updated_at">,
+) => request<ProjectEvidence>("/api/v1/projects", { method: "POST", body: payload });
+export const updateProject = (
+  id: string,
+  payload: Omit<ProjectEvidence, "id" | "source" | "verification_status" | "submitted_at" | "updated_at">,
+) => request<ProjectEvidence>(`/api/v1/projects/${id}`, { method: "PUT", body: payload });
+export const deleteProject = (id: string) => request<void>(`/api/v1/projects/${id}`, { method: "DELETE" });
 export const logoutServer = () => request<void>("/auth/logout", { method: "POST" });
 
 export interface SyncRun {

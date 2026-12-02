@@ -16,13 +16,7 @@ const PROVIDERS = [
     id: "github",
     name: "GitHub",
     collects:
-      "Public repository count and commit counts for recently pushed public repositories. Public data only; no token or private repositories.",
-  },
-  {
-    id: "leetcode",
-    name: "LeetCode",
-    collects:
-      "Aggregate solved-problem counts (easy/medium/hard). No solve dates. Public profile only; may be disabled by the operator.",
+      "Public profile and metadata for up to eight recently pushed owned repositories, primary language, and detectable CI, test, Dockerfile, and migration artifacts. Presence is contextual evidence, not proof of proficiency. No token or private repositories.",
   },
 ] as const;
 
@@ -33,6 +27,11 @@ export const OUTCOME: Record<string, string> = {
     "The provider refused access (the profile may be private or blocked). Check the username and its visibility.",
   unavailable: "The provider is having an outage. Try again later; your earlier data is kept.",
   not_found: "That account was not found at the provider. Check the username.",
+  github_user_not_found: "That public GitHub account was not found. Check the username.",
+  github_rate_limited:
+    "GitHub is rate-limiting requests. Try again after the indicated cooldown; existing data is kept.",
+  github_unavailable: "GitHub could not be reached. Existing evidence is kept; try again later.",
+  github_malformed: "GitHub returned data that NexGauge could not read. Existing evidence is kept.",
   malformed: "The provider returned data we could not read. Your earlier data is kept.",
   abandoned: "The previous sync was interrupted. Run it again.",
   all_rejected: "Every record failed validation, so nothing was imported.",
@@ -212,7 +211,12 @@ export default function Integrations() {
       )}
       <div className="grid two">
         {PROVIDERS.map((p) => (
-          <Provider key={p.id} p={p} conn={items.find((i) => i.provider === p.id)} reload={reload} />
+          <Provider
+            key={p.id}
+            p={p}
+            conn={items.find((i) => i.provider === p.id && i.status !== "disconnected")}
+            reload={reload}
+          />
         ))}
       </div>
     </>

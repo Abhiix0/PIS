@@ -21,27 +21,28 @@ Cursor-based keyset on `(created_at, id)`: `?limit=` (default 20, max 100,
 OpenAPI is the contract; a CI test compares the generated schema to a committed
 snapshot and regenerates TypeScript types.
 
-## Endpoints
+## Implemented endpoints (Phase 03)
+
+These routes are mounted and covered by tests. The later-phase design entries
+below remain planned contracts and are not implemented yet.
 
 | Area | Method + path | Purpose / key behavior |
 |---|---|---|
-| Health | `GET /health` | Liveness |
-| | `GET /health/ready` | Readiness: DB reachable + Alembic head (unauthenticated) |
-| Me | `GET /me` | User + profile + onboarding state |
-| | `PUT /me/profile` | Upsert profile; validates ranges; `direction_key` must exist |
+| Health | `GET /health`, `GET /health/ready` | Liveness and database/migration readiness |
+| Taxonomy | `GET /api/v1/directions`, `GET /api/v1/taxonomy/skills` | Supported directions and versioned skill catalogue |
+| Identity/profile | `GET /api/v1/me`, `PUT /api/v1/me/profile`, `POST /api/v1/me/onboarding/complete`, `POST /auth/logout` | Authenticated account, owned profile and onboarding |
+| GitHub | `GET /api/v1/integrations`; `PUT, DELETE /api/v1/integrations/github`; `POST /api/v1/integrations/github/sync` | Public username connection and bounded sync |
+| Sync runs | `GET /api/v1/sync-runs`, `GET /api/v1/sync-runs/{id}` | Caller-owned sync status/history |
+| Declarations | `GET, PUT /api/v1/me/declarations` | Self-reports stored as `declared`; omitted skills remain unanswered |
+| Evidence | `GET /api/v1/evidence`, `GET /api/v1/evidence/{id}` | Caller-owned provenance, freshness and skill associations |
+| Projects | `GET, POST /api/v1/projects`; `GET, PUT, DELETE /api/v1/projects/{id}` | User-submitted project claims, explicitly unverified |
+
+## Planned endpoints (not implemented)
+
+| Area | Method + path | Purpose / key behavior |
+|---|---|---|
 | | `GET /me/export` | Full JSON export (rate-limited) |
 | | `DELETE /me` | Body `{confirm: "DELETE"}`; hard delete |
-| | `POST /me/logout` | Sets `sessions_valid_after = now()` |
-| Taxonomy | `GET /taxonomy` | Current skills + versions |
-| | `GET /directions` | Directions with targets |
-| Declarations | `GET /me/declarations`, `PUT /me/declarations` | Bulk upsert as `declared` evidence (none/beginner/intermediate/advanced) |
-| GitHub | `GET /integrations` | Connection state |
-| | `PUT /integrations/github` | `{username}`; regex-validated; replaces prior connection as history |
-| | `DELETE /integrations/github?delete_data=bool` | Disconnect; optional data removal |
-| | `POST /integrations/github/sync` | Inline sync (≤ 25 s); returns the run. 409 if running; 429 inside cooldown (15 min) |
-| | `GET /sync-runs`, `GET /sync-runs/{id}` | History |
-| Evidence | `GET /evidence?skill=&strength_class=&status=&include_superseded=&cursor=&limit=` | Evidence explorer |
-| | `GET /evidence/{id}` | Detail with provenance |
 | Assessments | `GET /assessment-modules` | Modules, status, last result, cooldown end |
 | | `POST /assessment-modules/{key}/attempts` | Create (or resume) attempt; returns items **without keys** |
 | | `PUT /attempts/{id}/responses/{item_id}` | Autosave one response (only while in_progress) |
@@ -51,7 +52,6 @@ snapshot and regenerates TypeScript types.
 | | `POST /projects` | `{repo_url, title, deployed_url?}`; resolves and pins SHA; checks owner |
 | | `PUT /projects/{id}/claims` | Criterion claims with pointers |
 | | `POST /projects/{id}/evaluate` | Runs verification (≤ 25 s); stores results; emits evidence |
-| | `GET /projects`, `GET /projects/{id}`, `DELETE /projects/{id}` | |
 | Snapshots | `POST /snapshots` | 201 new, or 200 existing when digest is identical |
 | | `GET /snapshots`, `GET /snapshots/{id}` | List/detail with skill rows |
 | | `GET /snapshots/{id}/skills/{skill_key}` | Explanation + evidence refs |
