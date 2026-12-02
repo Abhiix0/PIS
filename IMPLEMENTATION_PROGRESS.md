@@ -69,7 +69,7 @@ These ratings refer to NexGauge 2, not legacy PIS.
 | Frontend typecheck and build | PASS | `npm run typecheck`; `npm run build` (61 modules). |
 | Gitleaks Git history scan | PASS | 114 commits scanned; no leaks. |
 | Gitleaks tracked working diff | PASS | One diff scanned; no leaks. |
-| Gitleaks whole-worktree scan | CLASSIFIED | Eight matches were only in ignored local `.env` files, generated caches/build artifacts, and installed dependencies. No tracked exposure. A GitHub-token-shaped value remains in the ignored local root `.env`; its value was redacted, it was not changed, and it is not present in Git history or tracked diffs. |
+| Gitleaks whole-worktree scan | CLASSIFIED | Eight matches were only in ignored local `.env` files, generated caches/build artifacts, and installed dependencies. No tracked exposure. The owner confirmed the GitHub-token-format value in the ignored local root `.env` is invalid or rotated. Its value was never displayed or changed; the file remains untracked. |
 | Preserved local changes | REVIEWED | Existing local configuration was left untouched. Changes relevant to the NexGauge foundation were tested; unrelated legacy configuration was not repaired or committed. |
 
 The Gitleaks binary installed on Windows could not execute, so Gitleaks 8.24.2
@@ -87,5 +87,47 @@ classified; history and tracked-diff scans were clean.
   access warning in the managed Windows environment; all tests passed.
 - Compose uses development-only credentials and must remain local.
 
-Phase 02 may begin. Phase 01 verification is complete; no Phase 02 work was
-started here.
+At the Phase 01 checkpoint, Phase 02 had not yet begun.
+
+
+## Phase 02 ? Authentication and onboarding
+
+**Status: IMPLEMENTED; automated verification complete. Live identity-provider sign-in remains unverified. Phase 03 readiness: BLOCKED pending provider configuration and a live desktop sign-in smoke test.**
+
+### Implementation
+
+- Added OIDC bearer-token verification (RS256, JWKS signature, issuer, audience, `exp`/`iat`) and idempotent provisioning keyed by issuer plus subject. Authentication failures fail closed; JWKS outages return service unavailable. Logout advances the account session revocation timestamp. The desktop retains the existing Authorization Code + PKCE flow and secure OS keyring persistence, now requiring refresh-token issuance.
+- Added protected profile retrieval/update, career-direction list, onboarding completion and logout routes. Authenticated identity determines ownership; request bodies cannot select another user's account. Profile validation covers display name and optional institution, degree/field, graduation year, CGPA, career direction and onboarding state.
+- Connected desktop launch to `/api/v1/me`: incomplete accounts enter server-backed onboarding, completed accounts continue to the main shell, and network/validation errors can be retried. Dashboard profile edits use persisted profile data.
+- Added migration `b784c27da3f1` (head): issuer/subject unique identity, nullable email for provider compatibility, and optional institution/degree fields. A fresh PostgreSQL database migrated successfully and `alembic check` found no pending schema changes.
+- Added provider configuration guidance in `docs/security/nexgauge-oidc.md`. Configure desktop `VITE_AUTH_ISSUER` and `VITE_AUTH_CLIENT_ID`; configure API `AUTH_ISSUER`, `AUTH_AUDIENCE`, and `AUTH_JWKS_URL`. The provider must issue tokens whose issuer exactly matches and whose `aud` equals the configured audience; the current local audience setting is `pis-api`. Register the dynamic loopback callback used by the desktop and enable refresh-token issuance for `offline_access`.
+
+### API routes
+
+| Method | Route | Access |
+|---|---|---|
+| GET | `/api/v1/directions` | Authenticated |
+| GET | `/api/v1/me` | Authenticated |
+| PUT | `/api/v1/me/profile` | Authenticated; caller's profile only |
+| POST | `/api/v1/me/onboarding/complete` | Authenticated; caller's profile only |
+| POST | `/auth/logout` | Authenticated |
+
+### Verification results
+
+| Check | Result | Evidence |
+|---|---|---|
+| Fresh PostgreSQL migration | PASS | New isolated database; revision `b784c27da3f1 (head)`, expected profile columns and issuer/subject uniqueness present. |
+| Backend tests | PASS | `pytest`: 42 passed, including PostgreSQL integration and token/profile ownership cases; 2 environment/deprecation warnings. |
+| Backend lint/type/import boundaries | PASS | Ruff check and format, mypy (34 source files), import-linter (3 contracts). |
+| Frontend tests | PASS | Vitest: 11 files, 115 tests passed using `pool: threads`, `maxWorkers: 1`, `isolate: false` and explicit per-test cleanup. |
+| Frontend lint/types/build | PASS | ESLint, Prettier, `tsc --noEmit`, and Vite production build. |
+| Tauri desktop build | PASS | Windows x64 release build and NSIS installer completed. |
+| Backend Docker image and startup | PASS | Compose image built; isolated container started against the migrated database. `/health` and `/health/ready` returned HTTP 200; unauthenticated `/api/v1/me` returned 401. |
+| Secret scan | PASS | Gitleaks 8.24.2 Docker `protect --staged --redact`: 1 commit/change set scanned, no leaks found. Windows executable remains blocked by access denied. |
+| Live provider login | UNVERIFIED | No live desktop login/token from the configured IdP was available. Automated JWT verification uses test signing keys and a mocked JWKS endpoint; this does not prove provider claim compatibility. |
+
+### Remaining issues and prerequisites
+
+- Before treating identity as production-ready or beginning dependent Phase 03 work, provide valid provider configuration and verify one real desktop Authorization Code + PKCE login, token audience/issuer, refresh persistence, return login and logout. No live authentication success is claimed.
+- Clerk/provider audience customization and refresh-token behavior must be confirmed against the chosen provider configuration. The client currently requests `offline_access` and the API enforces the configured audience strictly.
+- The older Phase 01 MVP readiness matrix continues to describe the pre-Phase 02 baseline. Later MVP capabilities (assessments, evidence, recommendations, progress, and historical assessments) remain out of scope for this phase.

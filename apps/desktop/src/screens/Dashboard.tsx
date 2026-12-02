@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "../api/client";
-import { getMe, putProfile, type Profile } from "../api/v1";
-import { Button, Card, ErrorState, Input, Loading, PageHeader, StatCard } from "../components";
+import { getDirections, getMe, putProfile, type Direction, type Profile } from "../api/v1";
+import { Button, Card, ErrorState, Input, Loading, PageHeader, Select, StatCard } from "../components";
 
 export const friendly = (e: unknown) =>
   e instanceof ApiError
@@ -17,7 +17,7 @@ export const friendly = (e: unknown) =>
 // Mirrors the server's limits; the server remains the authority.
 export function validate(f: { display_name: string; graduation_year: string; cgpa: string }) {
   const err: Record<string, string> = {};
-  if (!f.display_name.trim() || f.display_name.length > 100)
+  if (!f.display_name.trim() || f.display_name.trim().length > 80)
     err.display_name = "Enter a name (1–100 characters).";
   const y = f.graduation_year.trim();
   if (y && !(/^\d{4}$/.test(y) && +y >= 2000 && +y <= 2100))
@@ -28,17 +28,24 @@ export function validate(f: { display_name: string; graduation_year: string; cgp
 }
 
 function ProfileForm({ initial, onSaved }: { initial: Profile | null; onSaved: (p: Profile) => void }) {
+  const [directions, setDirections] = useState<Direction[]>([]);
   const [f, setF] = useState({
     display_name: initial?.display_name ?? "",
-    branch: initial?.branch ?? "",
+    institution: initial?.institution ?? "",
+    degree_field: initial?.degree_field ?? initial?.branch ?? "",
     graduation_year: initial?.graduation_year?.toString() ?? "",
     cgpa: initial?.cgpa?.toString() ?? "",
+    direction_key: initial?.direction_key ?? "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
     setF({ ...f, [k]: e.target.value });
+
+  useEffect(() => {
+    getDirections().then(setDirections, (e) => setFailure(friendly(e)));
+  }, []);
 
   async function submit(ev: FormEvent) {
     ev.preventDefault();
@@ -51,9 +58,11 @@ function ProfileForm({ initial, onSaved }: { initial: Profile | null; onSaved: (
       onSaved(
         await putProfile({
           display_name: f.display_name.trim(),
-          branch: f.branch.trim() || null,
+          institution: f.institution.trim() || null,
+          degree_field: f.degree_field.trim() || null,
           graduation_year: f.graduation_year.trim() ? +f.graduation_year : null,
           cgpa: f.cgpa.trim() ? +f.cgpa : null,
+          direction_key: f.direction_key || null,
         }),
       );
     } catch (e) {
@@ -66,7 +75,12 @@ function ProfileForm({ initial, onSaved }: { initial: Profile | null; onSaved: (
   return (
     <form onSubmit={submit} noValidate className="stack">
       <Input label="Name" value={f.display_name} onChange={set("display_name")} error={errors.display_name} />
-      <Input label="Branch" value={f.branch} onChange={set("branch")} />
+      <Input label="Educational institution (optional)" value={f.institution} onChange={set("institution")} />
+      <Input
+        label="Degree or field of study (optional)"
+        value={f.degree_field}
+        onChange={set("degree_field")}
+      />
       <Input
         label="Graduation year"
         inputMode="numeric"
@@ -75,6 +89,14 @@ function ProfileForm({ initial, onSaved }: { initial: Profile | null; onSaved: (
         error={errors.graduation_year}
       />
       <Input label="CGPA" inputMode="decimal" value={f.cgpa} onChange={set("cgpa")} error={errors.cgpa} />
+      <Select label="Career direction" value={f.direction_key} onChange={set("direction_key")}>
+        <option value="">Choose a direction</option>
+        {directions.map((direction) => (
+          <option key={direction.key} value={direction.key}>
+            {direction.label}
+          </option>
+        ))}
+      </Select>
       {failure && (
         <p role="alert" className="err">
           ! {failure}
@@ -142,6 +164,9 @@ export default function Dashboard() {
       ) : (
         <div className="grid">
           <StatCard small label="Name" value={profile.display_name} />
+          <StatCard small label="Institution" value={profile.institution ?? "—"} />
+          <StatCard small label="Degree or field" value={profile.degree_field ?? profile.branch ?? "—"} />
+          <StatCard small label="Career direction" value={profile.direction_key ?? "—"} />
           <StatCard small label="Branch" value={profile.branch ?? "—"} />
           <StatCard label="Class of" value={profile.graduation_year ?? "—"} />
           <StatCard label="CGPA" value={profile.cgpa ?? "—"} hint="User-entered" />

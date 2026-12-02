@@ -13,13 +13,13 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+from nexgauge.audit.models import AuditEvent  # noqa: F401
 from nexgauge.core.db import Base
 from nexgauge.core.settings import get_settings
 
 # Import models so Base.metadata is populated.
 from nexgauge.identity.models import User  # noqa: F401
 from nexgauge.profiles.models import Profile  # noqa: F401
-from nexgauge.audit.models import AuditEvent  # noqa: F401
 
 config = context.config
 

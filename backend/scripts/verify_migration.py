@@ -10,7 +10,6 @@ import os
 import sys
 
 import psycopg
-from psycopg.errors import CheckViolation, RaiseException
 
 
 def expect_pg_error(conn: psycopg.Connection, sql: str, description: str) -> None:

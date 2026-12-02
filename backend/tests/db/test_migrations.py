@@ -94,6 +94,23 @@ def test_profiles_graduation_year_check_rejects_1900(db_session):
         db_session.flush()
 
 
+def test_identity_uniqueness_uses_issuer_and_subject(db_session):
+    """Two issuers may use the same subject without mapping to one account."""
+    db_session.execute(
+        text(
+            "INSERT INTO users(auth_issuer, auth_subject, email) "
+            "VALUES ('https://one.example', 'same-sub', NULL), "
+            "('https://two.example', 'same-sub', NULL)"
+        )
+    )
+    assert (
+        db_session.execute(
+            text("SELECT count(*) FROM users WHERE auth_subject='same-sub'")
+        ).scalar_one()
+        == 2
+    )
+
+
 def test_immutable_trigger_allows_delete_with_setting(db_session):
     """DELETE is allowed inside a transaction with nexgauge.allow_user_delete = 'on'."""
     # Create a test-only table for the deletion-bypass trigger.

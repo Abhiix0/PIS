@@ -14,6 +14,22 @@ it("maps the v1 error envelope", async () => {
   });
 });
 
+it("maps RFC 9457 problem details returned by NexGauge", async () => {
+  const body = JSON.stringify({
+    title: "Validation failed",
+    detail: "Select a supported career direction.",
+    code: "validation_failed",
+    request_id: "r2",
+  });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body, { status: 422 })));
+  await expect(request("/api/v1/me/profile")).rejects.toMatchObject({
+    status: 422,
+    code: "validation_failed",
+    requestId: "r2",
+    message: "Select a supported career direction.",
+  });
+});
+
 it("maps network failure without crashing", async () => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fail")));
   await expect(request("/health")).rejects.toBeInstanceOf(ApiError);

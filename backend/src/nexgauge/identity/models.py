@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, String, text
+from sqlalchemy import CheckConstraint, DateTime, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from nexgauge.core.base import TimestampMixin, UUIDPrimaryKey
@@ -14,8 +14,9 @@ from nexgauge.core.db import Base
 class User(UUIDPrimaryKey, TimestampMixin, Base):
     __tablename__ = "users"
 
-    auth_subject: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
-    email: Mapped[str] = mapped_column(String(320), nullable=False)
+    auth_issuer: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    auth_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    email: Mapped[str | None] = mapped_column(String(320), nullable=True)
     status: Mapped[str] = mapped_column(String(32), server_default=text("'active'"), nullable=False)
     sessions_valid_after: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -23,4 +24,7 @@ class User(UUIDPrimaryKey, TimestampMixin, Base):
         server_default=text("now()"),
     )
 
-    __table_args__ = (CheckConstraint("status IN ('active', 'suspended')", name="status_values"),)
+    __table_args__ = (
+        CheckConstraint("status IN ('active', 'suspended')", name="status_values"),
+        UniqueConstraint("auth_issuer", "auth_subject", name="uq_users_identity_issuer_subject"),
+    )

@@ -6,6 +6,7 @@ and a `request_id`. Unexpected errors become `internal_error` with no internals.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -100,7 +101,7 @@ def _problem_response(
     title: str,
     detail: str | None,
     errors: list[dict[str, Any]] | None,
-    headers: dict[str, str] | None = None,
+    headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
     body = ProblemDetail(
         status=status,
@@ -165,6 +166,7 @@ def install_error_handlers(app: FastAPI) -> None:
             exc.detail if isinstance(exc.detail, str) else "HTTP error",
             detail,
             None,
+            exc.headers,
         )
 
     @app.exception_handler(Exception)

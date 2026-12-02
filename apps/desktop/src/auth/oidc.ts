@@ -121,7 +121,7 @@ async function toTokens(res: Response, prevRefresh?: string): Promise<Tokens> {
 }
 
 export async function exchangeCode(m: Meta, code: string, verifier: string, redirectUri: string) {
-  return toTokens(
+  const tokens = await toTokens(
     await post(m.token_endpoint, {
       grant_type: "authorization_code",
       code,
@@ -129,6 +129,12 @@ export async function exchangeCode(m: Meta, code: string, verifier: string, redi
       redirect_uri: redirectUri,
     }),
   );
+  if (!tokens.refresh)
+    throw new AuthError(
+      "config",
+      "The sign-in service did not issue a refresh token. Enable offline access for this desktop client.",
+    );
+  return tokens;
 }
 export async function refreshTokens(m: Meta, refresh: string) {
   return toTokens(

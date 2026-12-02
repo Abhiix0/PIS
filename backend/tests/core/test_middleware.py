@@ -44,3 +44,24 @@ def test_body_size_cap_allows_small_body():
     with TestClient(app) as c:
         resp = c.post("/_test/echo", json={"name": "ok"})
         assert resp.status_code == 200
+
+
+def test_desktop_origin_can_preflight_authenticated_profile_updates(client):
+    resp = client.options(
+        "/api/v1/me/profile",
+        headers={
+            "Origin": "http://localhost:1420",
+            "Access-Control-Request-Method": "PUT",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+    assert resp.status_code == 200
+    assert resp.headers["access-control-allow-origin"] == "http://localhost:1420"
+    assert "authorization" in resp.headers["access-control-allow-headers"].lower()
+    assert "PUT" in resp.headers["access-control-allow-methods"]
+
+
+def test_cors_does_not_allow_arbitrary_origins(client):
+    resp = client.get("/health", headers={"Origin": "https://untrusted.example"})
+    assert resp.status_code == 200
+    assert "access-control-allow-origin" not in resp.headers

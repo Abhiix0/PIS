@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
 import { ConnectionProvider, useConnection } from "./connection";
 import { AppShell, Badge, Button, Card, ErrorState, Loading, PageHeader } from "./components";
 import { SessionProvider, useSession } from "./auth/session";
@@ -11,6 +12,9 @@ import Integrations from "./screens/Integrations";
 import Overview from "./screens/Overview";
 import Plan from "./screens/Plan";
 import Privacy from "./screens/Privacy";
+import Onboarding from "./screens/Onboarding";
+import { getMe, type Me } from "./api/v1";
+import { friendly } from "./screens/Dashboard";
 
 function Status() {
   const { status } = useConnection();
@@ -77,6 +81,79 @@ function SignIn() {
   );
 }
 
+function AccountGate() {
+  const { signOut } = useSession();
+  const [me, setMe] = useState<Me | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const reload = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    getMe()
+      .then(setMe, (e) => setError(friendly(e)))
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getMe()
+      .then(
+        (account) => active && setMe(account),
+        (e) => active && setError(friendly(e)),
+      )
+      .finally(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (loading)
+    return (
+      <main className="signin">
+        <Loading label="Loading your account…" />
+      </main>
+    );
+  if (error)
+    return (
+      <main className="signin">
+        <Card className="stack" role="alert">
+          <h1>Could not load your account</h1>
+          <p>{error}</p>
+          <div className="row">
+            <Button onClick={reload}>Retry</Button>
+            <Button variant="ghost" onClick={() => void signOut()}>
+              Sign out
+            </Button>
+          </div>
+        </Card>
+      </main>
+    );
+  if (!me)
+    return (
+      <main className="signin">
+        <Loading />
+      </main>
+    );
+
+  if (!me.onboarding_complete) return <Onboarding initial={me} onComplete={(updated) => setMe(updated)} />;
+
+  return (
+    <AppShell title="NexGauge" nav={NAV} status={<Status />}>
+      <Routes>
+        <Route path="/overview" element={<Overview />} />
+        <Route path="/integrations" element={<Integrations />} />
+        <Route path="/assessment" element={<Assessment />} />
+        <Route path="/plan" element={<Plan />} />
+        <Route path="/history" element={<History />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/onboarding" element={<Navigate to="/overview" replace />} />
+        <Route path="*" element={<Navigate to="/overview" replace />} />
+      </Routes>
+    </AppShell>
+  );
+}
+
 const NAV = [
   { to: "/overview", label: "Overview" },
   { to: "/integrations", label: "Integrations" },
@@ -96,20 +173,7 @@ function Shell() {
       </main>
     );
   if (state !== "signed-in") return <SignIn />;
-  return (
-    <AppShell title="NexGauge" nav={NAV} status={<Status />}>
-      <Routes>
-        <Route path="/overview" element={<Overview />} />
-        <Route path="/integrations" element={<Integrations />} />
-        <Route path="/assessment" element={<Assessment />} />
-        <Route path="/plan" element={<Plan />} />
-        <Route path="/history" element={<History />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/settings" element={<Settings />} />
-        <Route path="*" element={<Navigate to="/overview" replace />} />
-      </Routes>
-    </AppShell>
-  );
+  return <AccountGate />;
 }
 
 export default function App({ native }: { native?: Native }) {

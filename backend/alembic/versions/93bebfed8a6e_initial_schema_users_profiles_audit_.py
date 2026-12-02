@@ -27,15 +27,15 @@ triggers are added when those tables are created.
 
 from __future__ import annotations
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 
 revision: str = "93bebfed8a6e"
-down_revision: Union[str, Sequence[str], None] = None
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = None
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -121,7 +121,9 @@ def upgrade() -> None:
             server_default=sa.text("now()"),
             nullable=True,
         ),
-        sa.CheckConstraint("status IN ('active', 'suspended')", name=op.f("ck_users_status_values")),
+        sa.CheckConstraint(
+            "status IN ('active', 'suspended')", name=op.f("ck_users_status_values")
+        ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_users")),
         sa.UniqueConstraint("auth_subject", name=op.f("uq_users_auth_subject")),
     )

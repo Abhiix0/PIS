@@ -11,6 +11,11 @@ const err = (status: number, code: string, message: string) =>
 function serve(me: unknown, put?: () => Response) {
   const f = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === "PUT") return put!();
+    if (url.endsWith("/directions"))
+      return json([
+        { key: "backend", label: "Backend engineering", description: "Server-side software." },
+        { key: "general_software", label: "General software engineering", description: "Broad software." },
+      ]);
     return url.endsWith("/me") ? json(me) : json({ items: [] });
   });
   vi.stubGlobal("fetch", f);
@@ -27,7 +32,19 @@ it("validates against the server's limits", () => {
 });
 
 it("shows an empty state, saves a new profile, and shows it", async () => {
-  const p = { id: "1", display_name: "Ada", branch: null, graduation_year: null, cgpa: 8.5 };
+  const p = {
+    user_id: "u",
+    display_name: "Ada",
+    institution: null,
+    degree_field: null,
+    branch: null,
+    graduation_year: null,
+    cgpa: 8.5,
+    direction_key: null,
+    onboarding_completed_at: null,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  };
   const f = serve({ user_id: "u", profile: null }, () => json(p, 201));
   render(<Dashboard />);
   expect(await screen.findByText(/No profile yet/)).toBeInTheDocument();
@@ -38,9 +55,11 @@ it("shows an empty state, saves a new profile, and shows it", async () => {
   const put = f.mock.calls.find((c) => c[1]?.method === "PUT")!;
   expect(JSON.parse(put[1]!.body as string)).toEqual({
     display_name: "Ada",
-    branch: null,
+    institution: null,
+    degree_field: null,
     graduation_year: null,
     cgpa: 8.5,
+    direction_key: null,
   });
 });
 

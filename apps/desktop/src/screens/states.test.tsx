@@ -36,7 +36,13 @@ describe.each(SCREENS)("%s states", (_n, Screen, empty, emptyText) => {
   it("shows an empty state", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => Response.json(empty)),
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).endsWith("/directions")
+          ? Response.json([
+              { key: "backend", label: "Backend engineering", description: "Server-side software." },
+            ])
+          : Response.json(empty),
+      ),
     );
     render(
       <MemoryRouter>

@@ -7,8 +7,10 @@ the root (unauthenticated). CORS is added in Prompt 3.1 with auth.
 from __future__ import annotations
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from nexgauge.app.health import router as health_router
+from nexgauge.app.profiles import router as profiles_router
 from nexgauge.core.errors import install_error_handlers
 from nexgauge.core.logging import setup_logging
 from nexgauge.core.middleware import (
@@ -17,6 +19,7 @@ from nexgauge.core.middleware import (
     RequestLoggingMiddleware,
 )
 from nexgauge.core.settings import Settings, get_settings
+from nexgauge.identity.router import router as identity_router
 
 DESCRIPTION = (
     "NexGauge is an evidence-based Personal Career Intelligence System. "
@@ -36,7 +39,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         description=DESCRIPTION,
     )
 
-    # Middleware order (outermost -> innermost): Logging, RequestID, BodySize.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=app_settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "PUT", "POST", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+    # Middleware order (outermost -> innermost): CORS, Logging, RequestID, BodySize.
     app.add_middleware(BodySizeLimitMiddleware, max_bytes=app_settings.max_request_body_bytes)
     app.add_middleware(RequestIDMiddleware)
     app.add_middleware(RequestLoggingMiddleware)
@@ -44,6 +55,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_error_handlers(app)
 
     app.include_router(health_router)
+    app.include_router(identity_router)
+    app.include_router(profiles_router)
 
     return app
 

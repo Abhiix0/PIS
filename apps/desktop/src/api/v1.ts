@@ -1,13 +1,33 @@
 import { request } from "./client";
 
 export interface Profile {
-  id: string;
+  user_id: string;
   display_name: string;
+  institution: string | null;
+  degree_field: string | null;
   branch: string | null;
   graduation_year: number | null;
   cgpa: number | null;
+  direction_key: string | null;
+  onboarding_completed_at: string | null;
+  created_at: string;
+  updated_at: string | null;
 }
-export type ProfileInput = Omit<Profile, "id">;
+export type ProfileInput = Pick<
+  Profile,
+  "display_name" | "institution" | "degree_field" | "graduation_year" | "cgpa" | "direction_key"
+>;
+export interface Direction {
+  key: string;
+  label: string;
+  description: string;
+}
+export interface Me {
+  user_id: string;
+  email: string | null;
+  profile: Profile | null;
+  onboarding_complete: boolean;
+}
 export interface Integration {
   id: string;
   provider: string;
@@ -17,9 +37,14 @@ export interface Integration {
   last_success_at: string | null;
 }
 
-export const getMe = () => request<{ user_id: string; profile: Profile | null }>("/api/v1/me");
+export const getMe = () => request<Me>("/api/v1/me");
 export const putProfile = (p: ProfileInput) =>
   request<Profile>("/api/v1/me/profile", { method: "PUT", body: p });
+export const getDirections = () => request<Direction[]>("/api/v1/directions");
+export const completeOnboarding = () =>
+  request<{ onboarding_complete: boolean; profile: Profile }>("/api/v1/me/onboarding/complete", {
+    method: "POST",
+  });
 export const getIntegrations = () => request<{ items: Integration[] }>("/api/v1/integrations");
 export const logoutServer = () => request<void>("/auth/logout", { method: "POST" });
 

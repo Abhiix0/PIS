@@ -2,7 +2,15 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SessionProvider, useSession } from "./session";
-import { parseCallback, makePkce, discover, buildAuthUrl, describeClaims, classifyTokenError } from "./oidc";
+import {
+  parseCallback,
+  makePkce,
+  discover,
+  buildAuthUrl,
+  describeClaims,
+  classifyTokenError,
+  exchangeCode,
+} from "./oidc";
 import { setAuthHooks } from "../api/client";
 import type { Native } from "./native";
 
@@ -151,6 +159,14 @@ it("classifies token errors explicitly", () => {
   expect(classifyTokenError(503).kind).toBe("network");
   expect(classifyTokenError(401, "invalid_client").kind).toBe("config");
   expect(classifyTokenError(400, "weird").kind).toBe("other");
+});
+
+it("requires a refresh token to persist a new desktop session", async () => {
+  idp(() => Response.json({ access_token: "access-only", expires_in: 300 }));
+  await expect(exchangeCode(META, "code", "verifier", "http://127.0.0.1:1/callback")).rejects.toMatchObject({
+    kind: "config",
+    message: expect.stringContaining("did not issue a refresh token"),
+  });
 });
 
 it("sign out revokes server-side and at the IdP, then clears the credential", async () => {

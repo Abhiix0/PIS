@@ -1,8 +1,4 @@
-"""Application settings (env-driven).
-
-Auth-related settings are introduced here as optional placeholders; Prompt 3.1
-makes them required in production and enforces their presence at startup.
-"""
+"""Application settings (env-driven)."""
 
 from __future__ import annotations
 
@@ -11,7 +7,7 @@ from typing import Annotated, Literal
 from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
-AppEnv = Literal["local", "test", "production"]
+AppEnv = Literal["local", "test", "staging", "production"]
 
 
 class Settings(BaseSettings):
@@ -24,7 +20,7 @@ class Settings(BaseSettings):
 
     app_env: AppEnv = "local"
 
-    # Database (used from Prompt 1.2 onward).
+    # Database.
     database_url: str | None = Field(
         default=None, validation_alias=AliasChoices("database_url", "DATABASE_URL")
     )
@@ -34,6 +30,7 @@ class Settings(BaseSettings):
         default_factory=lambda: [
             "tauri://localhost",
             "http://tauri.localhost",
+            "http://localhost:1420",
             "http://localhost:5173",
         ],
         validation_alias=AliasChoices("cors_origins", "CORS_ORIGINS"),
@@ -45,7 +42,7 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("max_request_body_bytes", "MAX_REQUEST_BODY_BYTES"),
     )
 
-    # Auth (placeholders; required in production from Prompt 3.1).
+    # OIDC provider settings. Protected routes fail closed when absent.
     auth_issuer: str | None = Field(
         default=None, validation_alias=AliasChoices("auth_issuer", "AUTH_ISSUER")
     )
@@ -71,6 +68,14 @@ class Settings(BaseSettings):
             raise ValueError(
                 "CORS_ORIGINS must not contain '*' outside the local/test environment."
             )
+        auth_values = (self.auth_issuer, self.auth_audience, self.auth_jwks_url)
+        if any(auth_values) and not all(auth_values):
+            raise ValueError("AUTH_ISSUER, AUTH_AUDIENCE and AUTH_JWKS_URL must be set together.")
+        if self.app_env in ("staging", "production"):
+            if not self.database_url:
+                raise ValueError("DATABASE_URL is required in production.")
+            if not all(auth_values):
+                raise ValueError("OIDC verification settings are required in production.")
         return self
 
     @property

@@ -41,8 +41,16 @@ async function send<T>(path: string, o: RequestOptions): Promise<T> {
     });
     if (!res.ok) {
       // /api/v1 envelope: {"error": {code, message, request_id}}
-      const e = (await res.json().catch(() => null))?.error;
-      const msg = typeof e?.message === "string" ? e.message : `HTTP ${res.status}`;
+      const payload = await res.json().catch(() => null);
+      const e = payload?.error ?? payload;
+      const msg =
+        typeof e?.message === "string"
+          ? e.message
+          : typeof e?.detail === "string"
+            ? e.detail
+            : typeof e?.title === "string"
+              ? e.title
+              : `HTTP ${res.status}`;
       throw new ApiError("http", msg, res.status, e?.code, e?.request_id);
     }
     return (res.status === 204 ? undefined : await res.json()) as T;

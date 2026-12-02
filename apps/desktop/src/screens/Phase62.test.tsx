@@ -69,10 +69,23 @@ it("the app shell has navigation, header and main landmarks", () => {
 it("every profile and connect input has an accessible name", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => Response.json({ user_id: "u", profile: null, items: [] })),
+    vi.fn(async (input: RequestInfo | URL) =>
+      String(input).endsWith("/directions")
+        ? Response.json([
+            { key: "backend", label: "Backend engineering", description: "Server-side software." },
+          ])
+        : Response.json({ user_id: "u", profile: null, items: [] }),
+    ),
   );
   const { unmount } = render(<Dashboard />);
-  for (const name of ["Name", "Branch", "Graduation year", "CGPA"])
+  for (const name of [
+    "Name",
+    "Educational institution (optional)",
+    "Degree or field of study (optional)",
+    "Graduation year",
+    "CGPA",
+    "Career direction",
+  ])
     expect(await screen.findByLabelText(name)).toBeInTheDocument();
   unmount();
   render(<Integrations />);
