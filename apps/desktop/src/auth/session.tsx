@@ -135,18 +135,19 @@ export function SessionProvider({ children, native = realNative }: { children: R
       const m = await getMeta();
       const pkce = await makePkce();
       const port = await native.listen();
-      const redirect = `http://127.0.0.1:${port}/callback`;
+      // Google Desktop OAuth clients accept a dynamic loopback port at the root path.
+      const redirect = `http://127.0.0.1:${port}`;
       await native.openBrowser(buildAuthUrl(m, redirect, pkce));
       const code = parseCallback(await native.waitCallback(), pkce.state);
-      const t = await exchangeCode(m, code, pkce.verifier, redirect);
+      const t = await exchangeCode(m, code, pkce.verifier, redirect, pkce.nonce);
       if (me !== attempt.current) return;
       if (t.refresh) await native.saveRefresh(t.refresh);
       tokens.current = t;
       if (import.meta.env.DEV) {
         try {
-          console.info("[auth-diagnostic] access token claims", describeClaims(t.access));
+          console.info("[auth-diagnostic] identity token claims", describeClaims(t.access));
         } catch {
-          console.info("[auth-diagnostic] access token is not a JWT (opaque?)");
+          console.info("[auth-diagnostic] identity token claims are unavailable");
         }
       }
       setState("signed-in");

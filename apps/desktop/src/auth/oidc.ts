@@ -1,5 +1,7 @@
-// OAuth 2.0 authorization code + PKCE, public client. Endpoints come from RFC 8414 metadata (Clerk serves
-// /.well-known/oauth-authorization-server, not openid-configuration).
+import { invoke, isTauri } from "@tauri-apps/api/core";
+
+// OAuth 2.0 authorization code + PKCE, public client. Google uses the standard
+// OpenID discovery path; other configured issuers use RFC 8414 OAuth metadata.
 export class AuthError extends Error {
   constructor(
     public kind: "network" | "invalid_grant" | "cancelled" | "state" | "config" | "other",
@@ -25,6 +27,8 @@ export const config = () => ({
   issuer: (import.meta.env.VITE_AUTH_ISSUER ?? "").replace(/\/$/, ""),
   clientId: import.meta.env.VITE_AUTH_CLIENT_ID ?? "",
 });
+const GOOGLE_ISSUER = "https://accounts.google.com";
+const isGoogle = (issuer = config().issuer) => issuer === GOOGLE_ISSUER;
 
 const b64url = (b: Uint8Array) =>
   btoa(String.fromCharCode(...b))
@@ -36,11 +40,18 @@ const rand = () => b64url(crypto.getRandomValues(new Uint8Array(32)));
 export async function makePkce() {
   const verifier = rand();
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
-  return { verifier, challenge: b64url(new Uint8Array(hash)), state: rand() };
+  return { verifier, challenge: b64url(new Uint8Array(hash)), state: rand(), nonce: rand() };
 }
 
 export async function discover(issuer: string): Promise<Meta> {
   if (!issuer || !config().clientId) throw new AuthError("config", "Sign-in is not configured.");
+  if (isGoogle(issuer))
+    return {
+      issuer: GOOGLE_ISSUER,
+      authorization_endpoint: "https://accounts.google.com/o/oauth2/v2/auth",
+      token_endpoint: "https://oauth2.googleapis.com/token",
+      revocation_endpoint: "https://oauth2.googleapis.com/revoke",
+    };
   let m: Meta;
   try {
     const res = await fetch(`${issuer}/.well-known/oauth-authorization-server`);
@@ -55,17 +66,24 @@ export async function discover(issuer: string): Promise<Meta> {
   return m;
 }
 
-export function buildAuthUrl(m: Meta, redirectUri: string, p: { challenge: string; state: string }) {
+export function buildAuthUrl(
+  m: Meta,
+  redirectUri: string,
+  p: { challenge: string; state: string; nonce?: string },
+) {
   const { clientId } = config();
+  const google = isGoogle(m.issuer);
   const q = new URLSearchParams({
     response_type: "code",
     client_id: clientId,
     redirect_uri: redirectUri,
-    scope: "openid email offline_access",
+    scope: google ? "openid email" : "openid email offline_access",
     code_challenge: p.challenge,
     code_challenge_method: "S256",
     state: p.state,
   });
+  if (p.nonce) q.set("nonce", p.nonce);
+  if (google) q.set("access_type", "offline");
   return `${m.authorization_endpoint}?${q}`;
 }
 
@@ -86,11 +104,27 @@ export function parseCallback(query: string, state: string): string {
 async function post(endpoint: string, form: Record<string, string>) {
   let res: Response;
   try {
-    res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ client_id: config().clientId, ...form }),
-    });
+    const values = { client_id: config().clientId, ...form };
+    if (isTauri() && isGoogle()) {
+      const operation =
+        endpoint === "https://oauth2.googleapis.com/token"
+          ? "token"
+          : endpoint === "https://oauth2.googleapis.com/revoke"
+            ? "revoke"
+            : null;
+      if (!operation) throw new Error("unsupported identity endpoint");
+      const response = await invoke<{ status: number; body: string }>("google_oidc_post", {
+        operation,
+        form: values,
+      });
+      res = new Response(response.body, { status: response.status });
+    } else {
+      res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams(values),
+      });
+    }
   } catch {
     throw new AuthError("network", "Cannot reach the sign-in service.");
   }
@@ -107,20 +141,48 @@ export function classifyTokenError(status: number, error?: unknown): AuthError {
   return new AuthError("other", "Sign-in service rejected the request.");
 }
 
-async function toTokens(res: Response, prevRefresh?: string): Promise<Tokens> {
+function hasExpectedNonce(token: string, expected: string): boolean {
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return false;
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")));
+    return claims.nonce === expected;
+  } catch {
+    return false;
+  }
+}
+
+async function toTokens(res: Response, prevRefresh?: string, expectedNonce?: string): Promise<Tokens> {
   const j = await res.json().catch(() => null);
-  if (!res.ok || !j?.access_token) {
+  const identityToken = isGoogle() ? j?.id_token : j?.access_token;
+  if (
+    res.ok &&
+    isGoogle() &&
+    expectedNonce &&
+    (!identityToken || !hasExpectedNonce(identityToken, expectedNonce))
+  )
+    throw new AuthError("state", "Sign-in response did not match this request.");
+  if (!res.ok || !j?.access_token || !identityToken) {
     // Only an explicit invalid_grant means the session is really over; anything else may be transient.
     throw classifyTokenError(res.status, j?.error);
   }
   return {
-    access: j.access_token,
+    // Google access tokens are opaque OAuth grants. The API authenticates the
+    // signed OIDC ID token whose audience is this desktop client's ID.
+    access: identityToken,
     expiresAt: Date.now() + (j.expires_in ?? 300) * 1000,
     refresh: j.refresh_token ?? prevRefresh,
   };
 }
 
-export async function exchangeCode(m: Meta, code: string, verifier: string, redirectUri: string) {
+export async function exchangeCode(
+  m: Meta,
+  code: string,
+  verifier: string,
+  redirectUri: string,
+  expectedNonce?: string,
+) {
   const tokens = await toTokens(
     await post(m.token_endpoint, {
       grant_type: "authorization_code",
@@ -128,6 +190,8 @@ export async function exchangeCode(m: Meta, code: string, verifier: string, redi
       code_verifier: verifier,
       redirect_uri: redirectUri,
     }),
+    undefined,
+    expectedNonce,
   );
   if (!tokens.refresh)
     throw new AuthError(

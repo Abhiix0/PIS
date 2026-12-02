@@ -10,6 +10,7 @@ import {
   describeClaims,
   classifyTokenError,
   exchangeCode,
+  refreshTokens,
 } from "./oidc";
 import { setAuthHooks } from "../api/client";
 import type { Native } from "./native";
@@ -93,7 +94,7 @@ it("signs in with PKCE and stores only the refresh token natively", async () => 
   await waitFor(() => expect(screen.getByTestId("s")).toHaveTextContent("signed-in"));
   expect(form.get("grant_type")).toBe("authorization_code");
   expect(form.get("code_verifier")).toBeTruthy();
-  expect(form.get("redirect_uri")).toBe("http://127.0.0.1:4242/callback");
+  expect(form.get("redirect_uri")).toBe("http://127.0.0.1:4242");
   expect(n.saved).toEqual(["rt2"]);
 });
 
@@ -214,6 +215,67 @@ it("auth URL carries PKCE S256 and scopes, and no audience parameter", () => {
   expect(q.get("code_challenge_method")).toBe("S256");
   expect(q.get("scope")).toBe("openid email offline_access");
   expect(q.has("audience")).toBe(false);
+});
+
+it("uses Google's desktop OIDC metadata, offline refresh and signed ID token for API auth", async () => {
+  vi.stubEnv("VITE_AUTH_ISSUER", "https://accounts.google.com");
+  const googleMeta = {
+    issuer: "https://accounts.google.com",
+    authorization_endpoint: "https://accounts.google.com/o/oauth2/v2/auth",
+    token_endpoint: "https://oauth2.googleapis.com/token",
+    revocation_endpoint: "https://oauth2.googleapis.com/revoke",
+  };
+  let grant = 0;
+  const requested: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      requested.push(url);
+      if (url === "https://accounts.google.com/.well-known/openid-configuration")
+        return Response.json(googleMeta);
+      if (url === googleMeta.token_endpoint) {
+        grant++;
+        const body = init?.body as URLSearchParams;
+        expect(body.get("client_secret")).toBeNull();
+        const payload = btoa(JSON.stringify({ nonce: "oauth-nonce" }))
+          .replace(/\+/g, "-")
+          .replace(/\//g, "_")
+          .replace(/=+$/, "");
+        return Response.json({
+          access_token: `opaque-${grant}`,
+          id_token: `header.${payload}.signature`,
+          refresh_token: grant === 1 ? "google-refresh" : undefined,
+          expires_in: 3600,
+        });
+      }
+      throw new Error("unexpected endpoint");
+    }),
+  );
+
+  const discovered = await discover("https://accounts.google.com");
+  const params = new URL(
+    buildAuthUrl(discovered, "http://127.0.0.1:4242", {
+      challenge: "challenge",
+      state: "state",
+      nonce: "oauth-nonce",
+    }),
+  ).searchParams;
+  expect(params.get("scope")).toBe("openid email");
+  expect(params.get("access_type")).toBe("offline");
+  expect(params.get("code_challenge_method")).toBe("S256");
+  expect(params.get("nonce")).toBe("oauth-nonce");
+  expect(params.get("redirect_uri")).toBe("http://127.0.0.1:4242");
+
+  const first = await exchangeCode(discovered, "code", "verifier", "http://127.0.0.1:4242", "oauth-nonce");
+  expect(first.access).toMatch(/^header\./);
+  expect(first.refresh).toBe("google-refresh");
+  await expect(
+    exchangeCode(discovered, "code", "verifier", "http://127.0.0.1:4242", "wrong-nonce"),
+  ).rejects.toMatchObject({ kind: "state" });
+  const renewed = await refreshTokens(discovered, "google-refresh");
+  expect(renewed.access).toMatch(/^header\./);
+  expect(renewed.refresh).toBe("google-refresh");
+  expect(requested).not.toContain("https://accounts.google.com/.well-known/openid-configuration");
 });
 
 it("claim diagnostic reports names and identifiers only", () => {

@@ -100,7 +100,7 @@ At the Phase 01 checkpoint, Phase 02 had not yet begun.
 - Added protected profile retrieval/update, career-direction list, onboarding completion and logout routes. Authenticated identity determines ownership; request bodies cannot select another user's account. Profile validation covers display name and optional institution, degree/field, graduation year, CGPA, career direction and onboarding state.
 - Connected desktop launch to `/api/v1/me`: incomplete accounts enter server-backed onboarding, completed accounts continue to the main shell, and network/validation errors can be retried. Dashboard profile edits use persisted profile data.
 - Added migration `b784c27da3f1` (head): issuer/subject unique identity, nullable email for provider compatibility, and optional institution/degree fields. A fresh PostgreSQL database migrated successfully and `alembic check` found no pending schema changes.
-- Added provider configuration guidance in `docs/security/nexgauge-oidc.md`. Configure desktop `VITE_AUTH_ISSUER` and `VITE_AUTH_CLIENT_ID`; configure API `AUTH_ISSUER`, `AUTH_AUDIENCE`, and `AUTH_JWKS_URL`. The provider must issue tokens whose issuer exactly matches and whose `aud` equals the configured audience; the current local audience setting is `pis-api`. Register the dynamic loopback callback used by the desktop and enable refresh-token issuance for `offline_access`.
+- The initial Phase 02 checkpoint used a generic OIDC configuration and had not validated a live provider. Phase 02.1 below selects the Google provider specified by `MVP_PLAN.md` and supersedes those provisional provider settings.
 
 ### API routes
 
@@ -129,5 +129,45 @@ At the Phase 01 checkpoint, Phase 02 had not yet begun.
 ### Remaining issues and prerequisites
 
 - Before treating identity as production-ready or beginning dependent Phase 03 work, provide valid provider configuration and verify one real desktop Authorization Code + PKCE login, token audience/issuer, refresh persistence, return login and logout. No live authentication success is claimed.
-- Clerk/provider audience customization and refresh-token behavior must be confirmed against the chosen provider configuration. The client currently requests `offline_access` and the API enforces the configured audience strictly.
+- Google token claims and refresh behavior are supported in application code and covered by automated protocol tests; the owner-configured Google OAuth client still requires a real sign-in and refresh verification.
 - The older Phase 01 MVP readiness matrix continues to describe the pre-Phase 02 baseline. Later MVP capabilities (assessments, evidence, recommendations, progress, and historical assessments) remain out of scope for this phase.
+
+
+## Phase 02.1 ? Live authentication
+
+**Status: APPLICATION IMPLEMENTATION COMPLETE; live sign-in BLOCKED pending owner Google OAuth client configuration.** No live login, real-user provisioning, profile flow, token renewal or logout is claimed. Phase 03 readiness remains BLOCKED.
+
+### Provider decision and compatibility
+
+`MVP_PLAN.md` selects direct Google OIDC. The current ignored local environment points at Clerk and its API audience does not match the desktop client ID; those owner-local files were not changed. Google Desktop OAuth supports system-browser Authorization Code + PKCE, a public client with no client secret, random-port `127.0.0.1` loopback callbacks, and offline refresh tokens. Google ID tokens are RS256 JWTs with Google issuer, desktop client ID audience and public JWKS. The API now accepts Google's two documented issuer spellings and canonicalizes both to `https://accounts.google.com` for identity mapping. This requires no paid Google API or service.
+
+### Application changes
+
+- Added Google OIDC endpoints and `openid email` scopes; uses `access_type=offline`, generates and validates a nonce on the authorization-code response, and sends the signed ID token to NexGauge APIs instead of Google's opaque access token. Refresh responses must contain a new ID token.
+- Adjusted the Tauri listener to accept Google's loopback-root redirect while retaining `/callback` compatibility.
+- Added a Tauri Rust HTTP command for Google token exchange, refresh and revoke. It targets only fixed Google endpoints, refuses client secrets and caps response size, avoiding WebView CORS for OAuth token/revocation requests.
+- Added Google issuer and audience compatibility in backend JWT validation, canonical issuer mapping, updated environment examples and owner setup steps in `docs/security/nexgauge-oidc.md`.
+
+### Owner configuration required (do not send IDs or secrets in chat)
+
+1. In Google Cloud Console, complete Google Auth Platform branding/audience setup and create an OAuth client of type **Desktop app**. Use Testing for the first sign-in; add the account as a test user if prompted. Request only `openid email`. No client secret, billing setup, API enablement, JavaScript origin or fixed redirect URI is needed.
+2. In `apps/desktop/.env.local`, set `VITE_API_BASE_URL=http://localhost:8000`, `VITE_AUTH_ISSUER=https://accounts.google.com`, and `VITE_AUTH_CLIENT_ID=<Desktop OAuth client ID>`.
+3. In repository-root `.env` for Compose, set `AUTH_ISSUER=https://accounts.google.com`, `AUTH_AUDIENCE=<the same Desktop OAuth client ID>`, and `AUTH_JWKS_URL=https://www.googleapis.com/oauth2/v3/certs`. For direct backend execution, set the same `AUTH_*` values in `backend/.env`.
+4. Do not copy the Google-generated client secret into any file. Restart the API and desktop app after setting values, then tell me configuration is ready; no private credential is needed in chat.
+
+### Verification
+
+| Check | Result | Evidence |
+|---|---|---|
+| Backend PostgreSQL tests | PASS | 43 passed on a newly created isolated PostgreSQL database; 2 existing environment/deprecation warnings. |
+| Backend Ruff and mypy | PASS | `ruff check src tests`; mypy across 34 source files. |
+| Frontend tests | PASS | Vitest 11 files / 116 tests using the committed single-thread worker configuration. |
+| Frontend lint, format, typecheck, production build | PASS | ESLint, Prettier, `tsc --noEmit` and Vite build. |
+| Rust loopback unit test | PASS | `cargo test`: root redirect, compatibility callback and stray-path cases. |
+| Tauri Windows installer build | PASS | `npm run tauri:build` produced the Windows x64 NSIS installer using a non-secret placeholder public client ID. This verifies packaging only, not live sign-in. |
+| Gitleaks | PASS | Gitleaks 8.24.2 Docker `protect --staged --redact`: final implementation diff scanned, no leaks found. |
+| Live Google sign-in and account workflow | BLOCKED | The local environment has Clerk values and no Google Desktop OAuth client ID/audience pairing. Owner dashboard configuration is required. |
+
+### Remaining blocker
+
+After the owner configures the public Desktop client ID locally, run the real Tauri flow through first login, database provisioning, profile/career onboarding, restart/session restoration, returning-user routing, refresh, logout, protected access and two-account isolation. Until this completes, provider compatibility is established from Google's documentation and application tests only; live authentication is not verified.

@@ -24,6 +24,7 @@ from nexgauge.identity.models import User
 _LOGGER = logging.getLogger("nexgauge.identity")
 _BEARER = HTTPBearer(auto_error=False)
 _NO_SESSION_REVOCATION = datetime.fromtimestamp(0, UTC)
+_GOOGLE_ISSUER = "https://accounts.google.com"
 
 
 @dataclass(frozen=True)
@@ -64,6 +65,12 @@ def current_principal(
         )
         raise HTTPException(status_code=503, detail="Authentication is not configured.")
 
+    accepted_issuers = [settings.auth_issuer]
+    # Google documents both strings as valid ID-token issuer values. Store the
+    # documented canonical issuer so the same Google account maps to one row.
+    if settings.auth_issuer == _GOOGLE_ISSUER:
+        accepted_issuers.append("accounts.google.com")
+
     try:
         key = (
             _jwks_client(settings.auth_jwks_url)
@@ -74,7 +81,7 @@ def current_principal(
             credentials.credentials,
             key,
             algorithms=["RS256"],
-            issuer=settings.auth_issuer,
+            issuer=accepted_issuers,
             audience=settings.auth_audience,
             options={"require": ["exp", "iat", "sub", "iss", "aud"]},
         )
@@ -99,11 +106,11 @@ def current_principal(
         )
         raise _unauthorized() from None
 
-    issuer = claims.get("iss")
+    token_issuer = claims.get("iss")
     subject = claims.get("sub")
     issued_at = claims.get("iat")
     if (
-        issuer != settings.auth_issuer
+        token_issuer not in accepted_issuers
         or not isinstance(subject, str)
         or not subject
         or len(subject) > 255
@@ -111,6 +118,8 @@ def current_principal(
         or isinstance(issued_at, bool)
     ):
         raise _unauthorized()
+
+    issuer = settings.auth_issuer
 
     email_claim = claims.get("email")
     email = email_claim if isinstance(email_claim, str) and len(email_claim) <= 320 else None

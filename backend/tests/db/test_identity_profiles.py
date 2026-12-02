@@ -96,6 +96,34 @@ def test_protected_routes_reject_anonymous_requests(identity_client: TestClient)
     assert response.headers["www-authenticate"] == "Bearer"
 
 
+def test_google_issuer_alias_provisions_under_the_canonical_issuer(
+    identity_client: TestClient,
+) -> None:
+    google_settings = Settings(
+        app_env="test",
+        auth_issuer="https://accounts.google.com",
+        auth_audience=AUDIENCE,
+        auth_jwks_url="https://www.googleapis.com/oauth2/v3/certs",
+    )
+    identity_client.app.dependency_overrides[get_settings] = lambda: google_settings
+    response = identity_client.get(
+        "/api/v1/me",
+        headers=bearer(identity_client, subject="google-alias-user", issuer="accounts.google.com"),
+    )
+    assert response.status_code == 200
+    assert response.json()["email"] == "student@example.test"
+    canonical = identity_client.get(
+        "/api/v1/me",
+        headers=bearer(
+            identity_client,
+            subject="google-alias-user",
+            issuer="https://accounts.google.com",
+        ),
+    )
+    assert canonical.status_code == 200
+    assert canonical.json()["user_id"] == response.json()["user_id"]
+
+
 @pytest.mark.parametrize(
     ("claims", "status"),
     [

@@ -34,13 +34,13 @@ it("the committed base config no longer allows arbitrary https", () => {
   expect(csp).toContain("http://localhost:8000");
 });
 
-it("allows a Clerk issuer and local API in the generated dev/build CSP", () => {
+it("allows the Google issuer and local API in the generated dev/build CSP", () => {
   const csp = buildCsp({
     VITE_API_BASE_URL: "http://localhost:8000",
-    VITE_AUTH_ISSUER: "https://content-chicken-7455.clerk.accounts.dev",
+    VITE_AUTH_ISSUER: "https://accounts.google.com",
   });
   expect(csp).toContain(
-    "connect-src 'self' ipc: http://ipc.localhost http://localhost:8000 https://content-chicken-7455.clerk.accounts.dev;",
+    "connect-src 'self' ipc: http://ipc.localhost http://localhost:8000 https://accounts.google.com;",
   );
   expect(() => buildCsp({ VITE_API_BASE_URL: "http://localhost:8000" })).toThrow(/VITE_AUTH_ISSUER/);
 });
