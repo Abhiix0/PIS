@@ -1,41 +1,36 @@
 import { useEffect, useState } from "react";
-import { compareAssessments, listAssessments, type Assessment, type Comparison } from "../api/v1";
-import {
-  Badge,
-  Banner,
-  Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  Loading,
-  PageHeader,
-  Table,
-} from "../components";
+import { listSnapshots, type Snapshot } from "../api/v1";
+import { Button, Card, EmptyState, ErrorState, Loading, PageHeader } from "../components";
 import { friendly } from "./Dashboard";
 
 export default function History() {
-  const [items, setItems] = useState<Assessment[] | null>(null);
+  const [items, setItems] = useState<Snapshot[] | null>(null);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pick, setPick] = useState<string[]>([]);
-  const [cmp, setCmp] = useState<Comparison | null>(null);
-  const [n, setN] = useState(0);
+  const [reload, setReload] = useState(0);
   useEffect(() => {
     let live = true;
-    listAssessments(50).then(
-      (r) => live && setItems(r.items),
+    listSnapshots(20, cursor ?? undefined).then(
+      (page) =>
+        live &&
+        (setItems((prior) => (cursor ? [...(prior ?? []), ...page.items] : page.items)),
+        setNextCursor(page.next_cursor)),
       (e) => live && setError(friendly(e)),
     );
     return () => {
       live = false;
     };
-  }, [n]);
+  }, [cursor, reload]);
   if (error)
     return (
       <ErrorState
         message={error}
         onRetry={() => {
           setError(null);
-          setN(n + 1);
+          setItems(null);
+          setCursor(null);
+          setReload((v) => v + 1);
         }}
       />
     );
@@ -44,97 +39,37 @@ export default function History() {
     return (
       <>
         <PageHeader title="History" />
-        <EmptyState
-          title="No assessments yet"
-          hint="Run an assessment from the Overview to start your history."
-        />
+        <EmptyState title="No assessments yet" hint="Generated immutable assessment snapshots appear here." />
       </>
     );
-
-  const toggle = (id: string) => {
-    setCmp(null);
-    setPick(pick.includes(id) ? pick.filter((x) => x !== id) : [...pick, id].slice(-2));
-  };
-  async function run() {
-    try {
-      // older snapshot first so deltas read forward in time; the server decides what is comparable
-      const [x, y] = pick
-        .map((id) => items!.find((i) => i.id === id)!)
-        .sort((p, q) => p.created_at.localeCompare(q.created_at)) as [Assessment, Assessment];
-      setCmp(await compareAssessments(x.id, y.id));
-    } catch (e) {
-      setError(friendly(e));
-    }
-  }
   return (
     <>
-      <PageHeader
-        title="History"
-        sub="Each assessment is a saved snapshot. Pick two to compare."
-        actions={
-          <Button disabled={pick.length !== 2} onClick={() => void run()}>
-            Compare selected (pick 2)
-          </Button>
-        }
-      />
-      <Card>
-        <ul className="plain">
-          {items.map((a) => (
-            <li key={a.id}>
-              <label className="check">
-                <input type="checkbox" checked={pick.includes(a.id)} onChange={() => toggle(a.id)} />
-                <span>
-                  {new Date(a.created_at).toLocaleString()} · model {a.model_version ?? "none"}{" "}
-                  <Badge>{a.assessment_type.replace("_", " ")}</Badge>
-                </span>
-              </label>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      {cmp && (
-        <Card aria-label="Comparison">
-          {!cmp.comparable && (
-            <p role="alert" className="err">
-              ! These snapshots cannot be compared value by value.
-            </p>
-          )}
-          {cmp.disclosures.map((t) => (
-            <Banner key={t}>{t}</Banner>
-          ))}
-          {cmp.dimensions.map((d) => (
-            <div key={d.dimension} className="stack">
-              <h2>{d.dimension}</h2>
-              {d.only_in ? (
-                <p>Present only in the {d.only_in === "from" ? "earlier" : "later"} snapshot.</p>
-              ) : (
-                <div className="tbl-wrap">
-                  <Table>
-                    <thead>
-                      <tr>
-                        <th>Item</th>
-                        <th>Earlier</th>
-                        <th>Later</th>
-                        <th>Change</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {d.deltas.map((x) => (
-                        <tr key={x.name}>
-                          <td>{x.name}</td>
-                          <td>{x.from ?? "—"}</td>
-                          <td>{x.to ?? "—"}</td>
-                          <td>{x.delta ?? "—"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </div>
-              )}
-            </div>
-          ))}
+      <PageHeader title="History" sub="Saved assessment snapshots, newest first." />
+      {items.map((item) => (
+        <Card key={item.id} className="stack">
+          <h2>{new Date(item.generated_at).toLocaleString()}</h2>
+          <p>
+            {item.direction_key?.replaceAll("_", " ") ?? "Direction not selected"} ·{" "}
+            {item.assessment_status.replaceAll("_", " ")} · engine {item.engine_version} · ruleset{" "}
+            {item.ruleset_version}
+          </p>
+          <p>
+            {item.findings.length} skill findings · digest {item.inputs_digest.slice(0, 12)}
+          </p>
+          <ul>
+            {item.findings
+              .filter((finding) => finding.category !== "insufficient_evidence")
+              .slice(0, 4)
+              .map((finding) => (
+                <li key={finding.skill_key}>
+                  {finding.skill_label}: {finding.capability.replaceAll("_", " ")} (
+                  {finding.category.replaceAll("_", " ")})
+                </li>
+              ))}
+          </ul>
         </Card>
-      )}
+      ))}
+      {nextCursor && <Button onClick={() => setCursor(nextCursor)}>Load older snapshots</Button>}
     </>
   );
 }

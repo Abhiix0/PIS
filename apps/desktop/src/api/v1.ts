@@ -93,6 +93,66 @@ export const updateProject = (
 export const deleteProject = (id: string) => request<void>(`/api/v1/projects/${id}`, { method: "DELETE" });
 export const logoutServer = () => request<void>("/auth/logout", { method: "POST" });
 
+export interface SkillFinding {
+  skill_key: string;
+  skill_label: string;
+  category:
+    | "evidence_supported"
+    | "declared_unverified"
+    | "contextual_signal"
+    | "insufficient_evidence"
+    | "requires_validation"
+    | "demonstrated_gap";
+  capability: string;
+  evidence_status: string;
+  confidence: "low" | "medium" | "high";
+  gap_status: "met" | "gap" | "unknown" | "unreliable";
+  gap_size: number | null;
+  target_level: number;
+  criticality: string;
+  ceiling: number;
+  declaration_status: "declared" | "missing";
+  target_exceeds_ceiling: boolean;
+  declared_level: number | null;
+  observed_signal_count: number;
+  stale_evidence_count: number;
+  assessment_repeated: boolean;
+  explanation: string;
+  evidence_refs: {
+    id: string;
+    source: string;
+    evidence_type: string;
+    strength_class: string;
+    availability: string;
+    collected_at: string;
+    freshness: string;
+    provenance: string;
+  }[];
+  limitations: string[];
+  rule_ids: string[];
+}
+export interface Snapshot {
+  id: string;
+  direction_key: string | null;
+  assessment_status: "ready" | "insufficient_profile";
+  taxonomy_version: string;
+  ruleset_version: string;
+  engine_version: string;
+  inputs_digest: string;
+  generated_at: string;
+  findings: SkillFinding[];
+  limitations: string[];
+}
+export interface SnapshotPage {
+  items: Snapshot[];
+  next_cursor: string | null;
+}
+export const createSnapshot = () => request<Snapshot>("/api/v1/snapshots", { method: "POST" });
+export const getLatestSnapshot = () => request<Snapshot>("/api/v1/snapshots/latest");
+export const getSnapshot = (id: string) => request<Snapshot>(`/api/v1/snapshots/${id}`);
+export const listSnapshots = (limit = 20, cursor?: string) =>
+  request<SnapshotPage>(`/api/v1/snapshots?limit=${limit}${cursor ? `&cursor=${cursor}` : ""}`);
+
 export interface SyncRun {
   id: string;
   provider: string;

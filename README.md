@@ -7,12 +7,12 @@ is historical and is not part of the NexGauge development or deployment path.
 
 ## Current implementation
 
-- `backend/`: Python 3.12, FastAPI, SQLAlchemy, Alembic, PostgreSQL. The current
-  API implements liveness and database/migration readiness endpoints. The
-  initial schema contains users, profiles, and audit events.
-- `apps/desktop/`: Tauri 2, React, TypeScript, Vite. It has sign-in/session
-  handling, API connectivity, and screens for the planned workflows; those
-  screens are not all backed by NexGauge API endpoints yet.
+- `backend/`: Python 3.12, FastAPI, SQLAlchemy, Alembic, PostgreSQL. The API
+  includes OIDC-protected profiles, evidence collection, and deterministic
+  assessment snapshots, plus liveness and database readiness endpoints.
+- `apps/desktop/`: Tauri 2, React, TypeScript, Vite. Persisted profile, evidence,
+  and assessment workflows use the NexGauge API. Live Google sign-in requires
+  owner OAuth client configuration.
 - `deploy/docker-compose.yml`: local PostgreSQL and backend only. It uses
   development-only credentials and does not require paid infrastructure.
 - `MVP_PLAN.md`: product scope. `IMPLEMENTATION_PROGRESS.md`: source-checked
@@ -27,7 +27,8 @@ pipeline, which can generate synthetic data and train models during startup.
 
 Requirements: Python 3.12, Node.js 22 or newer, Rust stable and the Tauri
 platform prerequisites. Docker Desktop is required for the PostgreSQL compose
-workflow. The frontend can be built without Docker.
+workflow. The frontend can be built without Docker. PostgreSQL's host port
+defaults to `5434`; set `NEXGAUGE_DB_PORT` if another local service uses it.
 
 Start the API and PostgreSQL from the repository root:
 

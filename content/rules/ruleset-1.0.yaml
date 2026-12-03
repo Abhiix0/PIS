@@ -1,0 +1,10 @@
+version: "1.0"
+engine_version: "1.0.0"
+freshness_days:
+  observed_signal: 30
+  assessed: 180
+  evaluated_artifact: 90
+unestablished_capabilities:
+  - not_assessed
+  - declared_only
+  - indicated

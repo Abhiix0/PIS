@@ -216,3 +216,50 @@ After the owner configures the public Desktop client ID locally, run the real Ta
 - Live Google desktop sign-in remains unverified and is still a release blocker; owner configuration listed in Phase 02.1 is required for a real sign-in. Automated identity tests are not live authentication.
 - GitHub unauthenticated quota is shared per server IP; syncs stay bounded and can return rate-limit responses. No OAuth or paid provider service is required.
 - Phase 04 can proceed using the current verified test harness and declared/observed/project evidence contracts. Keep artifact verification/scoring out of this phase.
+
+## Phase 04 — Career intelligence engine
+
+**Status: COMPLETE. Phase 05 readiness: READY.** This phase implements deterministic, explainable capability and gap findings plus immutable assessment snapshots. Live Google desktop authentication remains a release blocker; automated API checks use the existing signed-token test harness and do not claim live provider sign-in.
+
+### Baseline and implementation
+
+- At the Phase 04 checkpoint, `engine/` and `snapshots/` contained only package initializers. NexGauge 2 had persisted declarations, GitHub observations, project claims, career directions and skill taxonomy, but no structured assessment-attempt or verified-artifact producer. Legacy PIS assessment code measures a different product and was not reused as NexGauge capability logic.
+- Added a pure, standard-library engine isolated from database and web modules. It implements rules R1–R9 and G1–G4, categorical capability states, confidence, freshness, conflict handling, calibration notes, target ceilings, stable finding categories, explanations, evidence references and limitations.
+- Added typed assessed-result and verified-artifact inputs for the approved rules. The current production data collection path still supplies only declarations, public contextual signals and unverified project claims; these remain `declared_only`, `indicated` or `not_assessed`. Missing evidence stays `unknown`, never a confirmed gap.
+- Added `content/rules/ruleset-1.0.yaml` as the source for freshness windows and ruleset version. CGPA is not read into snapshot inputs. Synthetic evidence is filtered before mapping to engine inputs.
+- Added migration `d513af40a2c1` for immutable, owner-scoped snapshot headers with canonical input snapshots, digest, ruleset/engine/taxonomy versions, findings and limitations. Generation is transactional and serialized by owner row lock; identical latest inputs return the existing snapshot.
+- Connected Overview, Assessment and History to persisted snapshot APIs and added explicit loading, empty, incomplete-profile, error, evidence provenance, freshness and limitation states. Removed the production legacy score/recommendation presentation; recommendations and comparison remain later-phase scope.
+- Made the NexGauge Compose database host port configurable with `NEXGAUGE_DB_PORT`; Phase 04 verification used isolated port 5435 because the existing development database already occupied 5434. No existing database or volume was reset.
+
+### API and readiness
+
+| Capability | Status | Evidence |
+|---|---|---|
+| Deterministic capability and gap rules | WORKING | Pure engine rules R1–R9/G1–G4 and unit coverage; synthetic/user identity data excluded. |
+| Assessment generation and persistence | WORKING | Authenticated `POST /api/v1/snapshots`; immutable JSON snapshot, canonical digest, duplicate request reuse. |
+| Latest, detail and history retrieval | WORKING | Authenticated `GET /api/v1/snapshots/latest`, `GET /api/v1/snapshots/{id}`, cursor-paginated `GET /api/v1/snapshots`, and per-skill `GET /api/v1/snapshots/{id}/skills/{skill_key}`; ownership is enforced. |
+| Skill assessment evidence | PARTIAL | Engine accepts approved assessed-result input; no question-bank/attempt producer currently writes it. Current findings do not invent assessed levels. |
+| Verified project-artifact evidence | PARTIAL | Engine accepts deterministic/heuristic attestation input; Phase 03 project claims remain unverified and no verifier currently writes attestations. |
+| Desktop intelligence and history | WORKING | Screens call snapshot endpoints and render persisted findings, rule explanations, references and limitations. |
+| Recommendations, comparison and progress | MISSING | Explicit later-phase scope; no recommendation or action-tracking logic was added. |
+
+### Verification
+
+| Check | Result | Evidence |
+|---|---|---|
+| Clean PostgreSQL migration | PASS | New isolated `nexgauge_phase04_test`, migrated from empty to `d513af40a2c1 (head)`. |
+| Schema drift | PASS | `alembic check`: no new upgrade operations. |
+| Backend tests | PASS | 72 passed against PostgreSQL, including R1–R9/G1–G4, authenticated generation, cross-account isolation, digest idempotency, CGPA independence, synthetic exclusion, pagination and immutable history. One existing Starlette/httpx deprecation warning. |
+| Backend lint, format, type and boundaries | PASS | Ruff check/format, mypy across 44 source files, all 3 import-linter contracts kept. |
+| Frontend tests | PASS | Vitest: 12 files, 102 tests passed. |
+| Frontend lint, formatting, typecheck and build | PASS | ESLint, Prettier, `tsc --noEmit`, Vite production build. |
+| Backend Docker image | PASS | Final image built from the Phase 04 source. |
+| Container startup and health | PASS | Temporary API container connected to isolated PostgreSQL; `/health` and `/health/ready` both returned HTTP 200. |
+| Authenticated snapshot API | PASS | PostgreSQL integration tests exercised generate/latest/detail/history/skill routes with the existing signed-token test harness. Live Google authentication is not claimed. |
+| Secret scan | PASS | Gitleaks 8.24.2 Docker `protect --staged --redact`: one staged change set scanned, no leaks found. |
+
+### Remaining prerequisites and technical debt
+
+- Live Google desktop sign-in remains unverified and blocks release, but not Phase 05 implementation.
+- Structured question-bank attempts and deterministic project verification must be implemented before real-user assessments can establish `foundational`, `working` or `proficient` from those sources. Until then the engine accurately reports declaration, context or insufficient evidence.
+- The existing Starlette/httpx test-client deprecation warning remains unrelated to this phase.

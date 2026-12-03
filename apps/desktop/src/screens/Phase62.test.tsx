@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { AppShell } from "../components";
+import type { Snapshot } from "../api/v1";
 import Dashboard from "./Dashboard";
 import Integrations from "./Integrations";
 import Overview from "./Overview";
@@ -94,54 +95,35 @@ it("every profile and connect input has an accessible name", async () => {
   for (const b of screen.getAllByRole("button")) expect(b).toHaveAccessibleName();
 });
 
-const snapshot = {
+const snapshot: Snapshot = {
   id: "a1",
-  assessment_type: "rules_assessment",
-  readiness_score: null,
-  category: null,
-  reason: "Per-dimension evidence states.",
-  model_version: null,
-  created_at: new Date().toISOString(),
-  result: {
-    assessment_version: "rules-v1",
-    evidence_version: "evidence-v2",
-    generated_at: new Date().toISOString(),
-    stale_after_days: 7,
-    dimensions: [
-      {
-        dimension: "D1",
-        title: "GitHub activity consistency",
-        evidence_state: "sufficient",
-        values: [],
-        rule: { id: "d1.activity_trend.v1", text: "t" },
-        coverage: "Public GitHub contribution calendar.",
-        caveats: ["Counts contributions, not skill."],
-      },
-    ],
-    recommendations: [],
-    limitations: "Not a score; says nothing about hiring or placement.",
-  },
+  direction_key: "backend",
+  assessment_status: "ready",
+  taxonomy_version: "1.0",
+  ruleset_version: "1.0",
+  engine_version: "1.0.0",
+  inputs_digest: "abc123",
+  generated_at: new Date().toISOString(),
+  findings: [],
+  limitations: ["Unknown findings are not skill deficiencies."],
 };
 
 it("Overview states coverage and what the assessment cannot establish", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => Response.json({ items: [snapshot] })),
+    vi.fn(async () => Response.json(snapshot)),
   );
   render(
     <MemoryRouter>
       <Overview />
     </MemoryRouter>,
   );
-  const about = await screen.findByRole("region", { name: "About this assessment" });
-  expect(about).toHaveTextContent("Public GitHub contribution calendar.");
-  expect(about).toHaveTextContent("Cannot establish: Counts contributions, not skill.");
-  expect(about).toHaveTextContent("says nothing about hiring or placement");
+  expect(await screen.findByText(/Unknown findings are not skill deficiencies/)).toBeInTheDocument();
 });
 
 it("the run button is reachable by keyboard and activates with Enter", async () => {
   const f = vi.fn(async (_u: string, init?: RequestInit) =>
-    init?.method === "POST" ? Response.json(snapshot, { status: 201 }) : Response.json({ items: [snapshot] }),
+    init?.method === "POST" ? Response.json(snapshot, { status: 201 }) : Response.json(snapshot),
   );
   vi.stubGlobal("fetch", f);
   render(
@@ -149,7 +131,7 @@ it("the run button is reachable by keyboard and activates with Enter", async () 
       <Overview />
     </MemoryRouter>,
   );
-  const run = await screen.findByRole("button", { name: "Run a new assessment" });
+  const run = await screen.findByRole("button", { name: "Generate new snapshot" });
   await userEvent.tab();
   expect(run).toHaveFocus();
   await userEvent.keyboard("{Enter}");

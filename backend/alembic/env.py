@@ -28,6 +28,7 @@ from nexgauge.evidence.models import (  # noqa: F401
     ProjectSkill,
     SyncRun,
 )
+from nexgauge.snapshots.models import AssessmentSnapshot  # noqa: F401
 
 config = context.config
 

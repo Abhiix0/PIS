@@ -21,7 +21,7 @@ Cursor-based keyset on `(created_at, id)`: `?limit=` (default 20, max 100,
 OpenAPI is the contract; a CI test compares the generated schema to a committed
 snapshot and regenerates TypeScript types.
 
-## Implemented endpoints (Phase 03)
+## Implemented endpoints (through Phase 04)
 
 These routes are mounted and covered by tests. The later-phase design entries
 below remain planned contracts and are not implemented yet.
@@ -36,8 +36,12 @@ below remain planned contracts and are not implemented yet.
 | Declarations | `GET, PUT /api/v1/me/declarations` | Self-reports stored as `declared`; omitted skills remain unanswered |
 | Evidence | `GET /api/v1/evidence`, `GET /api/v1/evidence/{id}` | Caller-owned provenance, freshness and skill associations |
 | Projects | `GET, POST /api/v1/projects`; `GET, PUT, DELETE /api/v1/projects/{id}` | User-submitted project claims, explicitly unverified |
+| Assessment snapshots | `POST /api/v1/snapshots` | Creates an immutable snapshot (201) or returns the latest identical-input snapshot (200); incomplete profiles receive an explicit insufficient-profile result |
+| Assessment snapshots | `GET /api/v1/snapshots/latest`, `GET /api/v1/snapshots/{id}` | Latest or owner-scoped snapshot with findings, rule ids, explanations, evidence provenance and limitations |
+| Assessment history | `GET /api/v1/snapshots?limit=&cursor=` | Owner-scoped keyset history; cursor is the prior page's snapshot id |
+| Skill finding | `GET /api/v1/snapshots/{id}/skills/{skill_key}` | One finding from an owned snapshot |
 
-## Planned endpoints (not implemented)
+## Later-phase endpoints (not implemented)
 
 | Area | Method + path | Purpose / key behavior |
 |---|---|---|
@@ -52,9 +56,6 @@ below remain planned contracts and are not implemented yet.
 | | `POST /projects` | `{repo_url, title, deployed_url?}`; resolves and pins SHA; checks owner |
 | | `PUT /projects/{id}/claims` | Criterion claims with pointers |
 | | `POST /projects/{id}/evaluate` | Runs verification (≤ 25 s); stores results; emits evidence |
-| Snapshots | `POST /snapshots` | 201 new, or 200 existing when digest is identical |
-| | `GET /snapshots`, `GET /snapshots/{id}` | List/detail with skill rows |
-| | `GET /snapshots/{id}/skills/{skill_key}` | Explanation + evidence refs |
 | | `GET /snapshots/compare?from=&to=` | §19.3 comparison |
 | Recommendations | `GET /recommendations?snapshot=&active=` | Defaults to the latest snapshot |
 | | `POST /recommendations/{id}/progress` | `{event: started\|marked_done\|dismissed\|reopened, note?}` |

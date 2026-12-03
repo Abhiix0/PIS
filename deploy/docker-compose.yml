@@ -18,7 +18,7 @@ services:
       timeout: 5s
       retries: 10
     ports:
-      - "5434:5432"
+      - "${NEXGAUGE_DB_PORT:-5434}:5432"
 
   api:
     build:

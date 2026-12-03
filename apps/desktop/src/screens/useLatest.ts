@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { listAssessments, type Assessment } from "../api/v1";
+import { ApiError } from "../api/client";
+import { getLatestSnapshot, type Snapshot } from "../api/v1";
 import { friendly } from "./Dashboard";
 
 export type Latest =
-  { s: "loading" } | { s: "error"; message: string } | { s: "empty" } | { s: "ready"; a: Assessment };
+  { s: "loading" } | { s: "error"; message: string } | { s: "empty" } | { s: "ready"; a: Snapshot };
 
 // One fetch per mount (and per reload); a response from a superseded load is ignored.
 export function useLatest(): [Latest, () => void] {
@@ -11,9 +12,11 @@ export function useLatest(): [Latest, () => void] {
   const [n, setN] = useState(0);
   useEffect(() => {
     let live = true;
-    listAssessments(1)
-      .then(({ items }): Latest => (items[0] ? { s: "ready", a: items[0] } : { s: "empty" }))
-      .catch((e): Latest => ({ s: "error", message: friendly(e) }))
+    getLatestSnapshot()
+      .then((snapshot): Latest => ({ s: "ready", a: snapshot }))
+      .catch((e): Latest =>
+        e instanceof ApiError && e.status === 404 ? { s: "empty" } : { s: "error", message: friendly(e) },
+      )
       .then((r) => {
         if (live) setState(r);
       });

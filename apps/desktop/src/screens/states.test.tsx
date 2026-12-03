@@ -6,15 +6,13 @@ import Dashboard from "./Dashboard";
 import History from "./History";
 import Integrations from "./Integrations";
 import Overview from "./Overview";
-import Plan from "./Plan";
 
 afterEach(() => vi.unstubAllGlobals());
 
 // [screen, body of the empty response, empty-state text]
 const SCREENS = [
-  ["Overview", Overview, { items: [] }, /Get started/],
+  ["Overview", Overview, { items: [] }, /No assessment snapshot yet/],
   ["Assessment", Assessment, { items: [] }, /No assessment yet/],
-  ["Plan", Plan, { items: [] }, /No assessment yet/],
   ["History", History, { items: [] }, /No assessments yet/],
   ["Integrations", Integrations, { items: [] }, /Nothing connected yet/],
   ["Profile", Dashboard, { user_id: "u", profile: null }, /No profile yet/],
@@ -36,13 +34,17 @@ describe.each(SCREENS)("%s states", (_n, Screen, empty, emptyText) => {
   it("shows an empty state", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: RequestInfo | URL) =>
-        String(input).endsWith("/directions")
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/snapshots/latest"))
+          return Response.json({ title: "Not found", status: 404 }, { status: 404 });
+        if (url.includes("/snapshots?")) return Response.json({ items: [], next_cursor: null });
+        return url.endsWith("/directions")
           ? Response.json([
               { key: "backend", label: "Backend engineering", description: "Server-side software." },
             ])
-          : Response.json(empty),
-      ),
+          : Response.json(empty);
+      }),
     );
     render(
       <MemoryRouter>
