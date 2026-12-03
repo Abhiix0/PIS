@@ -1,0 +1,65 @@
+version: "1.0"
+criteria:
+  - key: PRJ-VC-2
+    skill_key: SE.version_control
+    level: 2
+    method: D
+    description: At least ten default-branch commits are attributed to the connected public username.
+    needs_pointer: false
+    check: { type: owner_commits, minimum: 10 }
+  - key: PRJ-VC-3
+    skill_key: SE.version_control
+    level: 3
+    method: D
+    description: A merged pull request targets the default branch from a different branch.
+    needs_pointer: false
+    check: { type: merged_pull_request }
+  - key: PRJ-CI-2
+    skill_key: SE.delivery
+    level: 2
+    method: D
+    description: A GitHub Actions workflow file exists at the pinned commit.
+    needs_pointer: false
+    check: { type: workflow_exists }
+  - key: PRJ-CI-3
+    skill_key: SE.delivery
+    level: 3
+    method: D
+    description: The latest completed default-branch workflow run succeeded and a Dockerfile exists.
+    needs_pointer: false
+    check: { type: successful_ci_and_dockerfile }
+  - key: PRJ-TEST-2
+    skill_key: SE.testing
+    level: 2
+    method: H
+    description: A submitted test-file pointer exists and contains at least three language-shaped test cases.
+    needs_pointer: true
+    check: { type: test_file_shape, minimum: 3 }
+  - key: PRJ-TEST-3
+    skill_key: SE.testing
+    level: 3
+    method: D
+    description: A workflow contains a test command and the latest completed default-branch run succeeded.
+    needs_pointer: false
+    check: { type: workflow_test_and_success }
+  - key: PRJ-DB-2
+    skill_key: DB.modeling
+    level: 2
+    method: H
+    description: A submitted schema/model pointer contains at least two table definitions and a foreign-key construct.
+    needs_pointer: true
+    check: { type: database_model_shape }
+  - key: PRJ-TXN-2
+    skill_key: DB.transactions_integrity
+    level: 2
+    method: H
+    description: A submitted file pointer contains a transaction construct.
+    needs_pointer: true
+    check: { type: transaction_shape }
+  - key: PRJ-API-2
+    skill_key: BE.api_design
+    level: 2
+    method: H
+    description: A submitted API pointer contains at least three route-handler constructs.
+    needs_pointer: true
+    check: { type: api_route_shape, minimum: 3 }

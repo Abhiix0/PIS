@@ -58,7 +58,12 @@ class ProjectRead(BaseModel):
     skill_keys: list[str]
     contributions: str
     source: Literal["user_submission"] = "user_submission"
-    verification_status: Literal["unverified"] = "unverified"
+    verification_status: str = "unverified"
+    repository: str | None = None
+    pinned_sha: str | None = None
+    rubric_version: str | None = None
+    owner_verified: bool = False
+    evaluated_at: datetime | None = None
     submitted_at: datetime
     updated_at: datetime
 

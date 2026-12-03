@@ -1,15 +1,23 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { ApiError } from "../api/client";
 import {
   createProject,
   deleteProject,
   getDeclarations,
+  evaluateProject,
+  getProjectClaims,
+  getProjectEvaluation,
   getProjects,
+  getProjectRubric,
   getSkills,
   putDeclarations,
+  putProjectClaims,
   updateProject,
   type Evidence,
   type DeclarationLevel,
   type ProjectEvidence,
+  type ProjectCriterion,
+  type ProjectEvaluation,
   type Skill,
 } from "../api/v1";
 import { Button, Card, ErrorState, Input, Loading, PageHeader } from "../components";
@@ -32,6 +40,11 @@ export default function SkillsEvidence() {
   const [contributions, setContributions] = useState("");
   const [projectSkills, setProjectSkills] = useState<string[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [selectedVerification, setSelectedVerification] = useState<string | null>(null);
+  const [rubric, setRubric] = useState<ProjectCriterion[] | null>(null);
+  const [pointers, setPointers] = useState<Record<string, string>>({});
+  const [evaluation, setEvaluation] = useState<ProjectEvaluation | null>(null);
+  const [claimsSaved, setClaimsSaved] = useState(true);
 
   async function reload() {
     setError(null);
@@ -103,8 +116,15 @@ export default function SkillsEvidence() {
         skill_keys: projectSkills,
         contributions,
       };
-      if (editingId) await updateProject(editingId, payload);
-      else await createProject(payload);
+      if (editingId) {
+        await updateProject(editingId, payload);
+        if (selectedVerification === editingId) {
+          setSelectedVerification(null);
+          setEvaluation(null);
+          setRubric(null);
+          setPointers({});
+        }
+      } else await createProject(payload);
       setEditingId(null);
       setTitle("");
       setDescription("");
@@ -125,6 +145,71 @@ export default function SkillsEvidence() {
       await reload();
     } catch (e) {
       setError(friendly(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openVerification(project: ProjectEvidence) {
+    setBusy(true);
+    setError(null);
+    setEvaluation(null);
+    setSelectedVerification(project.id);
+    try {
+      const [definitions, claims] = await Promise.all([getProjectRubric(), getProjectClaims(project.id)]);
+      setRubric(definitions.criteria);
+      setPointers(Object.fromEntries(claims.map((claim) => [claim.criterion_key, claim.pointer_path ?? ""])));
+      setClaimsSaved(true);
+      try {
+        setEvaluation(await getProjectEvaluation(project.id));
+      } catch (cause) {
+        // A new or changed project has no current verification run yet.
+        if (!(cause instanceof ApiError) || cause.status !== 404) throw cause;
+      }
+    } catch (cause) {
+      setError(friendly(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveProjectClaims(projectId: string) {
+    if (!rubric) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const items = rubric.flatMap((criterion) => {
+        const pointer = pointers[criterion.key]?.trim();
+        return criterion.needs_pointer && pointer
+          ? [
+              {
+                criterion_key: criterion.key,
+                pointer_path: pointer,
+                start_line: null,
+                end_line: null,
+              },
+            ]
+          : [];
+      });
+      const saved = await putProjectClaims(projectId, items);
+      setPointers(Object.fromEntries(saved.map((claim) => [claim.criterion_key, claim.pointer_path ?? ""])));
+      setClaimsSaved(true);
+    } catch (cause) {
+      setError(friendly(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verifyProject(projectId: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await evaluateProject(projectId);
+      setEvaluation(result);
+      await reload();
+    } catch (cause) {
+      setError(friendly(cause));
     } finally {
       setBusy(false);
     }
@@ -270,6 +355,69 @@ export default function SkillsEvidence() {
                 </a>
               )}
               <p className="muted">Skills: {project.skill_keys.join(", ") || "none selected"}</p>
+              <Button variant="ghost" disabled={busy} onClick={() => void openVerification(project)}>
+                {selectedVerification === project.id
+                  ? "Refresh verification details"
+                  : "Verification details"}
+              </Button>
+              {selectedVerification === project.id && rubric && (
+                <Card className="stack">
+                  <h4>Public repository checks · rubric {evaluation?.rubric_version ?? "1.0"}</h4>
+                  <p className="muted">
+                    Checks read public files at a pinned commit. File-shape checks do not assess quality or
+                    prove authorship.
+                  </p>
+                  {rubric
+                    .filter((criterion) => criterion.needs_pointer)
+                    .map((criterion) => (
+                      <Input
+                        key={criterion.key}
+                        label={`${criterion.key} · ${criterion.description}`}
+                        value={pointers[criterion.key] ?? ""}
+                        maxLength={512}
+                        onChange={(event) => {
+                          setClaimsSaved(false);
+                          setPointers((current) => ({ ...current, [criterion.key]: event.target.value }));
+                        }}
+                        placeholder="Repository-relative path, for example src/routes.py"
+                      />
+                    ))}
+                  <div className="row">
+                    <Button
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => void saveProjectClaims(project.id)}
+                    >
+                      Save check pointers
+                    </Button>
+                    <Button
+                      disabled={busy || !project.reference || !claimsSaved}
+                      onClick={() => void verifyProject(project.id)}
+                    >
+                      {busy ? "Checking…" : "Verify public repository"}
+                    </Button>
+                  </div>
+                  {evaluation && (
+                    <div className="stack" aria-label="Project verification result">
+                      <p>
+                        {evaluation.repository} · {evaluation.status} · pinned{" "}
+                        {evaluation.pinned_sha.slice(0, 12)}
+                      </p>
+                      {evaluation.results.map((result) => (
+                        <p key={result.criterion_key}>
+                          <strong>{result.criterion_key}</strong> · {result.skill_key} · {result.outcome} ·{" "}
+                          {result.method === "H" ? "heuristic shape check" : "deterministic public API fact"}
+                        </p>
+                      ))}
+                      <ul>
+                        {evaluation.limitations.map((limitation) => (
+                          <li key={limitation}>{limitation}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </Card>
+              )}
               <div className="row">
                 <Button variant="ghost" disabled={busy} onClick={() => editProject(project)}>
                   Edit project

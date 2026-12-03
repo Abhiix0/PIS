@@ -13,6 +13,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from nexgauge.app import evidence as evidence_api
+from nexgauge.app import projects as projects_api
 from nexgauge.app.main import create_app
 from nexgauge.core import db as core_db
 from nexgauge.core.db import get_session
@@ -176,6 +177,154 @@ def test_project_claims_crud_and_cross_account_isolation(identity_client: TestCl
         == 204
     )
     assert identity_client.get("/api/v1/projects", headers=owner).json() == []
+
+
+def test_pinned_project_verification_emits_only_verified_owned_evidence(
+    identity_client: TestClient, monkeypatch: pytest.MonkeyPatch
+):
+    owner = bearer(identity_client, subject="project-verification-owner")
+    stranger = bearer(identity_client, subject="project-verification-stranger")
+    monkeypatch.setattr(evidence_api.httpx, "Client", lambda **_: _GitHubClient())
+    connected = identity_client.put(
+        "/api/v1/integrations/github", headers=owner, json={"username": "octocat"}
+    )
+    assert connected.status_code == 200, connected.text
+    profile = identity_client.put(
+        "/api/v1/me/profile",
+        headers=owner,
+        json={"display_name": "Verification Student", "direction_key": "backend"},
+    )
+    assert profile.status_code == 200, profile.text
+    project = identity_client.post(
+        "/api/v1/projects",
+        headers=owner,
+        json={
+            "title": "API service",
+            "description": "A small API.",
+            "reference": "https://github.com/octocat/service",
+            "skill_keys": ["BE.api_design", "SE.testing"],
+            "contributions": "I wrote the endpoints.",
+        },
+    ).json()
+    claim_response = identity_client.put(
+        f"/api/v1/projects/{project['id']}/claims",
+        headers=owner,
+        json={"items": [{"criterion_key": "PRJ-API-2", "pointer_path": "src/routes.py"}]},
+    )
+    assert claim_response.status_code == 200, claim_response.text
+    bad_claim = identity_client.put(
+        f"/api/v1/projects/{project['id']}/claims",
+        headers=owner,
+        json={"items": [{"criterion_key": "PRJ-API-2", "pointer_path": "../secrets.py"}]},
+    )
+    assert bad_claim.status_code == 422
+
+    class FakeVerifier:
+        def verify(self, owner_name, repo_name, connected_username, claims):
+            assert (owner_name, repo_name, connected_username) == ("octocat", "service", "octocat")
+            assert claims["PRJ-API-2"]["pointer_path"] == "src/routes.py"
+            return {
+                "repository": "octocat/service",
+                "pinned_sha": "a" * 40,
+                "owner_verified": True,
+                "status": "succeeded",
+                "safe_error_code": None,
+                "results": [
+                    {
+                        "criterion_key": "PRJ-API-2",
+                        "skill_key": "BE.api_design",
+                        "level": 2,
+                        "method": "H",
+                        "outcome": "verified",
+                        "detail": {"route_shapes": 3, "pointer_path": "src/routes.py"},
+                    },
+                    {
+                        "criterion_key": "PRJ-TEST-2",
+                        "skill_key": "SE.testing",
+                        "level": 2,
+                        "method": "H",
+                        "outcome": "not_met",
+                        "detail": {"test_case_shapes": 1},
+                    },
+                ],
+            }
+
+        @staticmethod
+        def close():
+            return None
+
+    monkeypatch.setattr(projects_api, "PublicGitHubVerifier", FakeVerifier)
+    verified = identity_client.post(f"/api/v1/projects/{project['id']}/evaluate", headers=owner)
+    assert verified.status_code == 200, verified.text
+    assert verified.json()["pinned_sha"] == "a" * 40
+    assert verified.json()["results"][0]["outcome"] == "verified"
+    latest = identity_client.get(
+        f"/api/v1/projects/{project['id']}/verification/latest", headers=owner
+    )
+    assert latest.status_code == 200
+    assert (
+        identity_client.get(
+            f"/api/v1/projects/{project['id']}/verification/latest", headers=stranger
+        ).status_code
+        == 404
+    )
+    evidence = identity_client.get("/api/v1/evidence?source=project_verification", headers=owner)
+    assert evidence.status_code == 200
+    assert len(evidence.json()) == 1
+    item = evidence.json()[0]
+    assert item["payload"]["level"] == 2
+    assert item["provenance"]["pinned_sha"] == "a" * 40
+    assert item["provenance"]["verification_status"] == "verified"
+    assert (
+        identity_client.get("/api/v1/evidence?source=project_verification", headers=stranger).json()
+        == []
+    )
+    snapshot = identity_client.post("/api/v1/snapshots", headers=owner)
+    assert snapshot.status_code == 201, snapshot.text
+    finding = next(
+        row for row in snapshot.json()["findings"] if row["skill_key"] == "BE.api_design"
+    )
+    assert finding["capability"] == "working"
+    assert finding["evidence_status"] == "valid"
+    assert any(
+        reference["evidence_type"] == "project_criterion" for reference in finding["evidence_refs"]
+    )
+    changed = identity_client.put(
+        f"/api/v1/projects/{project['id']}",
+        headers=owner,
+        json={
+            "title": "API service",
+            "description": "A small API.",
+            "reference": "https://github.com/octocat/another-service",
+            "skill_keys": ["BE.api_design", "SE.testing"],
+            "contributions": "I wrote the endpoints.",
+        },
+    )
+    assert changed.status_code == 200
+    assert changed.json()["verification_status"] == "unverified"
+    assert (
+        identity_client.get(f"/api/v1/projects/{project['id']}/claims", headers=owner).json() == []
+    )
+    assert (
+        identity_client.get("/api/v1/evidence?source=project_verification", headers=owner).json()
+        == []
+    )
+
+
+def test_project_verification_rejects_untrusted_repository_references():
+    from nexgauge.projects.github_verifier import parse_github_reference
+
+    assert parse_github_reference("https://github.com/owner/repo.git") == ("owner", "repo")
+    for value in (
+        "http://github.com/owner/repo",
+        "https://github.com.evil.test/owner/repo",
+        "https://user@github.com/owner/repo",
+        "https://github.com/owner/repo?redirect=example.test",
+        "https://github.com/owner/repo/tree/main",
+        "https://github.com/owner/../repo",
+    ):
+        with pytest.raises(ValueError):
+            parse_github_reference(value)
 
 
 def test_github_sync_persists_deduplicated_provenance_and_isolates_accounts(

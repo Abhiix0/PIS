@@ -233,28 +233,48 @@ def generate(db: Session, user_id: uuid.UUID) -> tuple[AssessmentSnapshot, bool]
                 )
                 break
         artifact: ArtifactAttestation | None = None
-        artifact_rows = sorted(
-            (row for row in linked.get(key, []) if row.strength_class == "evaluated_artifact"),
-            key=lambda row: row.collected_at,
+        artifact_rows = [
+            row
+            for row in linked.get(key, [])
+            if row.strength_class == "evaluated_artifact"
+            and row.evidence_type == "project_criterion"
+            and row.provenance.get("verification_status") == "verified"
+            and isinstance(row.payload.get("level"), int)
+            and not isinstance(row.payload.get("level"), bool)
+            and row.payload.get("level") in {2, 3}
+            and row.payload.get("method") in {"D", "H"}
+        ]
+
+        # Prefer the strongest fresh attestation. If every matching attestation
+        # is stale, keep the strongest historical level so the engine can label
+        # it stale rather than silently treating the evidence as absent.
+        def artifact_is_fresh(row: EvidenceItem) -> bool:
+            expires_at = row.fresh_until or (
+                row.collected_at + timedelta(days=engine_rules.artifact_days)
+            )
+            return expires_at >= now
+
+        artifact_rows.sort(
+            key=lambda row: (
+                artifact_is_fresh(row),
+                int(row.payload["level"]),
+                row.collected_at,
+            ),
+            reverse=True,
         )
-        for row in reversed(artifact_rows):
+        if artifact_rows:
+            row = artifact_rows[0]
             level = row.payload.get("level")
             method = row.payload.get("method")
-            if (
-                isinstance(level, int)
-                and not isinstance(level, bool)
-                and level in {2, 3}
-                and method in {"D", "H"}
-                and row.provenance.get("verification_status") == "verified"
-            ):
-                artifact = ArtifactAttestation(
-                    id=str(row.id),
-                    level=level,
-                    method=method,
-                    verified_at=row.collected_at,
-                    heuristic=row.payload.get("heuristic") is True,
-                )
-                break
+            if not isinstance(level, int) or isinstance(level, bool) or method not in {"D", "H"}:
+                raise RuntimeError("Validated project evidence changed during snapshot assembly.")
+            artifact = ArtifactAttestation(
+                id=str(row.id),
+                level=level,
+                method=method,
+                verified_at=row.collected_at,
+                heuristic=row.payload.get("heuristic") is True,
+            )
         skill_inputs.append(
             SkillInput(
                 key=key,

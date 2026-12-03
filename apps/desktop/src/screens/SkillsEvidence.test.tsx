@@ -48,3 +48,84 @@ it("loads declarations, saves them, and submits project claims as unverified", a
     contributions: "I wrote the tests.",
   });
 });
+
+it("saves bounded rubric pointers and displays the pinned verification result", async () => {
+  const requests: { url: string; init?: RequestInit }[] = [];
+  const project = {
+    id: "p1",
+    title: "Project",
+    description: "A small project.",
+    reference: "https://github.com/octocat/project",
+    skill_keys: ["BE.api_design"],
+    contributions: "I wrote the routes.",
+    source: "user_submission",
+    verification_status: "unverified",
+    submitted_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  };
+  const evaluation = {
+    id: "run-1",
+    project_id: "p1",
+    repository: "octocat/project",
+    pinned_sha: "a".repeat(40),
+    rubric_version: "1.0",
+    owner_verified: true,
+    status: "succeeded",
+    evaluated_at: "2026-01-01T00:00:00Z",
+    results: [
+      {
+        criterion_key: "PRJ-API-2",
+        skill_key: "BE.api_design",
+        level: 2,
+        method: "H",
+        outcome: "verified",
+        detail: { route_shapes: 3 },
+      },
+    ],
+    limitations: ["This heuristic does not assess code quality."],
+  };
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    requests.push({ url, init });
+    if (url.endsWith("/taxonomy/skills")) return Response.json([skill]);
+    if (url.endsWith("/me/declarations")) return Response.json([]);
+    if (url.endsWith("/projects")) return Response.json([project]);
+    if (url.endsWith("/rubrics/project"))
+      return Response.json({
+        version: "1.0",
+        criteria: [
+          {
+            key: "PRJ-API-2",
+            skill_key: "BE.api_design",
+            level: 2,
+            method: "H",
+            needs_pointer: true,
+            description: "API route shape",
+            check: { type: "api_route_shape" },
+          },
+        ],
+      });
+    if (url.endsWith("/claims") && init?.method === "PUT") return Response.json([]);
+    if (url.endsWith("/claims")) return Response.json([]);
+    if (url.endsWith("/verification/latest"))
+      return Response.json({ title: "Not found", status: 404 }, { status: 404 });
+    if (url.endsWith("/evaluate")) return Response.json(evaluation);
+    return Response.json([]);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  render(<SkillsEvidence />);
+
+  await userEvent.click(await screen.findByRole("button", { name: "Verification details" }));
+  await userEvent.type(await screen.findByLabelText(/PRJ-API-2/), "src/routes.py");
+  await userEvent.click(screen.getByRole("button", { name: "Save check pointers" }));
+  await waitFor(() =>
+    expect(
+      requests.some((request) => request.url.endsWith("/claims") && request.init?.method === "PUT"),
+    ).toBe(true),
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Verify public repository" }));
+
+  expect(await screen.findByText(/pinned aaaaaaaaaaaa/)).toBeInTheDocument();
+  expect(screen.getByText(/heuristic shape check/)).toBeInTheDocument();
+  expect(screen.getByText(/does not assess code quality/)).toBeInTheDocument();
+});

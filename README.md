@@ -8,11 +8,13 @@ is historical and is not part of the NexGauge development or deployment path.
 ## Current implementation
 
 - `backend/`: Python 3.12, FastAPI, SQLAlchemy, Alembic, PostgreSQL. The API
-  includes OIDC-protected profiles, evidence collection, and deterministic
-  assessment snapshots, plus liveness and database readiness endpoints.
+  includes OIDC-protected profiles, evidence collection, structured assessment
+  attempts, bounded public GitHub project verification, deterministic assessment
+  snapshots, plus liveness and database readiness endpoints.
 - `apps/desktop/`: Tauri 2, React, TypeScript, Vite. Persisted profile, evidence,
-  and assessment workflows use the NexGauge API. Live Google sign-in requires
-  owner OAuth client configuration.
+  assessment attempts, project verification and snapshot workflows use the
+  NexGauge API. Production question banks remain disabled until owner review;
+  live Google sign-in requires owner OAuth client configuration.
 - `deploy/docker-compose.yml`: local PostgreSQL and backend only. It uses
   development-only credentials and does not require paid infrastructure.
 - `MVP_PLAN.md`: product scope. `IMPLEMENTATION_PROGRESS.md`: source-checked

@@ -21,7 +21,7 @@ Cursor-based keyset on `(created_at, id)`: `?limit=` (default 20, max 100,
 OpenAPI is the contract; a CI test compares the generated schema to a committed
 snapshot and regenerates TypeScript types.
 
-## Implemented endpoints (through Phase 04)
+## Implemented endpoints (through Phase 05A)
 
 These routes are mounted and covered by tests. The later-phase design entries
 below remain planned contracts and are not implemented yet.
@@ -36,6 +36,8 @@ below remain planned contracts and are not implemented yet.
 | Declarations | `GET, PUT /api/v1/me/declarations` | Self-reports stored as `declared`; omitted skills remain unanswered |
 | Evidence | `GET /api/v1/evidence`, `GET /api/v1/evidence/{id}` | Caller-owned provenance, freshness and skill associations |
 | Projects | `GET, POST /api/v1/projects`; `GET, PUT, DELETE /api/v1/projects/{id}` | User-submitted project claims, explicitly unverified |
+| Project verification | `GET /api/v1/rubrics/project`, `GET, PUT /api/v1/projects/{id}/claims`, `POST /api/v1/projects/{id}/evaluate`, `GET /api/v1/projects/{id}/verification/latest` | Versioned rubric, safe repository-relative pointers, bounded public GitHub checks at a pinned commit, and evidence only for verified criteria when the public repository owner matches the connected username |
+| Structured assessment | `GET /api/v1/assessment-modules`, `POST /api/v1/assessment-modules/{key}/attempts`, `GET /api/v1/attempts`, `GET /api/v1/attempts/{id}`, `PUT /api/v1/attempts/{id}/responses/{item_id}`, `POST /api/v1/attempts/{id}/submit`, `POST /api/v1/attempts/{id}/abandon` | Versioned module banks, resumable attempts, private answer keys, server scoring, 24-hour cooldown and assessed evidence; production banks remain disabled pending owner review |
 | Assessment snapshots | `POST /api/v1/snapshots` | Creates an immutable snapshot (201) or returns the latest identical-input snapshot (200); incomplete profiles receive an explicit insufficient-profile result |
 | Assessment snapshots | `GET /api/v1/snapshots/latest`, `GET /api/v1/snapshots/{id}` | Latest or owner-scoped snapshot with findings, rule ids, explanations, evidence provenance and limitations |
 | Assessment history | `GET /api/v1/snapshots?limit=&cursor=` | Owner-scoped keyset history; cursor is the prior page's snapshot id |
@@ -47,23 +49,14 @@ below remain planned contracts and are not implemented yet.
 |---|---|---|
 | | `GET /me/export` | Full JSON export (rate-limited) |
 | | `DELETE /me` | Body `{confirm: "DELETE"}`; hard delete |
-| Assessments | `GET /assessment-modules` | Modules, status, last result, cooldown end |
-| | `POST /assessment-modules/{key}/attempts` | Create (or resume) attempt; returns items **without keys** |
-| | `PUT /attempts/{id}/responses/{item_id}` | Autosave one response (only while in_progress) |
-| | `POST /attempts/{id}/submit` | Score; returns per-skill results + explanations |
-| | `GET /attempts`, `GET /attempts/{id}` | History; item explanations only after submit |
-| Projects | `GET /rubrics/project` | Criteria list for the UI |
-| | `POST /projects` | `{repo_url, title, deployed_url?}`; resolves and pins SHA; checks owner |
-| | `PUT /projects/{id}/claims` | Criterion claims with pointers |
-| | `POST /projects/{id}/evaluate` | Runs verification (≤ 25 s); stores results; emits evidence |
 | | `GET /snapshots/compare?from=&to=` | §19.3 comparison |
 | Recommendations | `GET /recommendations?snapshot=&active=` | Defaults to the latest snapshot |
 | | `POST /recommendations/{id}/progress` | `{event: started\|marked_done\|dismissed\|reopened, note?}` |
 
 ## Authorization
 
-All path-parameter resources are resolved through one
-`get_owned_or_404(model, id, principal)` helper. **Every endpoint above has an
-ownership test** (a second user gets 404, never a 200 that reveals another
-user's data). 404 is used for both "not found" and "not yours" so existence is
-never revealed.
+Protected records are queried by authenticated owner at each route; caller
+identifiers are not accepted as authorization inputs. PostgreSQL-backed tests
+cover ownership and cross-account reads for profiles, attempts, projects,
+verification runs, evidence and snapshots. A second user receives 404 for
+another account's resource so its existence is not revealed.

@@ -64,9 +64,92 @@ export interface ProjectEvidence {
   skill_keys: string[];
   contributions: string;
   source: "user_submission";
-  verification_status: "unverified";
+  verification_status: string;
+  repository?: string | null;
+  pinned_sha?: string | null;
+  rubric_version?: string | null;
+  owner_verified?: boolean;
+  evaluated_at?: string | null;
   submitted_at: string;
   updated_at: string;
+}
+
+export interface AssessmentModule {
+  key: string;
+  label: string;
+  item_count: number;
+  available: boolean;
+  in_progress_id: string | null;
+  last_submitted_at: string | null;
+  cooldown_until: string | null;
+}
+export interface AssessmentItem {
+  id: string;
+  position: number;
+  skill_key: string;
+  level: number;
+  kind: "single" | "multi" | "exact";
+  stem: string;
+  options: { id: string; text: string }[] | null;
+  response: string | string[] | null;
+  is_correct?: boolean;
+  explanation?: string;
+}
+export interface AssessmentAttempt {
+  id: string;
+  module_key: string;
+  bank_version: string;
+  status: "in_progress" | "submitted" | "abandoned";
+  repeated_items: boolean;
+  started_at: string;
+  submitted_at?: string | null;
+  items: AssessmentItem[];
+  results?: {
+    skill_key: string;
+    l1_correct: number;
+    l1_total: number;
+    l1_answered: number;
+    l2_correct: number;
+    l2_total: number;
+    l2_answered: number;
+    level: number | null;
+    result_status: string;
+  }[];
+}
+export interface ProjectCriterion {
+  key: string;
+  skill_key: string;
+  level: number;
+  method: "D" | "H";
+  needs_pointer: boolean;
+  description: string;
+  check: { type: string };
+}
+export interface ProjectCriterionClaim {
+  id?: string;
+  criterion_key: string;
+  pointer_path: string | null;
+  start_line: number | null;
+  end_line: number | null;
+}
+export interface ProjectEvaluation {
+  id: string;
+  project_id: string;
+  repository: string;
+  pinned_sha: string;
+  rubric_version: string;
+  owner_verified: boolean;
+  status: string;
+  evaluated_at: string;
+  results: {
+    criterion_key: string;
+    skill_key: string;
+    level: number;
+    method: "D" | "H";
+    outcome: string;
+    detail: Record<string, unknown>;
+  }[];
+  limitations: string[];
 }
 
 export const getMe = () => request<Me>("/api/v1/me");
@@ -91,6 +174,28 @@ export const updateProject = (
   payload: Omit<ProjectEvidence, "id" | "source" | "verification_status" | "submitted_at" | "updated_at">,
 ) => request<ProjectEvidence>(`/api/v1/projects/${id}`, { method: "PUT", body: payload });
 export const deleteProject = (id: string) => request<void>(`/api/v1/projects/${id}`, { method: "DELETE" });
+export const getProjectRubric = () =>
+  request<{ version: string; criteria: ProjectCriterion[] }>("/api/v1/rubrics/project");
+export const getProjectClaims = (id: string) =>
+  request<ProjectCriterionClaim[]>(`/api/v1/projects/${id}/claims`);
+export const putProjectClaims = (id: string, items: ProjectCriterionClaim[]) =>
+  request<ProjectCriterionClaim[]>(`/api/v1/projects/${id}/claims`, { method: "PUT", body: { items } });
+export const evaluateProject = (id: string) =>
+  request<ProjectEvaluation>(`/api/v1/projects/${id}/evaluate`, { method: "POST" });
+export const getProjectEvaluation = (id: string) =>
+  request<ProjectEvaluation>(`/api/v1/projects/${id}/verification/latest`);
+export const getAssessmentModules = () => request<AssessmentModule[]>("/api/v1/assessment-modules");
+export const getAssessmentAttempts = () => request<{ items: AssessmentAttempt[] }>("/api/v1/attempts");
+export const getAssessmentAttempt = (id: string) => request<AssessmentAttempt>(`/api/v1/attempts/${id}`);
+export const startAssessmentAttempt = (module: string) =>
+  request<AssessmentAttempt>(`/api/v1/assessment-modules/${module}/attempts`, { method: "POST" });
+export const saveAssessmentResponse = (attemptId: string, itemId: string, response: string | string[]) =>
+  request<AssessmentAttempt>(`/api/v1/attempts/${attemptId}/responses/${itemId}`, {
+    method: "PUT",
+    body: { response },
+  });
+export const submitAssessmentAttempt = (id: string) =>
+  request<AssessmentAttempt>(`/api/v1/attempts/${id}/submit`, { method: "POST" });
 export const logoutServer = () => request<void>("/auth/logout", { method: "POST" });
 
 export interface SkillFinding {

@@ -263,3 +263,35 @@ After the owner configures the public Desktop client ID locally, run the real Ta
 - Live Google desktop sign-in remains unverified and blocks release, but not Phase 05 implementation.
 - Structured question-bank attempts and deterministic project verification must be implemented before real-user assessments can establish `foundational`, `working` or `proficient` from those sources. Until then the engine accurately reports declaration, context or insufficient evidence.
 - The existing Starlette/httpx test-client deprecation warning remains unrelated to this phase.
+
+## Phase 05A â€” Structured assessments and project verification
+
+**Status: COMPLETE. Phase 05B readiness: READY.** Live Google desktop sign-in and production question-bank approval remain release gates; neither is represented as verified by the automated checks below.
+
+### Implementation
+
+- Added immutable versioned question-bank items, attempts, saved responses and per-skill results in migration `a60b2d9e412f`, followed by stable version-scoped item identities in `b4a0c8f65d21`. Drafted four 18-item modules (72 items total) with review sheets; all are `draft`/`pending` and cannot be started until the owner reviews and activates a version. `python -m nexgauge.content validate` validates the full draft; `docs/ops/content.md` documents approval and activation.
+- Added authenticated module, attempt, response, submit and abandon APIs. Server-only keys, deterministic scoring, unseen-first selection, resume, idempotent submit, ownership checks, 24-hour cooldown and assessed evidence persistence are covered by PostgreSQL tests.
+- Added `project-1.0` with nine rubric criteria. Verification uses bounded public GitHub API requests, compares the public repository owner to the connected username, pins checks to the default-branch commit SHA, enforces safe repository-relative pointers and file/response size limits, and persists criterion outcomes without source contents. Only owner-matched verified criteria emit artifact evidence; updating a project's repository withdraws old attestations and clears old pointers.
+- Updated snapshot input mapping to select the strongest fresh verified artifact (or retain a stale artifact as stale). Added an authenticated integration test that completes an assessment, verifies a project, and generates a snapshot containing the new evidence.
+- Connected existing desktop assessment and project evidence screens to the new APIs. Assessment responses save as selected; review/submit is explicit, explanations appear only after server submission, unavailable draft banks are disclosed, and project screens expose pointer entry, verification outcomes, pinned SHA and limitations. Existing career snapshot findings remain available on the same screen.
+- Updated the API contract and local implementation summary. Existing owner assets and finish-and-ship playbook were preserved and not staged.
+
+### Verification
+
+| Check | Result | Evidence |
+|---|---|---|
+| Fresh PostgreSQL migrations | PASS | Created isolated `nexgauge_phase05a_clean` without dropping or resetting any database. Alembic ran from empty schema through `c7b943e291fd (head)`; `alembic check` reported no drift. |
+| Backend tests | PASS | 99 passed on the clean database; includes scoring, bank review gate, attempt persistence, ownership, pinned project results, pointer validation, evidence invalidation and snapshot integration. One existing Starlette/httpx deprecation warning. |
+| Backend lint, format, type and import boundaries | PASS | Ruff check/format, mypy on 57 source files, and all 3 import-linter contracts passed. |
+| Desktop tests | PASS | Vitest: 13 files, 104 tests passed, including assessment save/submit and project pointer/verification workflows. Existing React `act()` test warnings remain. |
+| Desktop lint, formatting, typecheck and production build | PASS | ESLint, Prettier, `tsc --noEmit` and Vite production build passed. |
+| Backend Docker image and startup | PASS | Built `nexgauge-api:phase05a`; temporary container started against the isolated PostgreSQL database. `/health` returned HTTP 200 (`ok`) and `/health/ready` returned HTTP 200 (`ready`). |
+| Actual public GitHub verification | NOT RUN | Automated API integration tests use the deterministic verifier harness. No live repository verification is claimed in this checkpoint. |
+
+### Remaining gates and 05B prerequisites
+
+- Production question content needs owner technical review. The 72 draft items remain unavailable to production users, and no psychometric validation is claimed. Use the review sheets under `docs/content-review/`, approve a version, then run the documented sync command.
+- Live Google desktop sign-in remains an owner-configured release blocker.
+- Project verification uses conservative static checks; a matching public username is not proof of identity or authorship, and heuristic file shapes do not establish code quality.
+- One existing Starlette/httpx deprecation warning and React test `act()` warnings remain; no test was disabled or weakened.

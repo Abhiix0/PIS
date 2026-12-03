@@ -25,10 +25,21 @@ from nexgauge.evidence.models import (  # noqa: F401
     EvidenceSkill,
     Integration,
     Project,
+    ProjectCriterionClaim,
     ProjectSkill,
     SyncRun,
 )
 from nexgauge.snapshots.models import AssessmentSnapshot  # noqa: F401
+from nexgauge.assessments.models import (  # noqa: F401
+    AssessmentAttempt,
+    AssessmentItem,
+    AttemptItem,
+    AttemptResult,
+)
+from nexgauge.projects.models import (  # noqa: F401
+    ProjectCriterionResult,
+    ProjectVerificationRun,
+)
 
 config = context.config
 

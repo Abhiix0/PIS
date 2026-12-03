@@ -12,7 +12,7 @@ afterEach(() => vi.unstubAllGlobals());
 // [screen, body of the empty response, empty-state text]
 const SCREENS = [
   ["Overview", Overview, { items: [] }, /No assessment snapshot yet/],
-  ["Assessment", Assessment, { items: [] }, /No assessment yet/],
+  ["Assessment", Assessment, { items: [] }, /No attempts yet/],
   ["History", History, { items: [] }, /No assessments yet/],
   ["Integrations", Integrations, { items: [] }, /Nothing connected yet/],
   ["Profile", Dashboard, { user_id: "u", profile: null }, /No profile yet/],
@@ -39,6 +39,8 @@ describe.each(SCREENS)("%s states", (_n, Screen, empty, emptyText) => {
         if (url.endsWith("/snapshots/latest"))
           return Response.json({ title: "Not found", status: 404 }, { status: 404 });
         if (url.includes("/snapshots?")) return Response.json({ items: [], next_cursor: null });
+        if (url.endsWith("/assessment-modules")) return Response.json([]);
+        if (url.endsWith("/attempts")) return Response.json({ items: [] });
         return url.endsWith("/directions")
           ? Response.json([
               { key: "backend", label: "Backend engineering", description: "Server-side software." },

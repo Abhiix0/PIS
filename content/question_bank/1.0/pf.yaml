@@ -1,0 +1,279 @@
+version: 1.0-draft
+module_key: PF
+items:
+- id: PF.core_constructs-L1-001
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.core_constructs
+  level: 1
+  kind: exact
+  stem: In Python, what value does sum(range(3)) return?
+  options: null
+  answer_key:
+    accept:
+    - '3'
+  explanation: range(3) contains 0, 1, and 2; their sum is 3.
+  status: draft
+  review: pending
+- id: PF.core_constructs-L1-002
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.core_constructs
+  level: 1
+  kind: exact
+  stem: In Python, what does bool([]) return?
+  options: null
+  answer_key:
+    accept:
+    - 'False'
+  explanation: An empty list is falsey; nonempty containers are truthy.
+  status: draft
+  review: pending
+- id: PF.core_constructs-L1-003
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.core_constructs
+  level: 1
+  kind: exact
+  stem: A function executes return x + 1 with x equal to 4. What value is returned?
+  options: null
+  answer_key:
+    accept:
+    - '5'
+  explanation: The expression adds one before returning; printing and returning are
+    distinct.
+  status: draft
+  review: pending
+- id: PF.core_constructs-L2-001
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.core_constructs
+  level: 2
+  kind: exact
+  stem: A loop processes records and one record has an optional missing field. Which
+    control-flow construct should skip only that record and continue?
+  options: null
+  answer_key:
+    accept:
+    - continue
+  explanation: continue advances the loop; break would stop processing later records.
+  status: draft
+  review: pending
+- id: PF.core_constructs-L2-002
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.core_constructs
+  level: 2
+  kind: exact
+  stem: A Python function assigns to a parameter name. Which scope does that assignment
+    change by default?
+  options: null
+  answer_key:
+    accept:
+    - local
+  explanation: Parameter assignment is local to the call unless the function mutates
+    a referenced object.
+  status: draft
+  review: pending
+- id: PF.core_constructs-L2-003
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.core_constructs
+  level: 2
+  kind: exact
+  stem: A function must distinguish an absent value from numeric zero. Which Python
+    sentinel is appropriate for absence?
+  options: null
+  answer_key:
+    accept:
+    - None
+  explanation: None represents absence; zero is a valid numeric value and should remain
+    distinct.
+  status: draft
+  review: pending
+- id: PF.reading_debugging-L1-001
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.reading_debugging
+  level: 1
+  kind: exact
+  stem: After x = 2 followed by x += 3, what is x?
+  options: null
+  answer_key:
+    accept:
+    - '5'
+  explanation: The augmented assignment adds three to the original value.
+  status: draft
+  review: pending
+- id: PF.reading_debugging-L1-002
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.reading_debugging
+  level: 1
+  kind: exact
+  stem: A Python loop uses for i in range(1, 4). What is the final value assigned
+    to i?
+  options: null
+  answer_key:
+    accept:
+    - '3'
+  explanation: The range stop is exclusive, so the loop visits 1, 2, and 3.
+  status: draft
+  review: pending
+- id: PF.reading_debugging-L1-003
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.reading_debugging
+  level: 1
+  kind: exact
+  stem: A list is sorted in place with values.sort(). What does that call return?
+  options: null
+  answer_key:
+    accept:
+    - None
+  explanation: The list is mutated in place; the method does not return a second sorted
+    list.
+  status: draft
+  review: pending
+- id: PF.reading_debugging-L2-001
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.reading_debugging
+  level: 2
+  kind: exact
+  stem: A loop starts at index zero and reads items[i + 1] through the last index.
+    What boundary defect can occur?
+  options: null
+  answer_key:
+    accept:
+    - index out of range
+  explanation: The final iteration requests one past the final valid index.
+  status: draft
+  review: pending
+- id: PF.reading_debugging-L2-002
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.reading_debugging
+  level: 2
+  kind: exact
+  stem: A function recursively calls itself without changing its input or adding a
+    base case. What failure is likely?
+  options: null
+  answer_key:
+    accept:
+    - recursion error
+  explanation: The state never approaches termination, so Python eventually reaches
+    its recursion limit.
+  status: draft
+  review: pending
+- id: PF.reading_debugging-L2-003
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.reading_debugging
+  level: 2
+  kind: exact
+  stem: Two variables reference the same mutable list. One appends an item; what should
+    a debugger inspect first to explain both views changing?
+  options: null
+  answer_key:
+    accept:
+    - object identity
+  explanation: The names may alias the same object; equal values alone do not prove
+    independent copies.
+  status: draft
+  review: pending
+- id: PF.modularity-L1-001
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.modularity
+  level: 1
+  kind: exact
+  stem: A repeated calculation is used in four functions. What small code unit should
+    hold the shared calculation?
+  options: null
+  answer_key:
+    accept:
+    - function
+  explanation: A function centralizes behavior and avoids four copies drifting independently.
+  status: draft
+  review: pending
+- id: PF.modularity-L1-002
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.modularity
+  level: 1
+  kind: exact
+  stem: A function both parses input and writes a database row. What design property
+    is most directly improved by splitting those jobs?
+  options: null
+  answer_key:
+    accept:
+    - separation of concerns
+  explanation: Keeping parsing and persistence separate makes each responsibility
+    easier to change and test.
+  status: draft
+  review: pending
+- id: PF.modularity-L1-003
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.modularity
+  level: 1
+  kind: exact
+  stem: A module-level value is read by many functions but never changed. What is
+    a good way to signal that it is a constant in Python style?
+  options: null
+  answer_key:
+    accept:
+    - uppercase name
+  explanation: Uppercase naming communicates the convention that the shared value
+    is constant.
+  status: draft
+  review: pending
+- id: PF.modularity-L2-001
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.modularity
+  level: 2
+  kind: exact
+  stem: A parser supports two formats with a shared output contract. What should callers
+    depend on rather than format-specific parser internals?
+  options: null
+  answer_key:
+    accept:
+    - common interface
+  explanation: A common interface lets callers use either implementation without knowing
+    its internals.
+  status: draft
+  review: pending
+- id: PF.modularity-L2-002
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.modularity
+  level: 2
+  kind: exact
+  stem: A function has many unrelated boolean parameters and branches. What refactoring
+    most directly reduces its responsibilities?
+  options: null
+  answer_key:
+    accept:
+    - split by responsibility
+  explanation: Focused functions isolate decisions and make their behavior easier
+    to test.
+  status: draft
+  review: pending
+- id: PF.modularity-L2-003
+  bank_version: 1.0-draft
+  module_key: PF
+  skill_key: PF.modularity
+  level: 2
+  kind: exact
+  stem: A feature needs a replaceable clock in tests. What dependency should the function
+    receive instead of reading global wall time?
+  options: null
+  answer_key:
+    accept:
+    - clock
+  explanation: Injecting a clock makes time-dependent behavior deterministic without
+    changing production semantics.
+  status: draft
+  review: pending

@@ -24,6 +24,7 @@ from nexgauge.evidence.models import (
     EvidenceSkill,
     Integration,
     Project,
+    ProjectCriterionClaim,
     ProjectSkill,
     SyncRun,
 )
@@ -75,6 +76,12 @@ def _project_read(db: Session, item: Project) -> ProjectRead:
             db.scalars(select(ProjectSkill.skill_key).where(ProjectSkill.project_id == item.id))
         ),
         contributions=item.contributions,
+        verification_status=item.verification_status,
+        repository=item.repository,
+        pinned_sha=item.pinned_sha,
+        rubric_version=item.rubric_version,
+        owner_verified=item.owner_verified,
+        evaluated_at=item.evaluated_at,
         submitted_at=item.submitted_at,
         updated_at=item.updated_at,
     )
@@ -562,12 +569,35 @@ def update_project(
     )
     if row is None:
         raise NotFoundError("Project evidence not found.")
+    reference_changed = row.reference != (str(payload.reference) if payload.reference else None)
     row.title, row.description, row.reference, row.contributions = (
         payload.title,
         payload.description,
         str(payload.reference) if payload.reference else None,
         payload.contributions,
     )
+    if reference_changed:
+        row.repository = None
+        row.pinned_sha = None
+        row.rubric_version = None
+        row.owner_verified = False
+        row.verification_status = "unverified"
+        row.evaluated_at = None
+        db.query(ProjectCriterionClaim).filter(ProjectCriterionClaim.project_id == row.id).delete(
+            synchronize_session=False
+        )
+        now = datetime.now(UTC)
+        prior_artifacts = db.scalars(
+            select(EvidenceItem).where(
+                EvidenceItem.user_id == principal.user_id,
+                EvidenceItem.source == "project_verification",
+                EvidenceItem.evidence_type == "project_criterion",
+                EvidenceItem.withdrawn_at.is_(None),
+                EvidenceItem.payload["project_id"].as_string() == str(row.id),
+            )
+        ).all()
+        for artifact in prior_artifacts:
+            artifact.withdrawn_at = now
     db.query(ProjectSkill).filter(ProjectSkill.project_id == row.id).delete(
         synchronize_session=False
     )
@@ -636,5 +666,17 @@ def delete_project(
     )
     if evidence:
         evidence.withdrawn_at = datetime.now(UTC)
+    artifacts = db.scalars(
+        select(EvidenceItem).where(
+            EvidenceItem.user_id == principal.user_id,
+            EvidenceItem.source == "project_verification",
+            EvidenceItem.evidence_type == "project_criterion",
+            EvidenceItem.withdrawn_at.is_(None),
+            EvidenceItem.payload["project_id"].as_string() == str(row.id),
+        )
+    ).all()
+    now = datetime.now(UTC)
+    for artifact in artifacts:
+        artifact.withdrawn_at = now
     db.delete(row)
     return Response(status_code=204)

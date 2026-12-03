@@ -1,0 +1,287 @@
+version: 1.0-draft
+module_key: BE
+items:
+- id: BE.api_design-L1-001
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.api_design
+  level: 1
+  kind: exact
+  stem: A REST endpoint successfully creates a resource. What status code normally
+    communicates creation?
+  options: null
+  answer_key:
+    accept:
+    - '201'
+  explanation: 201 Created indicates that the request created a resource.
+  status: draft
+  review: pending
+- id: BE.api_design-L1-002
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.api_design
+  level: 1
+  kind: exact
+  stem: A client submits a malformed field that violates request validation. Which
+    status family should represent the client error?
+  options: null
+  answer_key:
+    accept:
+    - 4xx
+  explanation: The request is invalid, so a client-error response is appropriate rather
+    than a server failure.
+  status: draft
+  review: pending
+- id: BE.api_design-L1-003
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.api_design
+  level: 1
+  kind: exact
+  stem: A GET request reads a resource without changing server state. What property
+    should that method have?
+  options: null
+  answer_key:
+    accept:
+    - safe
+  explanation: Safe methods are intended not to change application state.
+  status: draft
+  review: pending
+- id: BE.api_design-L2-001
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.api_design
+  level: 2
+  kind: exact
+  stem: A client retries a request after a timeout and must not create a duplicate
+    payment. What request property is needed?
+  options: null
+  answer_key:
+    accept:
+    - idempotent
+  explanation: An idempotent operation can be repeated without applying the effect
+    more than once.
+  status: draft
+  review: pending
+- id: BE.api_design-L2-002
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.api_design
+  level: 2
+  kind: exact
+  stem: A client sends an unsupported enum value in JSON. At which boundary should
+    the value be rejected?
+  options: null
+  answer_key:
+    accept:
+    - request validation
+  explanation: Validate input at the API boundary before business logic consumes it.
+  status: draft
+  review: pending
+- id: BE.api_design-L2-003
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.api_design
+  level: 2
+  kind: exact
+  stem: A resource has no representation for the requested identifier. Which status
+    code communicates that absence?
+  options: null
+  answer_key:
+    accept:
+    - '404'
+  explanation: Not Found describes a resource that does not exist or is not visible
+    to the caller.
+  status: draft
+  review: pending
+- id: BE.auth_access-L1-001
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.auth_access
+  level: 1
+  kind: exact
+  stem: A user proves their identity with a valid token. What security step determines
+    which records they may access?
+  options: null
+  answer_key:
+    accept:
+    - authorization
+  explanation: Authentication establishes identity; authorization applies access policy
+    to that identity.
+  status: draft
+  review: pending
+- id: BE.auth_access-L1-002
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.auth_access
+  level: 1
+  kind: exact
+  stem: An endpoint accepts a record ID from a request. What must it verify before
+    returning the record?
+  options: null
+  answer_key:
+    accept:
+    - ownership
+  explanation: A syntactically valid identifier does not establish that the caller
+    owns the resource.
+  status: draft
+  review: pending
+- id: BE.auth_access-L1-003
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.auth_access
+  level: 1
+  kind: exact
+  stem: A signed token has an invalid signature. Should the API accept its subject
+    claim? Answer yes or no.
+  options: null
+  answer_key:
+    accept:
+    - 'no'
+  explanation: Claims are trustworthy only after signature and required claim validation
+    succeed.
+  status: draft
+  review: pending
+- id: BE.auth_access-L2-001
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.auth_access
+  level: 2
+  kind: exact
+  stem: A browser client needs an OAuth code exchange without a client secret. Which
+    mechanism binds the code to the initiating client?
+  options: null
+  answer_key:
+    accept:
+    - PKCE
+  explanation: PKCE uses a verifier and challenge to protect public clients from code
+    interception.
+  status: draft
+  review: pending
+- id: BE.auth_access-L2-002
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.auth_access
+  level: 2
+  kind: exact
+  stem: A bearer token is sent to an endpoint over plain HTTP on a public network.
+    What transport protection is missing?
+  options: null
+  answer_key:
+    accept:
+    - TLS
+  explanation: TLS protects bearer credentials in transit from network observers and
+    modification.
+  status: draft
+  review: pending
+- id: BE.auth_access-L2-003
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.auth_access
+  level: 2
+  kind: exact
+  stem: An account is disabled but still presents a correctly signed token. What should
+    protected endpoints do?
+  options: null
+  answer_key:
+    accept:
+    - deny access
+  explanation: Valid cryptography does not override current account status or authorization
+    policy.
+  status: draft
+  review: pending
+- id: BE.reliability-L1-001
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.reliability
+  level: 1
+  kind: exact
+  stem: A remote HTTP request may hang indefinitely. What bound should the client
+    configure?
+  options: null
+  answer_key:
+    accept:
+    - timeout
+  explanation: A finite timeout prevents one stalled dependency from holding resources
+    without limit.
+  status: draft
+  review: pending
+- id: BE.reliability-L1-002
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.reliability
+  level: 1
+  kind: exact
+  stem: A client retries a non-idempotent create request after an ambiguous timeout.
+    What risk must it prevent?
+  options: null
+  answer_key:
+    accept:
+    - duplicate side effect
+  explanation: The server may have completed the first request even though the client
+    never received its response.
+  status: draft
+  review: pending
+- id: BE.reliability-L1-003
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.reliability
+  level: 1
+  kind: exact
+  stem: A service receives the same idempotency key twice. What should the second
+    request return?
+  options: null
+  answer_key:
+    accept:
+    - the original result
+  explanation: Returning the recorded outcome prevents duplicate effects while keeping
+    retries useful.
+  status: draft
+  review: pending
+- id: BE.reliability-L2-001
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.reliability
+  level: 2
+  kind: exact
+  stem: A dependency returns a transient 503. What retry strategy avoids synchronized
+    retry storms?
+  options: null
+  answer_key:
+    accept:
+    - bounded exponential backoff with jitter
+  explanation: A retry cap bounds load and jitter spreads retries across clients.
+  status: draft
+  review: pending
+- id: BE.reliability-L2-002
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.reliability
+  level: 2
+  kind: exact
+  stem: A request fails because a user supplied invalid data. Should the service retry
+    the same request automatically? Answer yes or no.
+  options: null
+  answer_key:
+    accept:
+    - 'no'
+  explanation: A deterministic client validation error will not be corrected by repeating
+    the same request.
+  status: draft
+  review: pending
+- id: BE.reliability-L2-003
+  bank_version: 1.0-draft
+  module_key: BE
+  skill_key: BE.reliability
+  level: 2
+  kind: exact
+  stem: An exception log needs correlation across a request without recording personal
+    data. What safe identifier should it include?
+  options: null
+  answer_key:
+    accept:
+    - request id
+  explanation: A request identifier supports traceability without copying tokens or
+    personal content into logs.
+  status: draft
+  review: pending

@@ -60,7 +60,12 @@ const snapshot = (id = "s1"): Snapshot => ({
 const serveLatest = (a: Snapshot) =>
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => json(a)),
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/assessment-modules")) return json([]);
+      if (url.endsWith("/attempts")) return json({ items: [] });
+      return json(a);
+    }),
   );
 const renderRoute = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
@@ -70,7 +75,11 @@ describe("career intelligence report", () => {
     renderRoute(<Assessment />);
     expect(await screen.findByRole("heading", { name: "API design" })).toBeInTheDocument();
     expect(screen.getByText(/declared only/)).toBeInTheDocument();
-    expect(screen.getByText(/status unknown/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        (_, node) => node?.tagName === "P" && node.textContent?.includes("status unknown") === true,
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/R2, G3/)).toBeInTheDocument();
     expect(screen.getByText(/evidence-1/)).toBeInTheDocument();
     expect(screen.getByText(/not verified proficiency/)).toBeInTheDocument();
@@ -78,11 +87,14 @@ describe("career intelligence report", () => {
 
   it("generates a persisted assessment and reloads the latest snapshot", async () => {
     let generated = false;
-    const api = vi.fn(async (_url: string, init?: RequestInit) => {
+    const api = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
       if (init?.method === "POST") {
         generated = true;
         return json(snapshot("s2"), 201);
       }
+      if (url.endsWith("/assessment-modules")) return json([]);
+      if (url.endsWith("/attempts")) return json({ items: [] });
       return json(snapshot(generated ? "s2" : "s1"));
     });
     vi.stubGlobal("fetch", api);
@@ -143,7 +155,11 @@ describe("career intelligence report", () => {
     renderRoute(<Assessment />);
     expect(await screen.findByText(/declared level advanced/)).toBeInTheDocument();
     expect(screen.getByText(/1 current contextual signals/)).toBeInTheDocument();
-    expect(screen.getByText(/status unknown/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        (_, node) => node?.tagName === "P" && node.textContent?.includes("status unknown") === true,
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/score|percent/i)).toBeNull();
   });
 

@@ -1,12 +1,202 @@
-import { useState } from "react";
-import { createSnapshot } from "../api/v1";
+import { useEffect, useState, type ChangeEvent } from "react";
+import {
+  getAssessmentAttempt,
+  getAssessmentAttempts,
+  getAssessmentModules,
+  createSnapshot,
+  saveAssessmentResponse,
+  startAssessmentAttempt,
+  submitAssessmentAttempt,
+  type AssessmentAttempt,
+  type AssessmentModule,
+} from "../api/v1";
 import { Badge, Button, Card, EmptyState, ErrorState, Loading, PageHeader } from "../components";
 import { friendly } from "./Dashboard";
 import { useLatest } from "./useLatest";
 
-const when = (t: string) => new Date(t).toLocaleString();
+const when = (value: string) => new Date(value).toLocaleString();
 
 export default function Assessment() {
+  const [modules, setModules] = useState<AssessmentModule[] | null>(null);
+  const [attempts, setAttempts] = useState<AssessmentAttempt[]>([]);
+  const [attempt, setAttempt] = useState<AssessmentAttempt | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [savingId, setSavingId] = useState<string | null>(null);
+
+  async function reload() {
+    setError(null);
+    try {
+      const [nextModules, nextAttempts] = await Promise.all([
+        getAssessmentModules(),
+        getAssessmentAttempts(),
+      ]);
+      setModules(nextModules);
+      setAttempts(nextAttempts.items);
+    } catch (cause) {
+      setError(friendly(cause));
+    }
+  }
+
+  useEffect(() => {
+    let live = true;
+    Promise.all([getAssessmentModules(), getAssessmentAttempts()]).then(
+      ([nextModules, nextAttempts]) => {
+        if (!live) return;
+        setModules(nextModules);
+        setAttempts(nextAttempts.items);
+      },
+      (cause) => live && setError(friendly(cause)),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  async function openModule(module: AssessmentModule) {
+    setBusy(true);
+    setError(null);
+    try {
+      const opened = await startAssessmentAttempt(module.key);
+      setAttempt(opened);
+      await reload();
+    } catch (cause) {
+      setError(friendly(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openAttempt(id: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      setAttempt(await getAssessmentAttempt(id));
+    } catch (cause) {
+      setError(friendly(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save(itemId: string, response: string | string[]) {
+    if (!attempt || attempt.status !== "in_progress") return;
+    setSavingId(itemId);
+    setError(null);
+    try {
+      setAttempt(await saveAssessmentResponse(attempt.id, itemId, response));
+    } catch (cause) {
+      setError(friendly(cause));
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  async function submit() {
+    if (!attempt || attempt.status !== "in_progress") return;
+    const unanswered = attempt.items.filter((item) => item.response === null).length;
+    const confirmation = unanswered
+      ? `Submit with ${unanswered} unanswered item${unanswered === 1 ? "" : "s"}? Unanswered items are not counted as correct.`
+      : "Submit this assessment? Answers can’t be changed after submission.";
+    if (!window.confirm(confirmation)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setAttempt(await submitAssessmentAttempt(attempt.id));
+      await reload();
+    } catch (cause) {
+      setError(friendly(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!modules) {
+    if (error) return <ErrorState message={error} onRetry={() => void reload()} />;
+    return <Loading />;
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Skill assessments"
+        sub="Answer technical questions to add structured, versioned evidence to your profile."
+        actions={
+          attempt && (
+            <Button variant="ghost" onClick={() => setAttempt(null)}>
+              All modules
+            </Button>
+          )
+        }
+      />
+      {error && <ErrorState message={error} onRetry={() => void reload()} />}
+      {attempt ? (
+        <AttemptView
+          attempt={attempt}
+          busy={busy}
+          savingId={savingId}
+          onChange={(itemId, response) => void save(itemId, response)}
+          onSubmit={() => void submit()}
+        />
+      ) : (
+        <>
+          <div className="grid">
+            {modules.map((module) => (
+              <Card className="stack" key={module.key}>
+                <div className="row">
+                  <h2>{module.label}</h2>
+                  <Badge tone={module.available ? "ok" : "neutral"}>
+                    {module.available ? "Ready" : "Awaiting content review"}
+                  </Badge>
+                </div>
+                <p>
+                  {module.item_count} questions · module {module.key}
+                </p>
+                {module.in_progress_id ? (
+                  <Button disabled={busy} onClick={() => void openModule(module)}>
+                    Resume assessment
+                  </Button>
+                ) : module.available ? (
+                  <Button disabled={busy} onClick={() => void openModule(module)}>
+                    Start assessment
+                  </Button>
+                ) : (
+                  <p className="muted">
+                    This draft question bank remains disabled until its technical review is approved.
+                  </p>
+                )}
+                {module.cooldown_until && (
+                  <p className="muted">Next attempt after {when(module.cooldown_until)}.</p>
+                )}
+              </Card>
+            ))}
+          </div>
+          <Card className="stack">
+            <h2>Recent attempts</h2>
+            {!attempts.length ? (
+              <EmptyState title="No attempts yet" hint="Completed and in-progress assessments appear here." />
+            ) : (
+              attempts.slice(0, 10).map((item) => (
+                <div className="row" key={item.id}>
+                  <span>
+                    {item.module_key} · {when(item.started_at)}
+                  </span>
+                  <Badge>{item.status.replaceAll("_", " ")}</Badge>
+                  <Button variant="ghost" disabled={busy} onClick={() => void openAttempt(item.id)}>
+                    {item.status === "in_progress" ? "Resume" : "Review"}
+                  </Button>
+                </div>
+              ))
+            )}
+          </Card>
+          <SnapshotFindings />
+        </>
+      )}
+    </>
+  );
+}
+
+function SnapshotFindings() {
   const [latest, reload] = useLatest();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -16,8 +206,8 @@ export default function Assessment() {
     try {
       await createSnapshot();
       reload();
-    } catch (error) {
-      setFailure(friendly(error));
+    } catch (cause) {
+      setFailure(friendly(cause));
     } finally {
       setBusy(false);
     }
@@ -26,27 +216,20 @@ export default function Assessment() {
   if (latest.s === "error") return <ErrorState message={latest.message} onRetry={reload} />;
   if (latest.s === "empty")
     return (
-      <>
-        <PageHeader title="Assessment" />
-        <EmptyState
-          title="No assessment yet"
-          hint="Generate a snapshot from Overview when your profile has a career direction."
-        />
-      </>
+      <Card className="stack">
+        <h2>Career intelligence snapshot</h2>
+        <p>No snapshot exists yet. Generate one to review available evidence and gaps.</p>
+        <Button disabled={busy} onClick={() => void generate()}>
+          {busy ? "Generating…" : "Generate snapshot"}
+        </Button>
+      </Card>
     );
   const { a } = latest;
-  if (a.assessment_status === "insufficient_profile")
-    return (
-      <>
-        <PageHeader title="Assessment" sub={`Generated ${when(a.generated_at)}`} />
-        <EmptyState title="Profile is incomplete" hint={a.limitations.join(" ")} />
-      </>
-    );
   return (
-    <>
+    <section className="stack">
       <PageHeader
-        title="Assessment"
-        sub={`${a.direction_key!.replaceAll("_", " ")} · ${when(a.generated_at)} · engine ${a.engine_version}`}
+        title="Career intelligence snapshot"
+        sub={`${a.direction_key?.replaceAll("_", " ") ?? "Direction not selected"} · ${when(a.generated_at)} · engine ${a.engine_version}`}
         actions={
           <Button onClick={() => void generate()} disabled={busy}>
             {busy ? "Generating…" : "Generate snapshot"}
@@ -58,83 +241,203 @@ export default function Assessment() {
           {failure}
         </p>
       )}
-      <Card>
-        <h2>How to read this snapshot</h2>
-        <p>
-          Capability findings are categorical. Unknown evidence is not treated as a skill gap. Direction
-          targets are author-defined reference points, not hiring criteria.
-        </p>
-        <p className="muted">
-          Ruleset {a.ruleset_version} · taxonomy {a.taxonomy_version} · input digest{" "}
-          {a.inputs_digest.slice(0, 12)}
-        </p>
-      </Card>
-      {a.findings.map((f) => (
-        <Card key={f.skill_key} className="stack">
-          <div className="row">
-            <h2>{f.skill_label}</h2>
-            <Badge tone={f.gap_status === "gap" ? "warn" : "neutral"}>
-              {f.category.replaceAll("_", " ")}
-            </Badge>
-          </div>
-          <p>
-            <strong>Capability:</strong> {f.capability.replaceAll("_", " ")} · <strong>Evidence:</strong>{" "}
-            {f.evidence_status.replaceAll("_", " ")} · <strong>Confidence:</strong> {f.confidence}
-          </p>
-          <p>
-            <strong>Career target:</strong> level {f.target_level} ({f.criticality}); status{" "}
-            {f.gap_status.replaceAll("_", " ")}
-            {f.gap_size !== null ? `, difference ${f.gap_size}` : ""}.
-          </p>
-          {f.target_exceeds_ceiling && (
-            <p>The career reference target exceeds the supported evidence ceiling for this skill.</p>
-          )}
-          <p>{f.explanation}</p>
-          <p>
-            <strong>Rules:</strong> {f.rule_ids.join(", ")}
-          </p>
-          {f.assessment_repeated && (
-            <p>Repeated assessment items are disclosed; they cannot support an improvement claim.</p>
-          )}
-          <p>
-            <strong>Available information:</strong>{" "}
-            {f.declared_level !== null
-              ? `declared level ${["", "beginner", "intermediate", "advanced"][f.declared_level]}`
-              : "no self-declared level"}
-            {` · declaration ${f.declaration_status}`}
-            {` · ${f.observed_signal_count} current contextual signals · ${f.stale_evidence_count} stale records`}
-          </p>
-          {f.evidence_refs.length > 0 && (
-            <div>
-              <strong>Evidence and provenance:</strong>
-              <ul>
-                {f.evidence_refs.map((ref) => (
-                  <li key={ref.id}>
-                    {ref.source} · {ref.evidence_type} · {ref.strength_class} · {ref.availability} ·{" "}
-                    {ref.freshness} · collected {when(ref.collected_at)} · provenance {ref.provenance} · ref{" "}
-                    {ref.id}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {f.limitations.length > 0 && (
+      {a.assessment_status === "insufficient_profile" ? (
+        <EmptyState title="Profile is incomplete" hint={a.limitations.join(" ")} />
+      ) : (
+        <>
+          <Card>
+            <p>
+              Categorical findings use declared and verified evidence. Missing evidence is not treated as a
+              skill gap. Career targets are reference points, not hiring criteria.
+            </p>
+            <p className="muted">
+              Ruleset {a.ruleset_version} · taxonomy {a.taxonomy_version} · digest{" "}
+              {a.inputs_digest.slice(0, 12)}
+            </p>
+          </Card>
+          {a.findings.map((finding) => (
+            <Card className="stack" key={finding.skill_key}>
+              <div className="row">
+                <h3>{finding.skill_label}</h3>
+                <Badge tone={finding.gap_status === "gap" ? "warn" : "neutral"}>
+                  {finding.category.replaceAll("_", " ")}
+                </Badge>
+              </div>
+              <p>
+                <strong>Capability:</strong> {finding.capability.replaceAll("_", " ")} ·{" "}
+                <strong>Evidence:</strong> {finding.evidence_status.replaceAll("_", " ")} ·{" "}
+                <strong>Confidence:</strong> {finding.confidence}
+              </p>
+              <p>
+                <strong>Career target:</strong> level {finding.target_level} ({finding.criticality}); status{" "}
+                {finding.gap_status.replaceAll("_", " ")}
+                {finding.gap_size !== null ? `, difference ${finding.gap_size}` : ""}.
+              </p>
+              {finding.target_exceeds_ceiling && (
+                <p>The career reference target exceeds the supported evidence ceiling for this skill.</p>
+              )}
+              <p>{finding.explanation}</p>
+              <p>
+                <strong>Rules:</strong> {finding.rule_ids.join(", ")}
+              </p>
+              {finding.assessment_repeated && (
+                <p>Repeated assessment items are disclosed; they cannot support an improvement claim.</p>
+              )}
+              <p>
+                <strong>Available information:</strong>{" "}
+                {finding.declared_level !== null
+                  ? `declared level ${["", "beginner", "intermediate", "advanced"][finding.declared_level]}`
+                  : "no self-declared level"}
+                {` · declaration ${finding.declaration_status}`}
+                {` · ${finding.observed_signal_count} current contextual signals · ${finding.stale_evidence_count} stale records`}
+              </p>
+              {finding.evidence_refs.length > 0 && (
+                <ul>
+                  {finding.evidence_refs.map((reference) => (
+                    <li key={reference.id}>
+                      {reference.source} · {reference.evidence_type} · {reference.strength_class} ·{" "}
+                      {reference.freshness} · collected {when(reference.collected_at)} ·{" "}
+                      {reference.provenance} · ref {reference.id}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {finding.limitations.map((limitation) => (
+                <p className="muted" key={limitation}>
+                  {limitation}
+                </p>
+              ))}
+            </Card>
+          ))}
+          <Card className="stack">
+            <h3>Snapshot limitations</h3>
             <ul>
-              {f.limitations.map((item) => (
-                <li key={item}>{item}</li>
+              {a.limitations.map((limitation) => (
+                <li key={limitation}>{limitation}</li>
               ))}
             </ul>
+          </Card>
+        </>
+      )}
+    </section>
+  );
+}
+
+function AttemptView({
+  attempt,
+  busy,
+  savingId,
+  onChange,
+  onSubmit,
+}: {
+  attempt: AssessmentAttempt;
+  busy: boolean;
+  savingId: string | null;
+  onChange: (itemId: string, response: string | string[]) => void;
+  onSubmit: () => void;
+}) {
+  const answered = attempt.items.filter((item) => item.response !== null).length;
+  const submitted = attempt.status === "submitted";
+  return (
+    <section className="stack" aria-label={`${attempt.module_key} assessment`}>
+      <Card className="stack">
+        <div className="row">
+          <h2>{attempt.module_key} assessment</h2>
+          <Badge>{submitted ? "Submitted" : attempt.status.replaceAll("_", " ")}</Badge>
+        </div>
+        <p>
+          {answered} of {attempt.items.length} answered · bank {attempt.bank_version}
+          {attempt.repeated_items ? " · includes previously seen questions" : ""}
+        </p>
+        <progress value={answered} max={attempt.items.length} aria-label="Assessment progress" />
+      </Card>
+      {attempt.items.map((item) => (
+        <Card className="stack" key={item.id}>
+          <div className="row">
+            <h3>Question {item.position}</h3>
+            <Badge>
+              Level {item.level} · {item.kind}
+            </Badge>
+          </div>
+          <p>{item.stem}</p>
+          {item.kind === "exact" ? (
+            <label>
+              Your answer
+              <input
+                aria-label={`Answer question ${item.position}`}
+                value={typeof item.response === "string" ? item.response : ""}
+                disabled={submitted || savingId === item.id}
+                onChange={(event) => onChange(item.id, event.target.value)}
+              />
+            </label>
+          ) : item.kind === "single" ? (
+            <fieldset disabled={submitted || savingId === item.id}>
+              <legend>Choose one answer</legend>
+              {item.options?.map((option) => (
+                <label className="choice" key={option.id}>
+                  <input
+                    type="radio"
+                    name={item.id}
+                    checked={item.response === option.id}
+                    onChange={() => onChange(item.id, option.id)}
+                  />
+                  {option.text}
+                </label>
+              ))}
+            </fieldset>
+          ) : (
+            <fieldset disabled={submitted || savingId === item.id}>
+              <legend>Choose all that apply</legend>
+              {item.options?.map((option) => {
+                const chosen = Array.isArray(item.response) ? item.response : [];
+                return (
+                  <label className="choice" key={option.id}>
+                    <input
+                      type="checkbox"
+                      checked={chosen.includes(option.id)}
+                      onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                        onChange(
+                          item.id,
+                          event.target.checked
+                            ? [...chosen, option.id].sort()
+                            : chosen.filter((value) => value !== option.id),
+                        )
+                      }
+                    />
+                    {option.text}
+                  </label>
+                );
+              })}
+            </fieldset>
+          )}
+          {savingId === item.id && (
+            <p className="muted" role="status">
+              Saving answer…
+            </p>
+          )}
+          {submitted && (
+            <p>
+              <strong>{item.is_correct ? "Correct" : "Not correct"}.</strong> {item.explanation}
+            </p>
           )}
         </Card>
       ))}
-      <Card>
-        <h2>Limitations</h2>
-        <ul>
-          {a.limitations.map((item) => (
-            <li key={item}>{item}</li>
+      {submitted ? (
+        <Card className="stack">
+          <h2>Results</h2>
+          {attempt.results?.map((result) => (
+            <p key={result.skill_key}>
+              <strong>{result.skill_key}</strong>: {result.result_status.replaceAll("_", " ")} · level{" "}
+              {result.level ?? "not established"} · level 1 {result.l1_correct}/{result.l1_total} · level 2{" "}
+              {result.l2_correct}/{result.l2_total}
+            </p>
           ))}
-        </ul>
-      </Card>
-    </>
+        </Card>
+      ) : (
+        <Button disabled={busy || savingId !== null} onClick={onSubmit}>
+          {busy ? "Submitting…" : "Review and submit"}
+        </Button>
+      )}
+    </section>
   );
 }

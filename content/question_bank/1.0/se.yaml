@@ -1,0 +1,285 @@
+version: 1.0-draft
+module_key: SE
+items:
+- id: SE.version_control-L1-001
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.version_control
+  level: 1
+  kind: exact
+  stem: A developer wants an isolated line of work before merging a change. What Git
+    object should they create?
+  options: null
+  answer_key:
+    accept:
+    - branch
+  explanation: A branch provides a separate movable reference for a line of development.
+  status: draft
+  review: pending
+- id: SE.version_control-L1-002
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.version_control
+  level: 1
+  kind: exact
+  stem: A developer has staged the intended changes and wants to record them locally.
+    What Git action creates that history entry?
+  options: null
+  answer_key:
+    accept:
+    - commit
+  explanation: A commit records the staged tree in local repository history.
+  status: draft
+  review: pending
+- id: SE.version_control-L1-003
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.version_control
+  level: 1
+  kind: exact
+  stem: A pull request should include only its intended feature, but also contains
+    unrelated local edits. What should be done before committing?
+  options: null
+  answer_key:
+    accept:
+    - stage only intended changes
+  explanation: Explicitly staging the intended paths prevents unrelated edits from
+    entering the commit.
+  status: draft
+  review: pending
+- id: SE.version_control-L2-001
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.version_control
+  level: 2
+  kind: exact
+  stem: Two branches changed the same lines and Git cannot choose a result. What must
+    the developer do?
+  options: null
+  answer_key:
+    accept:
+    - resolve the conflict
+  explanation: The developer must produce and review a valid combined result before
+    completing the merge.
+  status: draft
+  review: pending
+- id: SE.version_control-L2-002
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.version_control
+  level: 2
+  kind: exact
+  stem: A commit is already shared with collaborators and needs correction. What is
+    safer than rewriting shared history?
+  options: null
+  answer_key:
+    accept:
+    - revert
+  explanation: A revert adds a new commit that undoes prior changes without changing
+    shared commit identities.
+  status: draft
+  review: pending
+- id: SE.version_control-L2-003
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.version_control
+  level: 2
+  kind: exact
+  stem: A branch was created from an outdated base and has unrelated commits. What
+    should be compared before merging?
+  options: null
+  answer_key:
+    accept:
+    - merge base
+  explanation: The merge base reveals which changes are unique to each side of the
+    merge.
+  status: draft
+  review: pending
+- id: SE.testing-L1-001
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.testing
+  level: 1
+  kind: exact
+  stem: A unit test should not depend on a live payment provider. What should replace
+    that external dependency?
+  options: null
+  answer_key:
+    accept:
+    - test double
+  explanation: A controlled test double makes behavior deterministic and avoids network
+    or billing side effects.
+  status: draft
+  review: pending
+- id: SE.testing-L1-002
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.testing
+  level: 1
+  kind: exact
+  stem: A test must confirm a function returns the expected value. What should it
+    compare?
+  options: null
+  answer_key:
+    accept:
+    - actual and expected values
+  explanation: An assertion compares the observed result with the specified expectation.
+  status: draft
+  review: pending
+- id: SE.testing-L1-003
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.testing
+  level: 1
+  kind: exact
+  stem: A test passes locally but fails when run after another test due to shared
+    state. What property is missing?
+  options: null
+  answer_key:
+    accept:
+    - test isolation
+  explanation: Each test should establish and clean up its own state rather than depend
+    on execution order.
+  status: draft
+  review: pending
+- id: SE.testing-L2-001
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.testing
+  level: 2
+  kind: exact
+  stem: A parser should accept valid input and reject malformed input. What test cases
+    cover these two behaviors?
+  options: null
+  answer_key:
+    accept:
+    - positive and negative cases
+  explanation: Testing only successful input misses validation failures and malformed
+    boundaries.
+  status: draft
+  review: pending
+- id: SE.testing-L2-002
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.testing
+  level: 2
+  kind: exact
+  stem: A bug occurs only for an empty collection. Which test case should be added?
+  options: null
+  answer_key:
+    accept:
+    - empty input boundary case
+  explanation: The test should exercise the exact boundary condition that exposed
+    the defect.
+  status: draft
+  review: pending
+- id: SE.testing-L2-003
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.testing
+  level: 2
+  kind: exact
+  stem: A test asserts only that no exception was raised but not the returned behavior.
+    What is missing?
+  options: null
+  answer_key:
+    accept:
+    - behavior assertion
+  explanation: A passing execution alone does not prove the output or side effect
+    is correct.
+  status: draft
+  review: pending
+- id: SE.delivery-L1-001
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.delivery
+  level: 1
+  kind: exact
+  stem: A change should be checked automatically before merging. What workflow practice
+    runs these checks on each change?
+  options: null
+  answer_key:
+    accept:
+    - continuous integration
+  explanation: Continuous integration runs automated validation on changes before
+    they are integrated.
+  status: draft
+  review: pending
+- id: SE.delivery-L1-002
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.delivery
+  level: 1
+  kind: exact
+  stem: An application needs a database URL that differs by environment. Where should
+    that value normally come from?
+  options: null
+  answer_key:
+    accept:
+    - environment configuration
+  explanation: Environment-specific configuration avoids hardcoding deployment values
+    into source.
+  status: draft
+  review: pending
+- id: SE.delivery-L1-003
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.delivery
+  level: 1
+  kind: exact
+  stem: A container image should start the web API process. What Dockerfile instruction
+    defines its default startup command?
+  options: null
+  answer_key:
+    accept:
+    - CMD
+  explanation: CMD supplies the default command when a container is started.
+  status: draft
+  review: pending
+- id: SE.delivery-L2-001
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.delivery
+  level: 2
+  kind: exact
+  stem: A deployment becomes ready only after it can serve requests and reach its
+    database. What probe should check that condition?
+  options: null
+  answer_key:
+    accept:
+    - readiness probe
+  explanation: Readiness controls whether traffic should be sent to an instance that
+    can serve requests.
+  status: draft
+  review: pending
+- id: SE.delivery-L2-002
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.delivery
+  level: 2
+  kind: exact
+  stem: A workflow passes tests but leaves a required migration unapplied. What release
+    condition is missing?
+  options: null
+  answer_key:
+    accept:
+    - migration verification
+  explanation: A successful build does not prove the deployed database schema matches
+    the application.
+  status: draft
+  review: pending
+- id: SE.delivery-L2-003
+  bank_version: 1.0-draft
+  module_key: SE
+  skill_key: SE.delivery
+  level: 2
+  kind: exact
+  stem: A production image must not contain build tools and source caches. What image
+    technique can separate build and runtime dependencies?
+  options: null
+  answer_key:
+    accept:
+    - multi-stage build
+  explanation: A multi-stage build copies only runtime artifacts into the final image.
+  status: draft
+  review: pending
