@@ -12,9 +12,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from nexgauge.core.db import get_session
-from nexgauge.core.errors import NotFoundError
+from nexgauge.core.errors import NotFoundError, ValidationError
+from nexgauge.evidence.catalog import get_skills
 from nexgauge.identity.auth import Principal, current_principal
-from nexgauge.snapshots.models import AssessmentSnapshot
+from nexgauge.snapshots.comparison import compare_snapshots
+from nexgauge.snapshots.models import AssessmentSnapshot, Recommendation, RecommendationProgress
 from nexgauge.snapshots.service import generate, get_owned
 
 router = APIRouter(prefix="/api/v1/snapshots", tags=["assessments"])
@@ -80,6 +82,15 @@ class SnapshotPage(BaseModel):
     next_cursor: str | None
 
 
+class SnapshotComparisonRead(BaseModel):
+    from_snapshot_id: uuid.UUID
+    to_snapshot_id: uuid.UUID
+    comparable: bool
+    disclosures: list[str]
+    skills: list[dict[str, object]]
+    completed_recommendations: list[dict[str, object]]
+
+
 def _read(row: AssessmentSnapshot) -> SnapshotRead:
     return SnapshotRead.model_validate(row, from_attributes=True)
 
@@ -141,6 +152,52 @@ def list_snapshots(
         items=[_read(row) for row in items],
         next_cursor=str(items[-1].id) if more and items else None,
     )
+
+
+@router.get("/compare", response_model=SnapshotComparisonRead)
+def compare(
+    principal: Annotated[Principal, Depends(current_principal)],
+    db: Annotated[Session, Depends(get_session)],
+    from_id: Annotated[uuid.UUID, Query(alias="from")],
+    to_id: Annotated[uuid.UUID, Query(alias="to")],
+) -> SnapshotComparisonRead:
+    earlier = get_owned(db, principal.user_id, from_id)
+    later = get_owned(db, principal.user_id, to_id)
+    if earlier is None or later is None:
+        raise NotFoundError("Assessment snapshot was not found.")
+    if (earlier.generated_at, earlier.id) >= (later.generated_at, later.id):
+        raise ValidationError("The from snapshot must precede the to snapshot.")
+    comparison = compare_snapshots(
+        earlier,
+        later,
+        tuple(row["key"] for row in get_skills()),
+    )
+    progress_events = db.execute(
+        select(Recommendation, RecommendationProgress)
+        .join(RecommendationProgress, RecommendationProgress.recommendation_id == Recommendation.id)
+        .where(
+            Recommendation.user_id == principal.user_id,
+            RecommendationProgress.user_id == principal.user_id,
+            RecommendationProgress.created_at > earlier.generated_at,
+            RecommendationProgress.created_at <= later.generated_at,
+        )
+        .order_by(RecommendationProgress.created_at, RecommendationProgress.id)
+    ).all()
+    latest_progress = {
+        recommendation.id: (recommendation, event) for recommendation, event in progress_events
+    }
+    comparison["completed_recommendations"] = [
+        {
+            "recommendation_id": recommendation.id,
+            "skill_key": recommendation.skill_key,
+            "type": recommendation.type,
+            "completion": event.event,
+            "created_at": event.created_at,
+        }
+        for recommendation, event in latest_progress.values()
+        if event.event in {"marked_done", "auto_verified"}
+    ]
+    return SnapshotComparisonRead.model_validate(comparison)
 
 
 @router.get("/{snapshot_id}", response_model=SnapshotRead)

@@ -1,0 +1,41 @@
+version: "1.0"
+types:
+  assess_first:
+    problem: "There is not enough direct assessment evidence for {skill_label}."
+    action: "Open the Assessment page and complete the {module_key} module when an approved question bank is available."
+    expected_outcome: "A later snapshot can show whether a submitted assessment establishes this skill."
+    completion_rule: attempt_establishes_skill
+  close_gap:
+    problem: "Current supported capability for {skill_label} is below its reference target."
+    action: "{skill_action}"
+    expected_outcome: "A later snapshot can show whether new evidence supports the reference target."
+    completion_rule: skill_level_at_least
+  reverify:
+    problem: "The latest strong evidence for {skill_label} is stale."
+    action: "Refresh evidence by taking a current assessment or verifying a public project artifact."
+    expected_outcome: "A later snapshot can report fresh evidence and its remaining limitations."
+    completion_rule: new_fresh_strong_evidence
+  resolve_conflict:
+    problem: "Strong evidence sources disagree about {skill_label}."
+    action: "Add a fresh assessment or verified project artifact to help resolve the evidence conflict."
+    expected_outcome: "A later snapshot can explain whether new evidence resolves the conflict."
+    completion_rule: resolve_conflict_with_new_strong_evidence
+  corroborate:
+    problem: "Contextual activity is associated with {skill_label}, but does not establish capability."
+    action: "Open the Assessment page and complete the {module_key} module when an approved question bank is available."
+    expected_outcome: "A later snapshot can distinguish contextual activity from direct assessment evidence."
+    completion_rule: attempt_establishes_skill
+
+skill_actions:
+  PF.core_constructs: "Practice control flow and data handling in a small exercise, then record a new assessment."
+  PF.reading_debugging: "Trace a short program by hand, explain one defect, then record a new assessment."
+  PF.modularity: "Refactor a small routine into cohesive units, then record a new assessment."
+  BE.api_design: "Design and document resource routes, validation, and status codes, then verify new project evidence."
+  BE.auth_access: "Add an ownership check to a small API flow, then record a new assessment or project artifact."
+  BE.reliability: "Add bounded timeout and error handling to a small service flow, then record new evidence."
+  DB.modeling: "Model related records with keys and constraints, then record a new assessment or project artifact."
+  DB.querying: "Write a join and aggregation for a small dataset, then record a new assessment."
+  DB.transactions_integrity: "Add a transaction boundary and integrity constraint to a sample flow, then record new evidence."
+  SE.version_control: "Use a feature branch and reviewable pull request, then verify a public project repository."
+  SE.testing: "Add focused unit and integration cases and run them in CI, then verify a public project repository."
+  SE.delivery: "Add a reproducible build workflow and successful CI run, then verify a public project repository."

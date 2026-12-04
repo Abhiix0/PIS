@@ -179,9 +179,83 @@ describe("career intelligence report", () => {
     expect(screen.getAllByText(/1 skill findings/)).toHaveLength(2);
   });
 
-  it("does not present recommendation placeholders as production guidance", () => {
+  it("loads snapshot comparison and distinguishes evidence verification from manual completion", async () => {
+    const api = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/snapshots/compare?"))
+        return json({
+          from_snapshot_id: "s1",
+          to_snapshot_id: "s2",
+          comparable: true,
+          disclosures: ["GitHub activity is contextual."],
+          skills: [
+            {
+              skill_key: "BE.api_design",
+              skill_label: "API design",
+              label: "new_evidence_only",
+              from_capability: "declared_only",
+              to_capability: "declared_only",
+              from_status: "insufficient",
+              to_status: "insufficient",
+              new_evidence_by_class: { declared: 1 },
+              reason: "A new declaration does not establish capability.",
+            },
+          ],
+          completed_recommendations: [
+            {
+              recommendation_id: "r1",
+              skill_key: "BE.api_design",
+              type: "assess_first",
+              completion: "auto_verified",
+              created_at: new Date().toISOString(),
+            },
+          ],
+        });
+      return json({ items: [snapshot("s2"), snapshot("s1")], next_cursor: null });
+    });
+    vi.stubGlobal("fetch", api);
+    renderRoute(<History />);
+    await userEvent.click(await screen.findByRole("button", { name: "Compare latest with previous" }));
+    expect(await screen.findByText(/Snapshots are comparable/)).toBeInTheDocument();
+    expect(screen.getByText(/new evidence only/)).toBeInTheDocument();
+    expect(screen.getByText(/evidence verified/)).toBeInTheDocument();
+    expect(screen.getByText(/GitHub activity is contextual/)).toBeInTheDocument();
+  });
+
+  it("loads persisted recommendations and records progress", async () => {
+    const item = {
+      id: "rec-1",
+      snapshot_id: "s1",
+      type: "assess_first",
+      skill_key: "BE.api_design",
+      priority: 1,
+      active: true,
+      status: "pending",
+      problem: "API design needs evidence",
+      evidence_refs: [],
+      prioritization_reason: "Core skills are assessed first.",
+      action: "Complete an approved assessment.",
+      expected_outcome: "Clarify current evidence.",
+      completion_rule: { type: "attempt_establishes_skill" },
+      template_version: "1.0",
+      progress: [],
+    };
+    const api = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/api/v1/recommendations"))
+        return json({ snapshot_id: "s1", items: [item] });
+      if (String(input).includes("/progress") && init?.method === "POST")
+        return json({ ...item, status: "started" });
+      return json({ snapshot_id: "s1", items: [] });
+    });
+    vi.stubGlobal("fetch", api);
     renderRoute(<Plan />);
-    expect(screen.getByText(/Recommendations are not available yet/)).toBeInTheDocument();
+    expect(await screen.findByText("API design needs evidence")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() =>
+      expect(
+        api.mock.calls.some((call) => String(call[0]).includes("/progress") && call[1]?.method === "POST"),
+      ).toBe(true),
+    );
   });
 });
 

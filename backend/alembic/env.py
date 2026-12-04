@@ -29,7 +29,11 @@ from nexgauge.evidence.models import (  # noqa: F401
     ProjectSkill,
     SyncRun,
 )
-from nexgauge.snapshots.models import AssessmentSnapshot  # noqa: F401
+from nexgauge.snapshots.models import (  # noqa: F401
+    AssessmentSnapshot,
+    Recommendation,
+    RecommendationProgress,
+)
 from nexgauge.assessments.models import (  # noqa: F401
     AssessmentAttempt,
     AssessmentItem,

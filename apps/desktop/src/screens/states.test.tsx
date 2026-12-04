@@ -6,6 +6,7 @@ import Dashboard from "./Dashboard";
 import History from "./History";
 import Integrations from "./Integrations";
 import Overview from "./Overview";
+import Plan from "./Plan";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -14,6 +15,7 @@ const SCREENS = [
   ["Overview", Overview, { items: [] }, /No assessment snapshot yet/],
   ["Assessment", Assessment, { items: [] }, /No attempts yet/],
   ["History", History, { items: [] }, /No assessments yet/],
+  ["Plan", Plan, { snapshot_id: "s1", items: [] }, /No current actions/],
   ["Integrations", Integrations, { items: [] }, /Nothing connected yet/],
   ["Profile", Dashboard, { user_id: "u", profile: null }, /No profile yet/],
 ] as const;

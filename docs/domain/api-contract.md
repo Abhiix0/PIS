@@ -21,10 +21,10 @@ Cursor-based keyset on `(created_at, id)`: `?limit=` (default 20, max 100,
 OpenAPI is the contract; a CI test compares the generated schema to a committed
 snapshot and regenerates TypeScript types.
 
-## Implemented endpoints (through Phase 05A)
+## Implemented endpoints (through Phase 05B)
 
-These routes are mounted and covered by tests. The later-phase design entries
-below remain planned contracts and are not implemented yet.
+These routes are mounted and covered by tests. Privacy export and account
+deletion remain later-phase work.
 
 | Area | Method + path | Purpose / key behavior |
 |---|---|---|
@@ -42,6 +42,9 @@ below remain planned contracts and are not implemented yet.
 | Assessment snapshots | `GET /api/v1/snapshots/latest`, `GET /api/v1/snapshots/{id}` | Latest or owner-scoped snapshot with findings, rule ids, explanations, evidence provenance and limitations |
 | Assessment history | `GET /api/v1/snapshots?limit=&cursor=` | Owner-scoped keyset history; cursor is the prior page's snapshot id |
 | Skill finding | `GET /api/v1/snapshots/{id}/skills/{skill_key}` | One finding from an owned snapshot |
+| Snapshot comparison | `GET /api/v1/snapshots/compare?from=&to=` | Owned, version-aware comparison; improvement requires eligible new evidence, and manual completion remains distinguished from automatic verification |
+| Recommendations | `GET /api/v1/recommendations?snapshot=&active=` | Immutable, prioritized actions for the requested or latest snapshot |
+| Recommendation progress | `POST /api/v1/recommendations/{id}/progress` | Append-only progress events; automatic verification is system-generated only |
 
 ## Later-phase endpoints (not implemented)
 
@@ -49,9 +52,6 @@ below remain planned contracts and are not implemented yet.
 |---|---|---|
 | | `GET /me/export` | Full JSON export (rate-limited) |
 | | `DELETE /me` | Body `{confirm: "DELETE"}`; hard delete |
-| | `GET /snapshots/compare?from=&to=` | §19.3 comparison |
-| Recommendations | `GET /recommendations?snapshot=&active=` | Defaults to the latest snapshot |
-| | `POST /recommendations/{id}/progress` | `{event: started\|marked_done\|dismissed\|reopened, note?}` |
 
 ## Authorization
 

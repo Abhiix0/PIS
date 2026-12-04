@@ -13,6 +13,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from nexgauge.engine.evaluate import ENGINE_VERSION, evaluate
+from nexgauge.engine.recommendations import (
+    completion_satisfied,
+    generate_recommendations,
+    validate_templates,
+)
 from nexgauge.engine.types import (
     ArtifactAttestation,
     AssessmentEvidence,
@@ -24,7 +29,7 @@ from nexgauge.evidence.catalog import get_skills
 from nexgauge.evidence.models import EvidenceItem, EvidenceSkill, SyncRun
 from nexgauge.identity.models import User
 from nexgauge.profiles.models import Profile
-from nexgauge.snapshots.models import AssessmentSnapshot
+from nexgauge.snapshots.models import AssessmentSnapshot, Recommendation, RecommendationProgress
 
 
 def _direction_catalog() -> dict[str, Any]:
@@ -53,6 +58,22 @@ def _ruleset() -> dict[str, Any]:
     )
     document = yaml.safe_load((root / "content/rules/ruleset-1.0.yaml").read_text(encoding="utf-8"))
     return cast(dict[str, Any], document)
+
+
+def _recommendation_templates() -> dict[str, Any]:
+    from pathlib import Path
+
+    module = Path(__file__).resolve()
+    root = next(
+        base
+        for base in (module.parents[3], module.parents[4])
+        if (base / "content/recommendations/1.0/templates.yaml").is_file()
+    )
+    document = yaml.safe_load(
+        (root / "content/recommendations/1.0/templates.yaml").read_text(encoding="utf-8")
+    )
+    skills = get_skills()
+    return validate_templates(document, {row["key"] for row in skills})
 
 
 def generate(db: Session, user_id: uuid.UUID) -> tuple[AssessmentSnapshot, bool]:
@@ -298,11 +319,24 @@ def generate(db: Session, user_id: uuid.UUID) -> tuple[AssessmentSnapshot, bool]
                 "collected_at": failed_sync.started_at.isoformat(),
             }
         )
+    bank_versions: dict[str, list[str]] = {}
+    for item in input_evidence:
+        if item.get("evidence_type") != "assessment_result":
+            continue
+        payload = item.get("payload", {})
+        provenance = item.get("provenance", {})
+        skill_key = payload.get("skill_key") if isinstance(payload, dict) else None
+        bank_version = provenance.get("bank_version") if isinstance(provenance, dict) else None
+        if isinstance(skill_key, str) and isinstance(bank_version, str):
+            module = skill_key.split(".", 1)[0]
+            bank_versions.setdefault(module, []).append(bank_version)
+    bank_versions = {module: sorted(set(versions)) for module, versions in bank_versions.items()}
     input_snapshot = {
         "direction_key": profile.direction_key if profile else None,
         "taxonomy_version": "1.0",
         "ruleset_version": ruleset_version,
         "engine_version": ENGINE_VERSION,
+        "bank_versions": bank_versions,
         "evidence": sorted(
             input_evidence, key=lambda item: (item.get("id", ""), item.get("sync_id", ""))
         ),
@@ -372,6 +406,51 @@ def generate(db: Session, user_id: uuid.UUID) -> tuple[AssessmentSnapshot, bool]
         generated_at=now,
     )
     db.add(snapshot)
+    db.flush()
+    template_document = _recommendation_templates()
+    recommendations = generate_recommendations(
+        result.findings,
+        tuple(row["key"] for row in skills_by_key.values()),
+        template_document,
+        template_version=str(template_document["version"]),
+    )
+    for item in recommendations:
+        db.add(Recommendation(snapshot_id=snapshot.id, user_id=user_id, **item))
+    db.flush()
+
+    # Auto-verification is based only on a later, newly persisted snapshot and
+    # appends an audit event; it never mutates the historical recommendation.
+    latest_recommendations = db.scalars(
+        select(Recommendation).where(
+            Recommendation.user_id == user_id,
+            Recommendation.snapshot_id != snapshot.id,
+        )
+    ).all()
+    findings_by_key = {item["skill_key"]: item for item in snapshot.findings}
+    current_input_evidence = snapshot.input_snapshot.get("evidence", [])
+    if isinstance(current_input_evidence, list):
+        for previous in latest_recommendations:
+            current = findings_by_key.get(previous.skill_key)
+            if not completion_satisfied(previous.completion_rule, current, current_input_evidence):
+                continue
+            last_event = db.scalar(
+                select(RecommendationProgress)
+                .where(RecommendationProgress.recommendation_id == previous.id)
+                .order_by(
+                    RecommendationProgress.created_at.desc(), RecommendationProgress.id.desc()
+                )
+                .limit(1)
+            )
+            if last_event is None or last_event.event != "auto_verified":
+                db.add(
+                    RecommendationProgress(
+                        recommendation_id=previous.id,
+                        user_id=user_id,
+                        event="auto_verified",
+                        note=None,
+                        created_at=now,
+                    )
+                )
     db.flush()
     return snapshot, True
 

@@ -14,6 +14,7 @@ from nexgauge.app.evidence import router as evidence_router
 from nexgauge.app.health import router as health_router
 from nexgauge.app.profiles import router as profiles_router
 from nexgauge.app.projects import router as projects_router
+from nexgauge.app.recommendations import router as recommendations_router
 from nexgauge.app.snapshots import router as snapshots_router
 from nexgauge.core.errors import install_error_handlers
 from nexgauge.core.logging import setup_logging
@@ -64,6 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(evidence_router)
     app.include_router(assessments_router)
     app.include_router(projects_router)
+    app.include_router(recommendations_router)
     app.include_router(snapshots_router)
 
     return app

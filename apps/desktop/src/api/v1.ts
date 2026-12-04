@@ -258,6 +258,82 @@ export const getSnapshot = (id: string) => request<Snapshot>(`/api/v1/snapshots/
 export const listSnapshots = (limit = 20, cursor?: string) =>
   request<SnapshotPage>(`/api/v1/snapshots?limit=${limit}${cursor ? `&cursor=${cursor}` : ""}`);
 
+export interface RecommendationProgressEvent {
+  id: string;
+  event: "started" | "marked_done" | "dismissed" | "reopened" | "auto_verified";
+  note: string | null;
+  created_at: string;
+}
+export interface CareerRecommendation {
+  id: string;
+  snapshot_id: string;
+  type: "assess_first" | "close_gap" | "reverify" | "resolve_conflict" | "corroborate";
+  skill_key: string;
+  priority: number;
+  active: boolean;
+  status: "pending" | "started" | "marked_done" | "dismissed" | "auto_verified";
+  problem: string;
+  evidence_refs: {
+    id: string;
+    source: string;
+    evidence_type: string;
+    strength_class: string;
+    availability: string;
+    freshness: string;
+  }[];
+  prioritization_reason: string;
+  action: string;
+  expected_outcome: string;
+  completion_rule: Record<string, unknown>;
+  template_version: string;
+  progress: RecommendationProgressEvent[];
+}
+export interface RecommendationList {
+  snapshot_id: string;
+  items: CareerRecommendation[];
+}
+export const getRecommendations = (snapshot?: string) =>
+  request<RecommendationList>(
+    `/api/v1/recommendations${snapshot ? `?snapshot=${encodeURIComponent(snapshot)}` : ""}`,
+  );
+export const recordRecommendationProgress = (
+  id: string,
+  event: "started" | "marked_done" | "dismissed" | "reopened",
+) =>
+  request<CareerRecommendation>(`/api/v1/recommendations/${id}/progress`, {
+    method: "POST",
+    body: { event },
+  });
+
+export interface SnapshotComparison {
+  from_snapshot_id: string;
+  to_snapshot_id: string;
+  comparable: boolean;
+  disclosures: string[];
+  skills: {
+    skill_key: string;
+    skill_label: string;
+    label: string;
+    from_capability: string | null;
+    to_capability: string | null;
+    from_status: string | null;
+    to_status: string | null;
+    new_evidence_by_class: Record<string, number>;
+    reason: string;
+  }[];
+  completed_recommendations: {
+    recommendation_id: string;
+    skill_key: string;
+    type: string;
+    completion: "marked_done" | "auto_verified";
+    created_at: string;
+  }[];
+}
+export const compareSnapshots = (from: string, to: string) =>
+  request<SnapshotComparison>(
+    `/api/v1/snapshots/compare?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+  );
+
 export interface SyncRun {
   id: string;
   provider: string;

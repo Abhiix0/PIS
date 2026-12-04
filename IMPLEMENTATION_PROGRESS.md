@@ -295,3 +295,35 @@ After the owner configures the public Desktop client ID locally, run the real Ta
 - Live Google desktop sign-in remains an owner-configured release blocker.
 - Project verification uses conservative static checks; a matching public username is not proof of identity or authorship, and heuristic file shapes do not establish code quality.
 - One existing Starlette/httpx deprecation warning and React test `act()` warnings remain; no test was disabled or weakened.
+
+## Phase 05B — Recommendations and evidence-backed progression
+
+**Status: COMPLETE. Phase 06A readiness: READY.** This checkpoint implements the Phase 05B playbook scope. Live Google desktop authentication and owner approval of production question-bank content remain release gates.
+
+### Implementation
+
+- Added versioned recommendation templates and deterministic selection over immutable assessment findings. Priority order is core assess-first, core gap size, conflicts, stale evidence, supporting assessment/gap, then contextual corroboration; taxonomy order breaks ties and no more than five recommendations are active. Actions do not promise hiring outcomes.
+- Persisted recommendation snapshots transactionally with assessments. Recommendation rows are immutable; progress is append-only and owner-scoped (`started`, `marked_done`, `dismissed`, `reopened`). Same-state retries are idempotent. Only later eligible fresh strong evidence may append system `auto_verified`; user input cannot submit that event.
+- Added owned snapshot comparison with version compatibility, new-evidence-only labels, explicit comparison reasons/disclosures, no GitHub-based capability improvement, and separate manual/automatic completion results.
+- Connected the desktop Development Plan and History pages to the persisted APIs, including progress controls, backlog/active status, comparison explanations, and loading/error/empty states. Updated the API contract.
+- Added recommendation selection/template/completion tests and PostgreSQL API tests for active caps, ownership, idempotent progress, system-only verification, append-only content, and owned snapshot comparison.
+
+### Verification
+
+| Check | Result | Evidence |
+|---|---|---|
+| Fresh PostgreSQL migrations | PASS | Created isolated `nexgauge_phase05b_clean`; migrated from empty schema to `e1f20a6c9b7d (head)`. |
+| Schema drift | PASS | `alembic check`: no new upgrade operations detected. |
+| Backend tests | PASS | 103 passed against the isolated PostgreSQL database. One pre-existing Starlette/httpx deprecation warning. |
+| Backend static checks | PASS | Ruff check/format, mypy on 62 source files, and all 3 import-linter contracts passed. |
+| Desktop tests | PASS | Vitest: 13 files, 108 tests passed. Existing React `act()` warnings remain. |
+| Desktop static checks and build | PASS | ESLint, Prettier, `tsc --noEmit`, and Vite production build passed. |
+| Backend Docker image | PASS | Built `nexgauge-api:phase05b`; temporary container started on the isolated database network. |
+| Container health/readiness | PASS | `/health` returned `{"status":"ok"}` and `/health/ready` returned `{"status":"ready"}`. |
+
+### Remaining gates and prerequisites
+
+- Live Google desktop sign-in remains an owner-configured release blocker.
+- Owner review and activation of the 72 draft assessment items remain required before production question-based assessment; the engine and recommendations conservatively acknowledge this limit.
+- GitHub/project verification remains a contextual, bounded public-repository check, not proof of identity or authorship.
+- The existing Starlette/httpx deprecation warning and React `act()` test warnings remain non-blocking technical debt.

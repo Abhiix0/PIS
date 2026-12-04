@@ -18,7 +18,7 @@ from nexgauge.core.settings import Settings, get_settings
 from nexgauge.evidence.models import EvidenceItem, EvidenceSkill
 from nexgauge.identity import auth
 from nexgauge.profiles.models import Profile
-from nexgauge.snapshots.models import AssessmentSnapshot
+from nexgauge.snapshots.models import AssessmentSnapshot, Recommendation, RecommendationProgress
 from tests.db.conftest import TEST_DB_URL
 from tests.db.test_identity_profiles import bearer
 
@@ -169,8 +169,84 @@ def test_ready_snapshot_is_explainable_and_immutable(identity_client):
         f"/api/v1/snapshots?limit=1&cursor={first_page['next_cursor']}", headers=owner
     ).json()
     assert second_page["items"][0]["id"] == data["id"]
-    snapshot = identity_client.db.get(AssessmentSnapshot, data["id"])
-    snapshot.findings = []
+    snapshot_row = identity_client.db.get(AssessmentSnapshot, data["id"])
+    snapshot_row.findings = []
     with pytest.raises(DBAPIError):
         identity_client.db.flush()
     identity_client.db.rollback()
+
+
+def test_recommendation_api_progress_ownership_and_snapshot_immutability(identity_client):
+    owner = bearer(identity_client, subject="recommendation-owner")
+    other = bearer(identity_client, subject="recommendation-other")
+    profile = {
+        "display_name": "Student",
+        "institution": None,
+        "degree_field": None,
+        "graduation_year": None,
+        "cgpa": None,
+        "direction_key": "backend",
+    }
+    assert identity_client.put("/api/v1/me/profile", headers=owner, json=profile).status_code == 200
+    snapshot = identity_client.post("/api/v1/snapshots", headers=owner)
+    assert snapshot.status_code == 201, snapshot.text
+    items = identity_client.get("/api/v1/recommendations", headers=owner)
+    assert items.status_code == 200, items.text
+    recommendations = items.json()["items"]
+    assert recommendations
+    assert sum(item["active"] for item in recommendations) <= 5
+    selected = recommendations[0]
+    path = f"/api/v1/recommendations/{selected['id']}/progress"
+    assert identity_client.post(path, headers=other, json={"event": "started"}).status_code == 404
+    started = identity_client.post(path, headers=owner, json={"event": "started"})
+    assert started.status_code == 200, started.text
+    assert started.json()["status"] == "started"
+    assert (
+        identity_client.post(path, headers=owner, json={"event": "started"}).json()["progress"]
+        == started.json()["progress"]
+    )
+    completed = identity_client.post(path, headers=owner, json={"event": "marked_done"})
+    assert completed.status_code == 200 and completed.json()["status"] == "marked_done"
+    assert (
+        identity_client.post(path, headers=owner, json={"event": "auto_verified"}).status_code
+        == 422
+    )
+    declaration = identity_client.put(
+        "/api/v1/me/declarations",
+        headers=owner,
+        json={"items": [{"skill_key": "BE.api_design", "level": "beginner"}]},
+    )
+    assert declaration.status_code == 200
+    later = identity_client.post("/api/v1/snapshots", headers=owner)
+    assert later.status_code == 201, later.text
+    comparison = identity_client.get(
+        f"/api/v1/snapshots/compare?from={snapshot.json()['id']}&to={later.json()['id']}",
+        headers=owner,
+    )
+    assert comparison.status_code == 200, comparison.text
+    assert comparison.json()["comparable"] is True
+    assert any(
+        item["recommendation_id"] == selected["id"] and item["completion"] == "marked_done"
+        for item in comparison.json()["completed_recommendations"]
+    )
+    assert (
+        identity_client.get(
+            f"/api/v1/snapshots/compare?from={snapshot.json()['id']}&to={later.json()['id']}",
+            headers=other,
+        ).status_code
+        == 404
+    )
+
+    row = identity_client.db.get(Recommendation, selected["id"])
+    progress = (
+        identity_client.db.query(RecommendationProgress)
+        .filter_by(recommendation_id=selected["id"])
+        .all()
+    )
+    assert len(progress) == 2
+    with pytest.raises(DBAPIError), identity_client.db.begin_nested():
+        identity_client.db.execute(
+            Recommendation.__table__.update()
+            .where(Recommendation.id == row.id)
+            .values(action="mutated")
+        )
