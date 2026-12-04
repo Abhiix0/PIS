@@ -151,64 +151,7 @@
     background: var(--danger-bg);
     border-left-color: var(--danger);
 }
-.shell {
-    display: grid;
-    grid-template-columns: 240px 1fr;
-    grid-template-rows: auto 1fr;
-    min-height: 100vh;
-}
-.shell > header {
-    grid-column: 2;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--border);
-}
-.shell > nav {
-    grid-row: 1 / -1;
-    padding: var(--space-4) var(--space-3);
-    background: var(--surface-dark);
-    display: grid;
-    gap: var(--space-1);
-    align-content: start;
-}
-.shell > nav .brand {
-    color: var(--text-on-dark);
-    font-weight: var(--fw-bold);
-    font-size: var(--fs-lg);
-    padding: 0 var(--space-3) var(--space-3);
-}
-.shell > nav a {
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-md);
-    color: var(--text-on-dark);
-    text-decoration: none;
-}
-.shell > nav a[aria-current="page"] {
-    background: var(--accent);
-    color: var(--text);
-    font-weight: var(--fw-medium);
-}
-.shell > main {
-    padding: var(--space-4);
-}
 /* Page layout */
-.shell > main {
-    min-width: 0;
-    width: 100%;
-    max-width: 1200px;
-    margin: 0 auto;
-    display: grid;
-    gap: var(--space-4);
-    align-content: start;
-}
-.shell > nav a:hover {
-    background: rgb(255 255 255 / 12%);
-}
-.shell > nav a[aria-current="page"]:hover {
-    background: var(--accent);
-}
 .page-head {
     display: flex;
     justify-content: space-between;
@@ -366,14 +309,6 @@ main h3 {
     align-content: center;
     margin: 0 auto;
 }
-@media (max-width: 1100px) {
-    .shell {
-        grid-template-columns: 200px 1fr;
-    }
-    .hero .big {
-        font-size: var(--fs-xl);
-    }
-}
 .stat dd.hint {
     font-size: var(--fs-xs);
     font-weight: var(--fw-regular);
@@ -396,27 +331,524 @@ main h3 {
 .statcard.sm .stat dd:not(.hint) {
     font-size: var(--fs-lg);
 }
-/* Narrow windows and high zoom (200% of 800px is 400 CSS px): navigation moves above the content. */
-@media (max-width: 720px) {
+
+/* Developer Observatory shell and notebook surfaces. */
+.shell {
+    display: grid;
+    grid-template-columns: 228px minmax(0, 1fr);
+    grid-template-rows: 62px minmax(0, 1fr);
+    min-height: 100vh;
+    background-color: var(--bg);
+    background-image:
+        linear-gradient(rgb(235 229 216 / 3%) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(235 229 216 / 3%) 1px, transparent 1px),
+        radial-gradient(ellipse at 70% 0%, rgb(78 96 79 / 15%), transparent 56%);
+    background-size:
+        24px 24px,
+        24px 24px,
+        auto;
+}
+.shell-sidebar {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    grid-column: 1;
+    grid-row: 1 / -1;
+    min-width: 0;
+    min-height: 100vh;
+    padding: 20px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    background: rgb(18 20 19 / 92%);
+    border-right: 1px solid var(--shell-border);
+}
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    color: var(--text-on-dark);
+    text-decoration: none;
+}
+.brand-mark {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    font: 700 24px/1 var(--font-display);
+}
+.brand-copy {
+    display: grid;
+    min-width: 0;
+}
+.brand-copy strong {
+    font: 700 22px/1.05 var(--font-display);
+}
+.brand-copy small {
+    margin-top: 4px;
+    color: var(--muted-on-dark);
+    font: 10px/1.3 var(--font-mono);
+    letter-spacing: 0.035em;
+    text-transform: uppercase;
+}
+.primary-nav {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+}
+.nav-caption {
+    margin: 0 0 5px;
+    padding: 0 10px;
+    color: #a9a696;
+    font: 10px/1.4 var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+.shell-sidebar .nav-link,
+.workspace-tools nav a {
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 8px 10px;
+    color: #d7d3c7;
+    text-decoration: none;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    font-size: 14px;
+}
+.shell-sidebar .nav-link:hover,
+.workspace-tools nav a:hover {
+    background: rgb(255 255 255 / 5%);
+    border-color: #464a44;
+}
+.shell-sidebar .nav-link[aria-current="page"] {
+    color: #f7e8c7;
+    background: linear-gradient(90deg, rgb(232 180 91 / 16%), rgb(232 180 91 / 5%));
+    border-color: rgb(232 180 91 / 68%);
+    box-shadow: inset 2px 0 var(--accent);
+}
+.nav-icon {
+    width: 20px;
+    color: var(--accent);
+    font-size: 17px;
+    line-height: 1;
+    text-align: center;
+}
+.workspace-tools {
+    border-top: 1px solid var(--shell-border);
+    border-bottom: 1px solid var(--shell-border);
+    padding: 10px 0;
+}
+.workspace-tools summary {
+    padding: 7px 10px;
+    color: #d7d3c7;
+    cursor: pointer;
+    font: 11px/1.4 var(--font-mono);
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+}
+.workspace-tools nav {
+    display: grid;
+    gap: 2px;
+    padding-top: 6px;
+}
+.workspace-tools nav a {
+    min-height: 34px;
+    padding-left: 12px;
+    font-size: 12px;
+}
+.sidebar-note {
+    margin-top: auto;
+    padding: 14px 10px 0;
+    border-top: 1px dashed #50544d;
+}
+.sidebar-note p {
+    margin: 0 0 3px;
+    color: #e9dfc9;
+    font: italic 17px/1.3 var(--font-display);
+}
+.sidebar-note small {
+    color: var(--muted-on-dark);
+    font: 10px/1.4 var(--font-mono);
+}
+.note-rule {
+    display: block;
+    width: 32px;
+    height: 2px;
+    margin-bottom: 10px;
+    background: var(--accent);
+}
+.utility-bar {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 0 28px;
+    background: rgb(20 22 21 / 92%);
+    border-bottom: 1px solid var(--shell-border);
+}
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted-on-dark);
+    font: 11px/1.4 var(--font-mono);
+    letter-spacing: 0.04em;
+}
+.breadcrumb strong {
+    color: #f1e8d6;
+    font-weight: 500;
+}
+.utility-status {
+    display: flex;
+    justify-content: flex-end;
+}
+.shell > main {
+    grid-column: 2;
+    grid-row: 2;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+    padding: 28px clamp(20px, 3vw, 48px) 48px;
+    display: grid;
+    gap: 22px;
+    align-content: start;
+}
+.page-head {
+    align-items: flex-end;
+    padding-bottom: 3px;
+}
+.page-head h1 {
+    color: var(--text-on-dark);
+    font: 600 clamp(30px, 3vw, 42px)/1.05 var(--font-display);
+    letter-spacing: -0.035em;
+}
+.page-head h1::after {
+    content: "";
+    display: block;
+    width: 42px;
+    height: 2px;
+    margin-top: 7px;
+    background: var(--accent);
+}
+.page-head p {
+    margin-top: 7px;
+    color: var(--muted-on-dark);
+    max-width: 70ch;
+}
+main h2,
+main h3 {
+    color: var(--text);
+}
+.card {
+    color: var(--text);
+    background-color: var(--surface);
+    background-image:
+        linear-gradient(rgb(87 74 53 / 3%) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(87 74 53 / 2%) 1px, transparent 1px);
+    background-size:
+        100% 26px,
+        28px 100%;
+    border: 1px solid #b6a98f;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+}
+.card.info {
+    color: var(--text-on-info);
+    background-image: none;
+}
+.card.info h2,
+.card.info h3 {
+    color: inherit;
+}
+.card.error {
+    background-image: none;
+}
+.card p,
+.card li {
+    color: inherit;
+}
+.card .muted {
+    color: var(--muted);
+}
+.btn {
+    border-radius: var(--radius-sm);
+    transition:
+        background-color 120ms ease,
+        border-color 120ms ease;
+}
+.btn:hover:not(:disabled) {
+    filter: brightness(1.07);
+}
+.btn.accent {
+    color: #25231e;
+    background: var(--accent);
+}
+.btn.ghost {
+    border-color: #978b75;
+}
+.badge {
+    font-family: var(--font-mono);
+    letter-spacing: 0.01em;
+}
+.field input,
+.field select {
+    min-height: 40px;
+    border-color: #9f947f;
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    background-color: #f2ead9;
+}
+.field input:focus-visible,
+.field select:focus-visible {
+    box-shadow: var(--focus);
+}
+.page-head + .card {
+    margin-top: -2px;
+}
+.hero {
+    background-color: var(--surface-dark);
+    background-image: none;
+    color: var(--text-on-dark);
+}
+.hero h1,
+.hero h2,
+.hero h3 {
+    color: inherit;
+}
+.hero p,
+.hero .eyebrow {
+    color: var(--muted-on-dark);
+}
+.hero .badge {
+    background: #e9dfc9;
+    color: var(--text);
+}
+.tbl th,
+.tbl td {
+    border-color: #b6a98f;
+}
+.tbl th {
+    color: #5c554a;
+    font-family: var(--font-mono);
+}
+.signin {
+    max-width: 1120px;
+    padding: 36px clamp(20px, 5vw, 72px);
+    background-image:
+        linear-gradient(rgb(235 229 216 / 3%) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(235 229 216 / 3%) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+.signin-card {
+    width: 100%;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid #b6a98f;
+    border-radius: 6px;
+}
+.signin-card h1 {
+    color: var(--text);
+    font-family: var(--font-display);
+}
+.signin-card .muted {
+    color: #514b41;
+}
+.onboarding-layout {
+    width: min(1180px, 100%);
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: clamp(24px, 5vw, 72px);
+    display: grid;
+    grid-template-columns: minmax(240px, 0.9fr) minmax(360px, 1.1fr);
+    align-items: center;
+    gap: clamp(28px, 6vw, 84px);
+    background-image:
+        linear-gradient(rgb(235 229 216 / 3%) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(235 229 216 / 3%) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+.onboarding-intro {
+    color: var(--text-on-dark);
+}
+.onboarding-intro h1 {
+    max-width: 13ch;
+    margin: 10px 0 14px;
+    color: var(--text-on-dark);
+    font: 600 clamp(34px, 4vw, 54px)/1.04 var(--font-display);
+    letter-spacing: -0.03em;
+}
+.onboarding-intro > p:not(.onboarding-kicker, .onboarding-note) {
+    max-width: 40ch;
+    color: var(--muted-on-dark);
+}
+.onboarding-kicker {
+    margin: 0;
+    color: #c5b899;
+    font: 10px/1.4 var(--font-mono);
+    letter-spacing: 0.12em;
+}
+.onboarding-telescope {
+    display: block;
+    width: min(240px, 70%);
+    margin: 26px 0;
+    fill: none;
+    stroke: #b4b09d;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.onboarding-telescope circle {
+    fill: var(--accent);
+    stroke: none;
+}
+.onboarding-note {
+    max-width: 28ch;
+    color: var(--accent);
+    font: italic 17px/1.4 var(--font-display);
+}
+.onboarding-card {
+    max-width: 620px;
+    padding: clamp(22px, 3vw, 38px);
+}
+.onboarding-card h2 {
+    margin: 7px 0 0;
+    font-size: 30px;
+}
+.onboarding-card > .muted {
+    margin-top: 8px;
+}
+.onboarding-card .stack {
+    gap: 14px;
+}
+.skip-link {
+    position: fixed;
+    z-index: 20;
+    top: 8px;
+    left: 8px;
+    transform: translateY(-150%);
+    padding: 8px 12px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--accent);
+}
+.skip-link:focus {
+    transform: translateY(0);
+}
+@media (max-width: 900px) {
     .shell {
-        grid-template-columns: 1fr;
-        grid-template-rows: auto auto 1fr;
+        grid-template-columns: 194px minmax(0, 1fr);
     }
-    .shell > nav {
-        grid-row: 1;
-        grid-auto-flow: column;
-        grid-auto-columns: max-content;
-        overflow-x: auto;
-        padding: var(--space-2) var(--space-3);
+    .shell-sidebar {
+        padding-inline: 10px;
     }
-    .shell > header {
-        grid-row: 2;
+    .utility-bar {
+        padding-inline: 18px;
     }
     .shell > main {
-        grid-row: 3;
-        padding: var(--space-3);
+        padding-inline: 18px;
     }
-    .hero .big {
-        font-size: var(--fs-xl);
+}
+@media (max-width: 720px) {
+    .shell {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto minmax(0, 1fr);
+    }
+    .shell-sidebar {
+        position: static;
+        align-self: stretch;
+        height: auto;
+        grid-column: 1;
+        grid-row: 1;
+        min-height: 0;
+        padding: 10px 12px 8px;
+        gap: 10px;
+        border-right: 0;
+        border-bottom: 1px solid var(--shell-border);
+    }
+    .brand-copy small,
+    .sidebar-note,
+    .nav-caption {
+        display: none;
+    }
+    .brand-mark {
+        width: 32px;
+        height: 32px;
+    }
+    .brand-copy strong {
+        font-size: 18px;
+    }
+    .primary-nav {
+        display: flex;
+        overflow-x: auto;
+        gap: 4px;
+    }
+    .shell-sidebar .nav-link {
+        min-height: 36px;
+        padding: 6px 8px;
+        white-space: nowrap;
+    }
+    .nav-icon {
+        width: 16px;
+    }
+    .workspace-tools {
+        position: relative;
+        border: 0;
+        padding: 0;
+    }
+    .workspace-tools summary {
+        padding: 7px 8px;
+    }
+    .workspace-tools[open] nav {
+        position: absolute;
+        z-index: 5;
+        top: 32px;
+        right: 0;
+        width: min(280px, 90vw);
+        padding: 8px;
+        background: #1c201e;
+        border: 1px solid var(--shell-border);
+        box-shadow: var(--shadow-card);
+    }
+    .utility-bar {
+        grid-column: 1;
+        grid-row: 2;
+        min-height: 48px;
+        padding-inline: 14px;
+    }
+    .shell > main {
+        grid-column: 1;
+        grid-row: 3;
+        padding: 22px 14px 36px;
+    }
+    .signin {
+        padding: 24px 16px;
+    }
+    .onboarding-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
+        padding: 28px 16px;
+    }
+    .onboarding-intro {
+        padding: 8px 4px 0;
+    }
+    .onboarding-intro h1 {
+        max-width: 16ch;
+        font-size: 36px;
+    }
+    .onboarding-telescope {
+        width: 96px;
+        height: 72px;
+        margin: 12px 0;
+    }
+    .onboarding-note {
+        margin-bottom: 0;
     }
 }

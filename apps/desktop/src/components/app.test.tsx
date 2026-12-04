@@ -109,6 +109,9 @@ function appFetch({ complete = false }: { complete?: boolean } = {}) {
           { key: "backend", label: "Backend engineering", description: "Server-side software." },
           { key: "general_software", label: "General software engineering", description: "Broad software." },
         ]);
+      if (url.endsWith("/api/v1/taxonomy/skills")) return Response.json([]);
+      if (url.endsWith("/api/v1/me/declarations")) return Response.json([]);
+      if (url.endsWith("/api/v1/projects")) return Response.json([]);
       if (url.endsWith("/api/v1/me/profile")) return Response.json(profile);
       if (url.endsWith("/api/v1/me/onboarding/complete"))
         return Response.json({
@@ -135,7 +138,9 @@ it("routes a signed-in first-time user through persisted onboarding before app s
   await userEvent.type(screen.getByLabelText("Display name"), "Ada Lovelace");
   await userEvent.selectOptions(screen.getByLabelText("Career direction"), "backend");
   await userEvent.click(screen.getByRole("button", { name: "Complete setup" }));
-  expect(await screen.findByRole("link", { name: "Assessment" })).toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: "Insights" })).toBeInTheDocument();
+  await userEvent.click(screen.getByText("Workspace tools"));
+  expect(screen.getByRole("link", { name: "Assessment details" })).toBeInTheDocument();
   expect(calls.some((entry) => entry.includes("PUT http://localhost:8000/api/v1/me/profile"))).toBe(true);
   expect(
     calls.some((entry) => entry.includes("POST http://localhost:8000/api/v1/me/onboarding/complete")),
@@ -151,7 +156,17 @@ it("returns a completed account to protected application navigation", async () =
       <App native={authNative()} />
     </MemoryRouter>,
   );
-  expect(await screen.findByRole("link", { name: "Assessment" })).toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: "Insights" })).toBeInTheDocument();
+  const primary = screen.getByRole("navigation", { name: "Primary" });
+  expect(primary.querySelectorAll("a")).toHaveLength(6);
+  for (const label of ["Overview", "Activity", "Projects", "Insights", "Profile", "Settings"])
+    expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("link", { name: "Projects" }));
+  expect(screen.getByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");
+  expect(await screen.findByRole("heading", { name: "Skills and projects" })).toBeInTheDocument();
+  expect(screen.getAllByRole("link", { name: "Profile" })).toHaveLength(1);
+  await userEvent.click(screen.getByText("Workspace tools"));
+  expect(screen.getByRole("link", { name: "Assessment details" })).toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Set up your profile" })).toBeNull();
 });
 

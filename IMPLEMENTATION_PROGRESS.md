@@ -327,3 +327,31 @@ After the owner configures the public Desktop client ID locally, run the real Ta
 - Owner review and activation of the 72 draft assessment items remain required before production question-based assessment; the engine and recommendations conservatively acknowledge this limit.
 - GitHub/project verification remains a contextual, bounded public-repository check, not proof of identity or authorship.
 - The existing Starlette/httpx deprecation warning and React `act()` test warnings remain non-blocking technical debt.
+
+## Phase 06A — Developer Observatory design system
+
+**Status: COMPLETE. Phase 06B readiness: READY.** All seven owner-approved reference boards in `assets/` were inspected visually; the files remain unmodified and untracked.
+
+### Implementation
+
+- Replaced the old light landing-page tokens with the graphite, paper, ink, amber and green Observatory palette. Uses bundled Inter for UI, system serif and mono stacks, CSS grid/ruled-paper texture, compact technical borders, responsive composition and reduced-motion handling. No UI dependency was added.
+- Rebuilt the authenticated shell with persistent Overview, Activity, Projects, Insights, Profile and Settings navigation; active-route indication, live API connection status, utility header, keyboard skip link and expandable access to existing integrations, skills, assessment, plan, history and profile-editor routes. Existing deep-link paths remain mounted.
+- Presented persisted first-time onboarding as a dossier setup view while retaining the real profile/direction API workflow. Added lightweight decorative telescope line art without external images or resources; native Tauri window controls remain unchanged.
+- Updated the dev-only API fixture for current identity/direction responses and added a Playwright design-review command. Fixture code is dynamically imported only in development and stays out of the production bundle.
+- Updated the WCAG contrast test to check actual graphite-on-dark, ink-on-paper and status-token pairings at the same 4.5:1 AA text threshold (3:1 large text). No threshold was lowered.
+
+### Verification
+
+| Check | Result | Evidence |
+|---|---|---|
+| Desktop tests | PASS | Vitest: 13 files, 108 tests passed, including the full nav set, selected route, legacy-tools disclosure, onboarding workflow and token contrast pairs. Existing React `act()` warnings remain. |
+| Desktop static checks/build | PASS | Prettier, ESLint, `tsc --noEmit` and Vite production build passed. |
+| Playwright design review | PASS | Shell and onboarding captured at 1280×720, 1440×900, 1920×1080 and 800×560. No horizontal overflow or browser console/page errors. Captures are in the system temp directory, not tracked. |
+| Production fixture exclusion | PASS | Existing production-bundle test confirms demo mode disabled and sample profile/API names absent; current Vite production build completed successfully. |
+| Staged secret review | PASS (alternative) | High-confidence credential-pattern scan of added staged lines found no matches. Gitleaks could not run in this environment: the Windows executable is access denied and Docker Engine is unavailable. |
+| Tauri native/package checks | DEFERRED | This checkpoint changed only React/CSS and did not alter Rust or Tauri configuration. Windows installer/native validation is scheduled for Phase 06B per playbook. |
+
+### Phase 06B prerequisites
+
+- The shell and onboarding now establish the approved shared visual language; individual reference pages still need their real API-backed layouts and screenshot review.
+- Owner profile details, free-text aspirations and other unsupported reference-only metrics remain intentionally omitted; Phase 06B must continue using only persisted product data.

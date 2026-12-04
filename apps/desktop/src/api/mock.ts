@@ -9,11 +9,17 @@ const ago = (d: number) => new Date(Date.now() - d * day).toISOString();
 const flag = new URLSearchParams(location.search).get("mock");
 
 const profile = {
-  id: "p1",
-  display_name: "Ada Lovelace",
+  user_id: "review-user",
+  display_name: "Jordan Chen",
+  institution: "Northstar Institute",
+  degree_field: "Computer Science",
   branch: "Computer Science",
   graduation_year: 2027,
-  cgpa: 8.4,
+  cgpa: null,
+  direction_key: "backend",
+  onboarding_completed_at: "2026-12-01T00:00:00Z",
+  created_at: "2026-12-01T00:00:00Z",
+  updated_at: "2026-12-01T00:00:00Z",
 };
 const integrations = [
   {
@@ -23,14 +29,6 @@ const integrations = [
     status: "active",
     last_attempt_at: ago(2),
     last_success_at: ago(2),
-  },
-  {
-    id: "i2",
-    provider: "leetcode",
-    external_username: "ada_lc",
-    status: "active",
-    last_attempt_at: ago(12),
-    last_success_at: ago(12),
   },
 ];
 // Sample data only. Shapes and field names follow the server's rules-v1 contract (services/assessment.py).
@@ -234,8 +232,29 @@ function route(path: string, method: string): Response | Promise<Response> {
       500,
     );
   const empty = flag === "empty";
-  if (path === "/api/v1/me") return json({ user_id: "u1", profile: empty ? null : profile });
+  const onboarding = flag === "onboarding";
+  if (path === "/api/v1/me")
+    return json({
+      user_id: "review-user",
+      email: null,
+      profile: empty || onboarding ? null : profile,
+      onboarding_complete: !empty && !onboarding,
+    });
+  if (path === "/api/v1/directions")
+    return json([
+      {
+        key: "backend",
+        label: "Backend engineering",
+        description: "Server-side software engineering: APIs, data and reliability.",
+      },
+      {
+        key: "general_software",
+        label: "General software engineering",
+        description: "Broad software engineering across fundamentals and practices.",
+      },
+    ]);
   if (path === "/api/v1/me/profile") return json(profile);
+  if (path === "/api/v1/me/onboarding/complete") return json({ onboarding_complete: true, profile });
   if (path === "/api/v1/me/privacy") return json({ research_consent: false });
   if (path === "/api/v1/me/export") return json({ profile, integrations });
   if (path === "/api/v1/integrations") return json({ items: empty ? [] : integrations });

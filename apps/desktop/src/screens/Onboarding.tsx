@@ -93,12 +93,27 @@ export default function Onboarding({ initial, onComplete }: { initial: Me; onCom
   if (!directions) return <Loading label="Loading career directions…" />;
 
   return (
-    <main className="signin">
-      <Card className="signin-card">
-        <h1>Set up your profile</h1>
-        <p className="muted">
-          Choose a direction to personalize NexGauge. You can update these details later.
-        </p>
+    <main className="onboarding-layout">
+      <section className="onboarding-intro" aria-labelledby="onboarding-title">
+        <p className="onboarding-kicker">01 / YOUR CAREER DOSSIER</p>
+        <h1 id="onboarding-title">Let’s build your developer dossier.</h1>
+        <p>A few details help NexGauge organize evidence around the direction you choose.</p>
+        <svg
+          className="onboarding-telescope"
+          viewBox="0 0 240 180"
+          role="img"
+          aria-label="Line drawing of a telescope pointed at a star"
+        >
+          <path d="m57 73 92-43 22 35-93 43zM147 30l34-12 21 36-31 11M67 109l-8 44m17-47 35 43m-4-53 32 48m-73-49-21-31m49 17 18-42" />
+          <circle cx="194" cy="23" r="2" />
+          <path d="m208 28 6-9m-8 13 10 1" />
+        </svg>
+        <p className="onboarding-note">Observe what you’ve built. Keep what is unknown clearly marked.</p>
+      </section>
+      <Card className="signin-card onboarding-card">
+        <p className="onboarding-kicker">PROFILE / FOUNDATION</p>
+        <h2>Set up your profile</h2>
+        <p className="muted">You can update these details later. Optional information stays contextual.</p>
         <form className="stack" onSubmit={(event) => void submit(event)} noValidate>
           <Input
             label="Display name"

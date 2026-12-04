@@ -33,10 +33,12 @@ const ratio = (a: string, b: string) => {
 
 // [foreground, background, minimum]: pairs actually used in components.css (large text needs 3:1).
 const PAIRS: [string, string, number][] = [
-  ["text", "bg", 4.5],
-  ["muted", "bg", 4.5],
+  ["text-on-dark", "bg", 4.5],
+  ["muted-on-dark", "bg", 4.5],
+  ["text", "surface", 4.5],
+  ["muted", "surface", 4.5],
   ["muted", "warn-bg", 4.5],
-  ["accent-text", "bg", 4.5],
+  ["accent-text", "surface", 4.5],
   ["primary-text", "primary", 4.5],
   ["text", "accent", 4.5],
   ["text-on-dark", "surface-dark", 4.5],
@@ -44,11 +46,9 @@ const PAIRS: [string, string, number][] = [
   ["ok", "ok-bg", 4.5],
   ["warn", "warn-bg", 4.5],
   ["danger", "danger-bg", 4.5],
+  ["danger", "surface", 4.5],
   ["info", "info-bg", 4.5],
-  ["ok", "bg", 4.5],
-  ["danger", "bg", 4.5],
-  ["bg", "danger", 4.5],
-  ["bg", "info", 4.5],
+  ["text-on-info", "info", 4.5],
 ];
 it.each(PAIRS)("contrast %s on %s is at least %s:1", (fg, bg, min) => {
   expect(ratio(tok[fg]!, tok[bg]!)).toBeGreaterThanOrEqual(min);

@@ -4,8 +4,10 @@
 body {
     margin: 0;
     background: var(--bg);
-    color: var(--text);
+    color: var(--text-on-dark);
     font: var(--fw-regular) var(--fs-md) / 1.5 var(--font);
+    min-width: 320px;
+    min-height: 100vh;
 }
 h1,
 h2 {
@@ -15,10 +17,12 @@ h2 {
 h1 {
     font-size: var(--fs-xl);
     font-weight: var(--fw-bold);
+    font-family: var(--font-display);
 }
 h2 {
     font-size: var(--fs-lg);
     font-weight: var(--fw-bold);
+    font-family: var(--font-display);
 }
 :focus-visible {
     outline: 2px solid transparent; /* stays visible in forced-colors mode */
@@ -38,4 +42,27 @@ h2 {
     display: grid;
     gap: var(--space-3);
     padding: 0 var(--space-3);
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+::selection {
+    background: var(--accent);
+    color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }

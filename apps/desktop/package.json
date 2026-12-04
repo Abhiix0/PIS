@@ -10,6 +10,7 @@
     "lint": "eslint src",
     "format": "prettier --check src",
     "test": "vitest run",
+    "design-review": "node scripts/design-review.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "tauri": "tauri",
     "tauri:build": "node scripts/csp.mjs && tauri build --config src-tauri/tauri.csp.conf.json",

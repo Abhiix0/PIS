@@ -21,7 +21,7 @@ function Status() {
   const { status } = useConnection();
   const text = { checking: "… Checking API", online: "✓ API online", offline: "✕ API offline" }[status];
   return (
-    <span className="row">
+    <span className="row" aria-live="polite" aria-atomic="true">
       {DEMO && <Badge tone="info">Sample data</Badge>}
       <Badge
         tone={{ checking: "neutral", online: "ok", offline: "danger" }[status] as "neutral" | "ok" | "danger"}
@@ -139,9 +139,13 @@ function AccountGate() {
   if (!me.onboarding_complete) return <Onboarding initial={me} onComplete={(updated) => setMe(updated)} />;
 
   return (
-    <AppShell title="NexGauge" nav={NAV} status={<Status />}>
+    <AppShell title="NexGauge" nav={NAV} tools={TOOLS} status={<Status />}>
       <Routes>
         <Route path="/overview" element={<Overview />} />
+        <Route path="/activity" element={<Integrations />} />
+        <Route path="/projects" element={<SkillsEvidence />} />
+        <Route path="/insights" element={<Assessment />} />
+        <Route path="/profile" element={<Dashboard />} />
         <Route path="/integrations" element={<Integrations />} />
         <Route path="/skills" element={<SkillsEvidence />} />
         <Route path="/assessment" element={<Assessment />} />
@@ -157,14 +161,21 @@ function AccountGate() {
 }
 
 const NAV = [
-  { to: "/overview", label: "Overview" },
-  { to: "/integrations", label: "Integrations" },
-  { to: "/skills", label: "Skills and projects" },
-  { to: "/assessment", label: "Assessment" },
+  { to: "/overview", label: "Overview", icon: "⌂" },
+  { to: "/activity", label: "Activity", icon: "⌁" },
+  { to: "/projects", label: "Projects", icon: "□" },
+  { to: "/insights", label: "Insights", icon: "✧" },
+  { to: "/profile", label: "Profile", icon: "○" },
+  { to: "/settings", label: "Settings", icon: "⚙" },
+];
+
+const TOOLS = [
+  { to: "/integrations", label: "GitHub integration" },
+  { to: "/skills", label: "Skills and project evidence" },
+  { to: "/assessment", label: "Assessment details" },
   { to: "/plan", label: "Development plan" },
-  { to: "/history", label: "History" },
-  { to: "/dashboard", label: "Profile" },
-  { to: "/settings", label: "Settings" },
+  { to: "/history", label: "Snapshot history" },
+  { to: "/dashboard", label: "Profile editor" },
 ];
 
 function Shell() {

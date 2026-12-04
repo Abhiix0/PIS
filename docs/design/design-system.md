@@ -1,54 +1,54 @@
-# Design system
+# NexGauge Developer Observatory
 
-Source: `docs/design/reference.png` (Dribbble "Job Finder Landing Website", Jobia). Implemented in `apps/desktop/src/styles/tokens.css` (tokens), `styles/base.css`, `components/components.css`.
+Phase 06A establishes the shared desktop visual system and navigation shell. It
+uses the owner-approved Observatory board and six screen references in
+`assets/` as direction; those reference images remain outside the application
+bundle.
 
-## What the image shows
+## Visual language
 
-- **Layout:** white page, black headline text with one orange word per line; near-black (`#1c1c1c`) full-width band at the bottom with white text and orange `+` suffixes on stats.
-- **Palette:** white background and surface; text black; muted body text mid-grey; primary buttons solid black with white text; accent orange (~`#ff6b2c`); blue card (~`#3a6bfa`) with white text; dark band `#1c1c1c`. Colour values are eyeballed from the PNG, not sampled.
-- **Type:** one geometric sans (looks like Inter). Display headline: very bold, uppercase, tight leading, ~56px. Card title ~32px regular; body ~16px; stat numbers ~36px bold; stat labels ~14px; nav ~14px medium.
-- **Radius:** buttons ~6-8px; cards ~20px; pill/circle for the round "Explore more" button.
-- **Shadow:** soft, low-contrast card shadow; one white card is rotated and overlaps an orange card behind it (decorative, not implemented).
-- **Nav:** top bar, plain text links with small chevrons, one black "Join Now" button at the right.
-- **Not in the image:** form inputs, tables, tabs, status colours (success/warn/error). These are extrapolated to fit the palette (`--ok`, `--warn`, `--danger`, tints), and orange text on white is below AA contrast so `--accent-text` (`#c2410c`) is used for small text.
-- **Dark mode:** dropped. The reference is light with a dark band; the app uses that band for the sidebar.
+- Graphite workspace (`#141615`) with a restrained 24 px technical grid.
+- Warm paper surfaces (`#e9dfc9`), ink text (`#25231e`), thin graphite borders,
+  and amber selection (`#e8b45b`). Green is reserved for positive evidence or
+  connection states.
+- Inter Variable for interface text, system Palatino/Georgia for editorial
+  headings, and system Cascadia Code/Consolas for technical labels. No new font
+  dependency or network asset is required.
+- Compact square geometry, clear focus rings, subtle ruled paper texture, and
+  small line-art accents. Decorative SVG is labelled or hidden from assistive
+  technology. Native Tauri window controls remain untouched.
 
-## Tokens
+## Tokens and components
 
-| Group | Tokens |
-|---|---|
-| Colour | `--bg --surface --surface-dark --text --text-on-dark --muted --border --primary --primary-text --accent --accent-text --info --ok --warn --danger` + `*-bg` tints |
-| Type | `--font` (Inter Variable, bundled via `@fontsource-variable/inter`, no CDN), `--fs-xs/sm/md/lg/xl/display` = 12/14/16/22/32/56, `--fw-regular/medium/bold` |
-| Space | `--space-1..5` = 4/8/16/24/40 |
-| Radius | `--radius-sm/md/lg/pill` = 6/8/20/999 |
-| Shadow / focus | `--shadow-card`, `--focus` (3px blue ring on `:focus-visible`) |
+Tokens live in `apps/desktop/src/styles/tokens.css`; base rules are in
+`styles/base.css`, shell and component rules in `components/components.css`.
+Paper cards, buttons, fields, tables, badges, status, error, empty and loading
+states continue to use the existing components from `src/components/`.
 
-## Components (`src/components/`, import from `"../components"`)
+The authenticated shell uses a persistent six-item primary sidebar:
+Overview, Activity, Projects, Insights, Profile and Settings. The utility bar
+shows the active location and the live backend connection status. Existing
+integration, skills, assessment, plan and history routes remain mounted and
+reachable from the expandable Workspace tools menu; the old route paths remain
+valid. First-time onboarding keeps its existing persisted profile and career
+direction workflow, now presented as a dossier setup page.
 
-| Component | Notes |
-|---|---|
-| `Button` | `variant`: `primary` (black, default), `accent` (orange), `ghost`. `type="button"` default. |
-| `Card` | `tone`: `default`, `info` (blue), `error`. Rendered as `<section>`. |
-| `Badge` | `tone`: `neutral ok warn danger info`; pill. |
-| `Input`, `Select` | Labelled field; `error` sets `aria-invalid` and `aria-describedby`. |
-| `Tabs` | `tabs`, `value`, `onChange`; `role=tablist`, roving tabindex, Arrow/Home/End keys. |
-| `Table` | Styled `<table>`; compose `thead/tbody` as usual. |
-| `Stat` | `label`, `value`; big number over caption. |
-| `EmptyState`, `ErrorState` | Card-based; `ErrorState` is `role=alert` with optional retry. |
-| `Skeleton`, `Loading` | Placeholder bar; `Loading` is `role=status`. |
-| `Banner` (+ `Stale`, `Partial`) | `tone`: `info warn danger`; `danger` is `role=alert`. |
-| `AppShell` | Dark sidebar nav (`aria-label="Primary"`, `aria-current` on active), white top bar with status slot, `<main>`. |
+The shell is keyboard navigable, has a skip-to-content link and visible focus
+state, uses semantic navigation labels and respects `prefers-reduced-motion`.
+Below 720 CSS px, primary navigation becomes horizontally scrollable and
+workspace tools remain available in a compact menu. Tauri retains the native
+Windows title bar.
 
-Tests: `src/components/components.test.tsx`.
+The isolated review utility is `npm run design-review`. With the Vite server
+started using `VITE_MOCK_API=1`, it captures shell and onboarding at 1280×720,
+1440×900, 1920×1080 and the 800×560 minimum Tauri window size. Captures are
+written to the operating-system temporary directory, not the repository. This
+fixture path is dev-only; the production bundle remains backed by the real API.
 
-## Accessibility pass (Phase 6.2, 2026-10-24)
-Contrast of the token pairs used in `components.css` was computed (WCAG 2.x, AA 4.5:1 text, 3:1 large text) and is now enforced by `Phase62.test.tsx`. Two pairs failed and were fixed by darkening the foreground token only:
+## Phase 06A scope boundary
 
-| Pair | Before | After |
-|---|---|---|
-| `--ok` on `--ok-bg` (badge) | `#15803d`, 4.47:1 | `#157a3a`, 4.82:1 |
-| `--info` on `--info-bg` (badge) | `#3a6bfa`, 3.91:1 | `#2f5fe0`, 4.76:1 (white on `--info` is 5.48:1) |
-
-All other pairs passed (lowest: `--warn` on `--warn-bg` 4.51:1, `--bg` on `--info` was 4.50:1 and is now higher). Dark mode does not exist, so only light tokens were checked.
-
-Focus: `:focus-visible` keeps the ring and adds a transparent outline so it stays visible in forced-colors mode. Layout: no horizontal page scroll at 1100x760, 800x560, 640x420, 533x373 and 400x280 (100% to 200% scaling of the minimum window), checked with Playwright in mock mode on all seven screens; below 720 px the navigation moves above the content. Tables scroll inside `.tbl-wrap`. Not done: a screen-reader run and a real Windows DPI test (manual checklist).
+This checkpoint provides shared tokens, shell, responsive layout and onboarding
+presentation. It does not replace the existing product screens with the six
+fully composed reference pages; page-by-page API-backed implementation and
+visual capture belong to Phase 06B. It does not add themes, density settings,
+notifications, command palette behavior or unsupported metrics.
