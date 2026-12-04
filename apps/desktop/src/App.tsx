@@ -1,7 +1,7 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { useCallback, useEffect, useState } from "react";
 import { ConnectionProvider, useConnection } from "./connection";
-import { AppShell, Badge, Button, Card, ErrorState, Loading, PageHeader } from "./components";
+import { AppShell, Badge, Button, Card, Loading, PageHeader } from "./components";
 import { SessionProvider, useSession } from "./auth/session";
 import type { Native } from "./auth/native";
 import { DEMO } from "./lib/assessment";
@@ -35,17 +35,58 @@ function Status() {
 function Settings() {
   const { signOut } = useSession();
   const { status, recheck } = useConnection();
+  const [account, setAccount] = useState<string | null>(null);
+  useEffect(() => {
+    getMe().then(
+      (me) => setAccount(me.profile?.display_name ?? null),
+      () => setAccount(null),
+    );
+  }, []);
   return (
     <>
       <PageHeader
-        title="Settings"
-        actions={
+        title="Settings notebook"
+        sub="Manage connected sources, account privacy and service access."
+      />
+      <div className="settings-grid">
+        <Card className="stack">
+          <span className="eyebrow">CONNECTED SOURCE</span>
+          <h2>GitHub</h2>
+          <p>
+            Connect or update a public username, run a sync, or disconnect and optionally remove imported
+            observations.
+          </p>
+          <Link className="button-link" to="/activity">
+            Open activity and GitHub settings
+          </Link>
+        </Card>
+        <Card className="stack">
+          <span className="eyebrow">SERVICE STATUS</span>
+          <h2>Backend connection</h2>
+          <p aria-live="polite">
+            {status === "online"
+              ? "Connected to NexGauge API."
+              : status === "checking"
+                ? "Checking the NexGauge API…"
+                : "The NexGauge API is unavailable."}
+          </p>
+          {status !== "online" && (
+            <Button variant="ghost" onClick={recheck}>
+              Check connection again
+            </Button>
+          )}
+        </Card>
+        <Card className="stack">
+          <span className="eyebrow">ACCOUNT</span>
+          <h2>{account ?? "Signed-in account"}</h2>
+          <p>
+            Sign out clears the local desktop session. Your saved profile and evidence remain in your account.
+          </p>
           <Button variant="ghost" onClick={() => void signOut()}>
             Sign out
           </Button>
-        }
-      />
-      {status === "offline" && <ErrorState message="Cannot reach the server." onRetry={recheck} />}
+        </Card>
+      </div>
       <Privacy />
     </>
   );

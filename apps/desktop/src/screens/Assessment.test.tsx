@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import Assessment from "./Assessment";
 
@@ -90,7 +91,11 @@ it("starts, saves, submits, and shows server-scored assessment feedback", async 
   vi.stubGlobal("fetch", fetchMock);
   vi.spyOn(window, "confirm").mockReturnValue(true);
 
-  render(<Assessment />);
+  render(
+    <MemoryRouter>
+      <Assessment />
+    </MemoryRouter>,
+  );
   await userEvent.click(await screen.findByRole("button", { name: "Start assessment" }));
   await userEvent.click(await screen.findByLabelText("Second option"));
   await waitFor(() =>

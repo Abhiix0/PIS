@@ -28,7 +28,7 @@ it("loads declarations, saves them, and submits project claims as unverified", a
   render(<SkillsEvidence />);
   const selfAssessment = await screen.findByLabelText("Testing self-assessment");
   await userEvent.selectOptions(selfAssessment, "intermediate");
-  await userEvent.click(screen.getByRole("button", { name: "Save self-assessment" }));
+  await userEvent.click(screen.getByRole("button", { name: "Save skill declarations" }));
   await waitFor(() =>
     expect(requests.some((r) => r.url.endsWith("/me/declarations") && r.init?.method === "PUT")).toBe(true),
   );
@@ -37,6 +37,7 @@ it("loads declarations, saves them, and submits project claims as unverified", a
     items: [{ skill_key: "SE.testing", level: "intermediate" }],
   });
 
+  await userEvent.click(screen.getByText("Add project evidence"));
   await userEvent.type(screen.getByLabelText("Project title"), "Project");
   await userEvent.type(screen.getByLabelText("Description"), "A small project.");
   await userEvent.type(screen.getByLabelText("Your contributions"), "I wrote the tests.");

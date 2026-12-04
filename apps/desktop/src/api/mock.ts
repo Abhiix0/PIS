@@ -26,7 +26,7 @@ const integrations = [
     id: "i1",
     provider: "github",
     external_username: "ada-codes",
-    status: "active",
+    status: "connected",
     last_attempt_at: ago(2),
     last_success_at: ago(2),
   },
@@ -192,6 +192,145 @@ const run = {
   records_rejected: 0,
   safe_error_code: null,
 };
+const skills = (
+  [
+    ["api_design", "API design", "Backend engineering"],
+    ["error_handling", "Error handling", "Backend engineering"],
+    ["data_modeling", "Data modeling", "Databases"],
+    ["sql", "SQL", "Databases"],
+    ["transactions", "Transactions", "Databases"],
+    ["testing", "Testing", "Software engineering"],
+    ["version_control", "Version control", "Software engineering"],
+    ["debugging", "Debugging", "Software engineering"],
+    ["security", "Security", "Software engineering"],
+    ["observability", "Observability", "Backend engineering"],
+    ["deployment", "Deployment", "Backend engineering"],
+    ["documentation", "Documentation", "Software engineering"],
+  ] as const
+).map(([key, label, dimension_label]) => ({
+  key,
+  label,
+  dimension_key: dimension_label.toLowerCase().replaceAll(" ", "_"),
+  dimension_label,
+  description: `Evidence for ${label.toLowerCase()} is reviewed with its source and limits.`,
+}));
+const projectEvidence = [
+  {
+    id: "project-1",
+    title: "Inventory API",
+    description: "A small service for tracking inventory records.",
+    reference: "https://github.com/ada-codes/inventory-api",
+    skill_keys: ["api_design", "testing"],
+    contributions: "Designed request handling and added integration tests.",
+    source: "user_submission",
+    verification_status: "unverified",
+    repository: "ada-codes/inventory-api",
+    pinned_sha: null,
+    rubric_version: "project-1.0",
+    owner_verified: false,
+    evaluated_at: null,
+    submitted_at: ago(4),
+    updated_at: ago(4),
+  },
+];
+const declarationEvidence: unknown[] = [];
+const finding = {
+  skill_key: "api_design",
+  skill_label: "API design",
+  category: "evidence_supported",
+  capability: "supported",
+  evidence_status: "valid",
+  confidence: "medium",
+  gap_status: "met",
+  gap_size: null,
+  target_level: 2,
+  criticality: "core",
+  ceiling: 2,
+  declaration_status: "declared",
+  target_exceeds_ceiling: false,
+  declared_level: 2,
+  observed_signal_count: 1,
+  stale_evidence_count: 0,
+  assessment_repeated: false,
+  explanation: "A submitted structured assessment supports this capability at the current ruleset level.",
+  evidence_refs: [
+    {
+      id: "evidence-1",
+      source: "assessment",
+      evidence_type: "assessment_result",
+      strength_class: "strong",
+      availability: "available",
+      collected_at: ago(4),
+      freshness: "fresh",
+      provenance: "Signed-in assessment attempt; server-scored.",
+    },
+  ],
+  limitations: ["A structured assessment samples a limited set of questions."],
+  rule_ids: ["R3"],
+};
+const latestSnapshot = {
+  id: "snapshot-1",
+  direction_key: "backend",
+  assessment_status: "ready",
+  taxonomy_version: "1.0",
+  ruleset_version: "1.0",
+  engine_version: "1.0",
+  inputs_digest: "review-digest-0001",
+  generated_at: ago(1),
+  findings: [
+    finding,
+    ...skills.slice(1, 5).map((skill) => ({
+      ...finding,
+      skill_key: skill.key,
+      skill_label: skill.label,
+      category: "insufficient_evidence",
+      capability: "unknown",
+      evidence_status: "insufficient",
+      confidence: "low",
+      gap_status: "unknown",
+      gap_size: null,
+      declaration_status: "missing",
+      declared_level: null,
+      observed_signal_count: 0,
+      stale_evidence_count: 0,
+      explanation: `There is not enough ${skill.label.toLowerCase()} evidence to assess this area. This is not a confirmed skill gap.`,
+      evidence_refs: [],
+      rule_ids: ["R1"],
+    })),
+  ],
+  limitations: ["Sample preview data. A real account uses its persisted evidence and current rules."],
+};
+const moduleList = ["backend", "database", "software_engineering", "foundations"].map((key) => ({
+  key,
+  label: key.replaceAll("_", " "),
+  item_count: 18,
+  available: false,
+  in_progress_id: null,
+  last_submitted_at: null,
+  cooldown_until: null,
+}));
+const recommendationList = {
+  snapshot_id: latestSnapshot.id,
+  items: [
+    {
+      id: "recommendation-1",
+      snapshot_id: latestSnapshot.id,
+      type: "assess_first",
+      skill_key: "sql",
+      priority: 1,
+      active: true,
+      status: "pending",
+      problem: "SQL evidence is not yet available",
+      evidence_refs: [],
+      prioritization_reason: "A core skill currently has insufficient evidence.",
+      action: "Complete the SQL assessment module when its reviewed question bank is available.",
+      expected_outcome: "A structured result will clarify what the sampled evidence supports.",
+      completion_rule: {},
+      template_version: "1.0",
+      progress: [],
+    },
+  ],
+};
 
 const json = (b: unknown, status = 200) => Response.json(b, { status });
 function compareMock(x: string, y: string) {
@@ -237,8 +376,8 @@ function route(path: string, method: string): Response | Promise<Response> {
     return json({
       user_id: "review-user",
       email: null,
-      profile: empty || onboarding ? null : profile,
-      onboarding_complete: !empty && !onboarding,
+      profile: onboarding ? null : profile,
+      onboarding_complete: !onboarding,
     });
   if (path === "/api/v1/directions")
     return json([
@@ -258,6 +397,32 @@ function route(path: string, method: string): Response | Promise<Response> {
   if (path === "/api/v1/me/privacy") return json({ research_consent: false });
   if (path === "/api/v1/me/export") return json({ profile, integrations });
   if (path === "/api/v1/integrations") return json({ items: empty ? [] : integrations });
+  if (path.startsWith("/api/v1/sync-runs")) return json({ items: empty ? [] : [run] });
+  if (path === "/api/v1/taxonomy/skills") return json(skills);
+  if (path === "/api/v1/me/declarations") return json(empty ? [] : declarationEvidence);
+  if (path === "/api/v1/projects" && method === "GET") return json(empty ? [] : projectEvidence);
+  if (path === "/api/v1/projects" && method === "POST") return json(projectEvidence[0], 201);
+  if (path === "/api/v1/rubrics/project") return json({ version: "project-1.0", criteria: [] });
+  if (/\/api\/v1\/projects\/[^/]+\/claims$/.test(path)) return json([]);
+  if (/\/api\/v1\/projects\/[^/]+\/verification\/latest$/.test(path))
+    return json(
+      { error: { code: "not_found", message: "No verification exists yet.", request_id: "mock" } },
+      404,
+    );
+  if (/\/api\/v1\/projects\/[^/]+$/.test(path) && method === "DELETE")
+    return new Response(null, { status: 204 });
+  if (/\/api\/v1\/projects\/[^/]+$/.test(path) && method === "PUT") return json(projectEvidence[0]);
+  if (path === "/api/v1/assessment-modules") return json(moduleList);
+  if (path === "/api/v1/attempts") return json({ items: [] });
+  if (path.startsWith("/api/v1/recommendations")) return json(recommendationList);
+  if (path === "/api/v1/snapshots/latest")
+    return empty
+      ? json({ error: { code: "not_found", message: "No snapshot yet.", request_id: "mock" } }, 404)
+      : json(latestSnapshot);
+  if (path === "/api/v1/snapshots" && method === "POST") return json(latestSnapshot, 201);
+  if (path.startsWith("/api/v1/snapshots?") || path === "/api/v1/snapshots")
+    return json({ items: empty ? [] : [latestSnapshot], next_cursor: null });
+  if (path.startsWith("/api/v1/snapshots/")) return json(latestSnapshot);
   if (path.endsWith("/sync")) return json({ id: "r1" }, 202);
   if (path.startsWith("/api/v1/sync-runs/")) return json(run);
   if (path.startsWith("/api/v1/sync-runs")) return json({ items: [run] });

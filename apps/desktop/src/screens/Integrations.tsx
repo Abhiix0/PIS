@@ -4,6 +4,7 @@ import {
   disconnectProvider,
   getIntegrations,
   getSyncRun,
+  listSyncRuns,
   startSync,
   type Integration,
   type SyncRun,
@@ -173,12 +174,17 @@ function Provider({
 
 export default function Integrations() {
   const [items, setItems] = useState<Integration[] | null>(null);
+  const [runs, setRuns] = useState<SyncRun[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [n, setN] = useState(0);
   useEffect(() => {
     let live = true;
-    getIntegrations().then(
-      (r) => live && setItems(r.items),
+    Promise.all([getIntegrations(), listSyncRuns("github")]).then(
+      ([integrations, syncs]) => {
+        if (!live) return;
+        setItems(integrations.items);
+        setRuns(syncs.items);
+      },
       (e) => live && setError(friendly(e)),
     );
     return () => {
@@ -200,8 +206,8 @@ export default function Integrations() {
   return (
     <>
       <PageHeader
-        title="Integrations"
-        sub="Public data only. No provider passwords or tokens are ever stored."
+        title="Activity notebook"
+        sub="A record of public GitHub observations and collection runs. Repository activity is contextual evidence, not proof of skill."
       />
       {items.length === 0 && (
         <EmptyState
@@ -219,6 +225,45 @@ export default function Integrations() {
           />
         ))}
       </div>
+      <section className="stack notebook-section" aria-labelledby="activity-log-title">
+        <div className="section-heading">
+          <span className="eyebrow">COLLECTION LOG</span>
+          <h2 id="activity-log-title">Recent sync runs</h2>
+        </div>
+        {!runs.length ? (
+          <EmptyState
+            title="No sync runs yet"
+            hint="Connect a public GitHub account, then start a sync to record observations here."
+          />
+        ) : (
+          <div className="timeline-list">
+            {runs.map((run) => (
+              <Card className="timeline-entry" key={run.id}>
+                <span className="timeline-mark" aria-hidden="true" />
+                <div className="stack tight">
+                  <div className="row between">
+                    <strong>{run.provider} collection</strong>
+                    <StatusBadge status={run.status} />
+                  </div>
+                  <p className="muted">
+                    {run.completed_at ? when(run.completed_at) : "Run in progress"} ·{" "}
+                    {run.records_created ?? 0} observations · {run.records_rejected ?? 0} skipped
+                  </p>
+                  {run.safe_error_code && (
+                    <p className="muted">
+                      {OUTCOME[run.safe_error_code] ?? "Some records were unavailable."}
+                    </p>
+                  )}
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+        <p className="muted">
+          The API exposes bounded public profile and repository observations. It does not collect commit
+          counts, coding hours, streaks or private data.
+        </p>
+      </section>
     </>
   );
 }

@@ -13,7 +13,6 @@ import {
   putDeclarations,
   putProjectClaims,
   updateProject,
-  type Evidence,
   type DeclarationLevel,
   type ProjectEvidence,
   type ProjectCriterion,
@@ -29,7 +28,6 @@ const declarationLevel = (value: unknown): DeclarationLevel | "" =>
 
 export default function SkillsEvidence() {
   const [skills, setSkills] = useState<Skill[] | null>(null);
-  const [declarations, setDeclarations] = useState<Evidence[]>([]);
   const [projects, setProjects] = useState<ProjectEvidence[]>([]);
   const [levels, setLevels] = useState<Record<string, DeclarationLevel | "">>({});
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +43,7 @@ export default function SkillsEvidence() {
   const [pointers, setPointers] = useState<Record<string, string>>({});
   const [evaluation, setEvaluation] = useState<ProjectEvaluation | null>(null);
   const [claimsSaved, setClaimsSaved] = useState(true);
+  const [projectQuery, setProjectQuery] = useState("");
 
   async function reload() {
     setError(null);
@@ -55,7 +54,6 @@ export default function SkillsEvidence() {
         getProjects(),
       ]);
       setSkills(catalog);
-      setDeclarations(declared);
       setProjects(submitted);
       setLevels(
         Object.fromEntries(
@@ -72,7 +70,6 @@ export default function SkillsEvidence() {
       ([catalog, declared, submitted]) => {
         if (!active) return;
         setSkills(catalog);
-        setDeclarations(declared);
         setProjects(submitted);
         setLevels(
           Object.fromEntries(
@@ -226,8 +223,8 @@ export default function SkillsEvidence() {
   return (
     <>
       <PageHeader
-        title="Skills and projects"
-        sub="Self-assessments are declarations, not verified proficiency. Project claims remain unverified."
+        title="Project dossiers"
+        sub="Your submitted work, associated skills and bounded public-repository checks. User claims remain unverified until a defined check supports them."
       />
       {error && (
         <p role="alert" className="err">
@@ -235,10 +232,203 @@ export default function SkillsEvidence() {
         </p>
       )}
       <Card className="stack">
-        <h2>Self-assessment</h2>
-        <p className="muted">Choose “none” when you have no familiarity; unanswered items remain unknown.</p>
+        <div className="section-heading">
+          <span className="eyebrow">OWNED WORK</span>
+          <h2>Project evidence</h2>
+        </div>
+        <Input
+          label="Find a project"
+          value={projectQuery}
+          onChange={(e) => setProjectQuery(e.target.value)}
+        />
+        <details className="project-entry" open={Boolean(editingId)}>
+          <summary>{editingId ? "Edit project evidence" : "Add project evidence"}</summary>
+          <form className="stack project-form" onSubmit={(e) => void submitProject(e)}>
+            <Input
+              label="Project title"
+              value={title}
+              maxLength={120}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+            <label>
+              Description
+              <textarea
+                required
+                maxLength={4000}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </label>
+            <Input
+              label="Repository or artifact reference (optional)"
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+            />
+            <label>
+              Your contributions
+              <textarea
+                required
+                maxLength={4000}
+                value={contributions}
+                onChange={(e) => setContributions(e.target.value)}
+              />
+            </label>
+            <label>
+              Associated skills
+              <select
+                multiple
+                value={projectSkills}
+                onChange={(e) => setProjectSkills(Array.from(e.target.selectedOptions, (o) => o.value))}
+              >
+                {skills.map((skill) => (
+                  <option value={skill.key} key={skill.key}>
+                    {skill.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="row">
+              <Button
+                type="submit"
+                disabled={busy || !title.trim() || !description.trim() || !contributions.trim()}
+              >
+                {editingId ? "Update project" : "Save project"}
+              </Button>
+              {editingId && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    setEditingId(null);
+                    setTitle("");
+                    setDescription("");
+                    setReference("");
+                    setContributions("");
+                    setProjectSkills([]);
+                  }}
+                >
+                  Cancel edit
+                </Button>
+              )}
+            </div>
+          </form>
+        </details>
+        {!projects.length ? (
+          <p>No project evidence submitted yet.</p>
+        ) : (
+          projects
+            .filter((project) =>
+              `${project.title} ${project.description} ${project.skill_keys.join(" ")}`
+                .toLocaleLowerCase()
+                .includes(projectQuery.trim().toLocaleLowerCase()),
+            )
+            .map((project) => (
+              <article className="stack" key={project.id}>
+                <h3>
+                  {project.title} <span className="muted">· {project.verification_status}</span>
+                </h3>
+                <p>{project.description}</p>
+                <p>{project.contributions}</p>
+                {project.reference && (
+                  <a href={project.reference} target="_blank" rel="noreferrer">
+                    Supporting reference
+                  </a>
+                )}
+                <p className="muted">Skills: {project.skill_keys.join(", ") || "none selected"}</p>
+                <Button variant="ghost" disabled={busy} onClick={() => void openVerification(project)}>
+                  {selectedVerification === project.id
+                    ? "Refresh verification details"
+                    : "Verification details"}
+                </Button>
+                {selectedVerification === project.id && rubric && (
+                  <Card className="stack">
+                    <h4>Public repository checks · rubric {evaluation?.rubric_version ?? "1.0"}</h4>
+                    <p className="muted">
+                      Checks read public files at a pinned commit. File-shape checks do not assess quality or
+                      prove authorship.
+                    </p>
+                    {rubric
+                      .filter((criterion) => criterion.needs_pointer)
+                      .map((criterion) => (
+                        <Input
+                          key={criterion.key}
+                          label={`${criterion.key} · ${criterion.description}`}
+                          value={pointers[criterion.key] ?? ""}
+                          maxLength={512}
+                          onChange={(event) => {
+                            setClaimsSaved(false);
+                            setPointers((current) => ({ ...current, [criterion.key]: event.target.value }));
+                          }}
+                          placeholder="Repository-relative path, for example src/routes.py"
+                        />
+                      ))}
+                    <div className="row">
+                      <Button
+                        variant="ghost"
+                        disabled={busy}
+                        onClick={() => void saveProjectClaims(project.id)}
+                      >
+                        Save check pointers
+                      </Button>
+                      <Button
+                        disabled={busy || !project.reference || !claimsSaved}
+                        onClick={() => void verifyProject(project.id)}
+                      >
+                        {busy ? "Checking…" : "Verify public repository"}
+                      </Button>
+                    </div>
+                    {evaluation && (
+                      <div className="stack" aria-label="Project verification result">
+                        <p>
+                          {evaluation.repository} · {evaluation.status} · pinned{" "}
+                          {evaluation.pinned_sha.slice(0, 12)}
+                        </p>
+                        {evaluation.results.map((result) => (
+                          <p key={result.criterion_key}>
+                            <strong>{result.criterion_key}</strong> · {result.skill_key} · {result.outcome} ·{" "}
+                            {result.method === "H"
+                              ? "heuristic shape check"
+                              : "deterministic public API fact"}
+                          </p>
+                        ))}
+                        <ul>
+                          {evaluation.limitations.map((limitation) => (
+                            <li key={limitation}>{limitation}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </Card>
+                )}
+                <div className="row">
+                  <Button variant="ghost" disabled={busy} onClick={() => editProject(project)}>
+                    Edit project
+                  </Button>
+                  <Button variant="ghost" disabled={busy} onClick={() => void removeProject(project.id)}>
+                    Remove project
+                  </Button>
+                </div>
+              </article>
+            ))
+        )}
+        {projects.length > 0 &&
+          !projects.some((project) =>
+            `${project.title} ${project.description} ${project.skill_keys.join(" ")}`
+              .toLocaleLowerCase()
+              .includes(projectQuery.trim().toLocaleLowerCase()),
+          ) && <p>No projects match this search.</p>}
+      </Card>
+      <Card className="stack">
+        <div className="section-heading">
+          <span className="eyebrow">DECLARED KNOWLEDGE</span>
+          <h2>Skill self-assessment</h2>
+        </div>
+        <p className="muted">
+          Declarations describe your current familiarity. They are not assessed or verified capability. Leave
+          a skill unanswered when you do not want to make a declaration.
+        </p>
         {skills.map((skill) => (
-          <label className="row between" key={skill.key}>
+          <label className="row between skill-row" key={skill.key}>
             <span>
               <strong>{skill.label}</strong>
               <small className="muted">
@@ -262,173 +452,8 @@ export default function SkillsEvidence() {
           </label>
         ))}
         <Button disabled={busy} onClick={() => void saveDeclarations()}>
-          Save self-assessment
+          Save skill declarations
         </Button>
-        <p className="muted">
-          {declarations.length} declared skills saved. These responses do not demonstrate capability.
-        </p>
-      </Card>
-      <Card className="stack">
-        <h2>Project evidence</h2>
-        <form className="stack" onSubmit={(e) => void submitProject(e)}>
-          <Input
-            label="Project title"
-            value={title}
-            maxLength={120}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          <label>
-            Description
-            <textarea
-              required
-              maxLength={4000}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </label>
-          <Input
-            label="Repository or artifact reference (optional)"
-            value={reference}
-            onChange={(e) => setReference(e.target.value)}
-          />
-          <label>
-            Your contributions
-            <textarea
-              required
-              maxLength={4000}
-              value={contributions}
-              onChange={(e) => setContributions(e.target.value)}
-            />
-          </label>
-          <label>
-            Associated skills
-            <select
-              multiple
-              value={projectSkills}
-              onChange={(e) => setProjectSkills(Array.from(e.target.selectedOptions, (o) => o.value))}
-            >
-              {skills.map((skill) => (
-                <option value={skill.key} key={skill.key}>
-                  {skill.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="row">
-            <Button
-              type="submit"
-              disabled={busy || !title.trim() || !description.trim() || !contributions.trim()}
-            >
-              {editingId ? "Update project" : "Save project"}
-            </Button>
-            {editingId && (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setEditingId(null);
-                  setTitle("");
-                  setDescription("");
-                  setReference("");
-                  setContributions("");
-                  setProjectSkills([]);
-                }}
-              >
-                Cancel edit
-              </Button>
-            )}
-          </div>
-        </form>
-        {!projects.length ? (
-          <p>No project evidence submitted yet.</p>
-        ) : (
-          projects.map((project) => (
-            <article className="stack" key={project.id}>
-              <h3>
-                {project.title} <span className="muted">· {project.verification_status}</span>
-              </h3>
-              <p>{project.description}</p>
-              <p>{project.contributions}</p>
-              {project.reference && (
-                <a href={project.reference} target="_blank" rel="noreferrer">
-                  Supporting reference
-                </a>
-              )}
-              <p className="muted">Skills: {project.skill_keys.join(", ") || "none selected"}</p>
-              <Button variant="ghost" disabled={busy} onClick={() => void openVerification(project)}>
-                {selectedVerification === project.id
-                  ? "Refresh verification details"
-                  : "Verification details"}
-              </Button>
-              {selectedVerification === project.id && rubric && (
-                <Card className="stack">
-                  <h4>Public repository checks · rubric {evaluation?.rubric_version ?? "1.0"}</h4>
-                  <p className="muted">
-                    Checks read public files at a pinned commit. File-shape checks do not assess quality or
-                    prove authorship.
-                  </p>
-                  {rubric
-                    .filter((criterion) => criterion.needs_pointer)
-                    .map((criterion) => (
-                      <Input
-                        key={criterion.key}
-                        label={`${criterion.key} · ${criterion.description}`}
-                        value={pointers[criterion.key] ?? ""}
-                        maxLength={512}
-                        onChange={(event) => {
-                          setClaimsSaved(false);
-                          setPointers((current) => ({ ...current, [criterion.key]: event.target.value }));
-                        }}
-                        placeholder="Repository-relative path, for example src/routes.py"
-                      />
-                    ))}
-                  <div className="row">
-                    <Button
-                      variant="ghost"
-                      disabled={busy}
-                      onClick={() => void saveProjectClaims(project.id)}
-                    >
-                      Save check pointers
-                    </Button>
-                    <Button
-                      disabled={busy || !project.reference || !claimsSaved}
-                      onClick={() => void verifyProject(project.id)}
-                    >
-                      {busy ? "Checking…" : "Verify public repository"}
-                    </Button>
-                  </div>
-                  {evaluation && (
-                    <div className="stack" aria-label="Project verification result">
-                      <p>
-                        {evaluation.repository} · {evaluation.status} · pinned{" "}
-                        {evaluation.pinned_sha.slice(0, 12)}
-                      </p>
-                      {evaluation.results.map((result) => (
-                        <p key={result.criterion_key}>
-                          <strong>{result.criterion_key}</strong> · {result.skill_key} · {result.outcome} ·{" "}
-                          {result.method === "H" ? "heuristic shape check" : "deterministic public API fact"}
-                        </p>
-                      ))}
-                      <ul>
-                        {evaluation.limitations.map((limitation) => (
-                          <li key={limitation}>{limitation}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </Card>
-              )}
-              <div className="row">
-                <Button variant="ghost" disabled={busy} onClick={() => editProject(project)}>
-                  Edit project
-                </Button>
-                <Button variant="ghost" disabled={busy} onClick={() => void removeProject(project.id)}>
-                  Remove project
-                </Button>
-              </div>
-            </article>
-          ))
-        )}
       </Card>
     </>
   );

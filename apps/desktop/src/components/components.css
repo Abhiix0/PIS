@@ -852,3 +852,182 @@ main h3 {
         margin-bottom: 0;
     }
 }
+
+/* Phase 06B: page-specific notebook compositions, all fed by persisted APIs. */
+.eyebrow {
+    display: block;
+    color: var(--muted-on-dark);
+    font: 600 11px/1.4 var(--font-mono);
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+.card .eyebrow {
+    color: var(--muted);
+}
+.section-heading {
+    display: grid;
+    gap: 5px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+}
+.section-heading h2 {
+    margin: 0;
+}
+.notebook-section {
+    margin-top: 24px;
+}
+.timeline-list {
+    display: grid;
+    gap: 10px;
+}
+.timeline-entry {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+    padding: 16px;
+}
+.timeline-mark {
+    width: 9px;
+    height: 9px;
+    margin-top: 5px;
+    border: 2px solid var(--accent-text);
+    border-radius: 50%;
+    background: var(--accent);
+}
+.tight {
+    gap: 4px;
+}
+.button-link {
+    display: inline-flex;
+    width: fit-content;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 14px;
+    color: var(--primary-text);
+    background: var(--primary);
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    text-decoration: none;
+}
+.button-link:hover {
+    background: #3c3932;
+}
+.button-link:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+.settings-grid,
+.profile-layout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.profile-dossier {
+    grid-column: 1 / -1;
+}
+.profile-dossier h2 {
+    margin: 2px 0 0;
+    font: 500 36px/1.1 var(--font-display);
+}
+.profile-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    padding-block: 16px;
+    border-block: 1px solid var(--border);
+}
+.profile-detail-grid > div {
+    display: grid;
+    gap: 6px;
+}
+.profile-detail-grid strong {
+    text-transform: capitalize;
+}
+.skill-row {
+    padding-block: 10px;
+    border-bottom: 1px solid var(--border);
+}
+.skill-row > span {
+    display: grid;
+    gap: 3px;
+}
+.skill-row small {
+    max-width: 62ch;
+}
+.assessment-modules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.insight-shortcuts {
+    margin-block: 16px 24px;
+}
+.overview-panels {
+    margin-top: 16px;
+}
+.notebook-section .section-heading h2,
+.privacy-section > h2 {
+    color: var(--text-on-dark);
+}
+.page-head .btn.ghost {
+    color: var(--text-on-dark);
+    border-color: var(--shell-border);
+}
+.project-entry {
+    border: 1px solid var(--border);
+    background: rgb(255 255 255 / 18%);
+}
+.project-entry summary {
+    padding: 12px 14px;
+    color: var(--text);
+    font-weight: 600;
+    cursor: pointer;
+}
+.project-entry[open] summary {
+    border-bottom: 1px solid var(--border);
+}
+.project-form {
+    padding: 14px;
+}
+.project-form > label {
+    display: grid;
+    gap: 6px;
+}
+.project-form textarea,
+.project-form select[multiple] {
+    width: 100%;
+    min-height: 88px;
+    padding: 8px 10px;
+    color: var(--text);
+    background: #f4ead7;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font: inherit;
+}
+.project-form textarea {
+    min-height: 96px;
+    resize: vertical;
+}
+@media (max-width: 720px) {
+    .settings-grid,
+    .profile-layout,
+    .assessment-modules,
+    .profile-detail-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .profile-dossier {
+        grid-column: auto;
+    }
+    .profile-dossier h2 {
+        font-size: 30px;
+    }
+    .skill-row {
+        align-items: start;
+        flex-direction: column;
+    }
+    .skill-row select {
+        width: 100%;
+    }
+}

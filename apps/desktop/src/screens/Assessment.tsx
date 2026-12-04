@@ -1,4 +1,5 @@
 import { useEffect, useState, type ChangeEvent } from "react";
+import { Link } from "react-router-dom";
 import {
   getAssessmentAttempt,
   getAssessmentAttempts,
@@ -119,8 +120,8 @@ export default function Assessment() {
   return (
     <>
       <PageHeader
-        title="Skill assessments"
-        sub="Answer technical questions to add structured, versioned evidence to your profile."
+        title="Insights dossier"
+        sub="Review evidence-backed capability findings, structured assessments and prioritized next steps. Unknown means insufficient evidence, not low ability."
         actions={
           attempt && (
             <Button variant="ghost" onClick={() => setAttempt(null)}>
@@ -129,6 +130,29 @@ export default function Assessment() {
           )
         }
       />
+      {!attempt && (
+        <div className="grid two insight-shortcuts">
+          <Card className="stack">
+            <span className="eyebrow">ACTION REGISTER</span>
+            <h2>Development plan</h2>
+            <p>
+              Review prioritized actions and record your progress. A self-reported completion is not evidence
+              verification.
+            </p>
+            <Link className="button-link" to="/plan">
+              Open action register
+            </Link>
+          </Card>
+          <Card className="stack">
+            <span className="eyebrow">ASSESSMENT ARCHIVE</span>
+            <h2>Snapshot history</h2>
+            <p>Compare immutable snapshots and see newly collected evidence with its limitations.</p>
+            <Link className="button-link" to="/history">
+              Open snapshot history
+            </Link>
+          </Card>
+        </div>
+      )}
       {error && <ErrorState message={error} onRetry={() => void reload()} />}
       {attempt ? (
         <AttemptView
@@ -140,7 +164,7 @@ export default function Assessment() {
         />
       ) : (
         <>
-          <div className="grid">
+          <div className="grid assessment-modules">
             {modules.map((module) => (
               <Card className="stack" key={module.key}>
                 <div className="row">

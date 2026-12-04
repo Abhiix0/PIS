@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { createSnapshot, getIntegrations, getMe, type Integration } from "../api/v1";
+import {
+  createSnapshot,
+  getIntegrations,
+  getMe,
+  getProjects,
+  getRecommendations,
+  type CareerRecommendation,
+  type Integration,
+  type ProjectEvidence,
+} from "../api/v1";
 import { Badge, Button, Card, EmptyState, ErrorState, Loading, PageHeader } from "../components";
 import { friendly } from "./Dashboard";
 import { useLatest } from "./useLatest";
@@ -85,8 +94,30 @@ function GetStarted({ onGenerate, busy }: { onGenerate: () => void; busy: boolea
 
 export default function Overview() {
   const [latest, reload] = useLatest();
+  const [portfolio, setPortfolio] = useState<{
+    projects: ProjectEvidence[];
+    actions: CareerRecommendation[];
+  }>({ projects: [], actions: [] });
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const portfolioKey = latest.s === "ready" ? latest.a.id : latest.s;
+  useEffect(() => {
+    let live = true;
+    Promise.all([getProjects(), getRecommendations()]).then(
+      ([projects, recommendations]) =>
+        live &&
+        setPortfolio({
+          projects: Array.isArray(projects) ? projects : [],
+          actions: Array.isArray(recommendations?.items)
+            ? recommendations.items.filter((item) => item.active)
+            : [],
+        }),
+      () => live && setPortfolio({ projects: [], actions: [] }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [portfolioKey]);
   async function generate() {
     setBusy(true);
     setFailure(null);
@@ -174,6 +205,39 @@ export default function Overview() {
           </p>
         ))}
       </Card>
+      <div className="grid two overview-panels">
+        <Card className="stack">
+          <span className="eyebrow">PROJECT NOTEBOOK</span>
+          <h2>
+            {portfolio.projects.length} submitted project{portfolio.projects.length === 1 ? "" : "s"}
+          </h2>
+          {portfolio.projects.length ? (
+            <p>
+              {portfolio.projects
+                .slice(0, 3)
+                .map((project) => project.title)
+                .join(" · ")}
+            </p>
+          ) : (
+            <p>No project claims have been submitted yet.</p>
+          )}
+          <Link className="button-link" to="/projects">
+            Open project dossiers
+          </Link>
+        </Card>
+        <Card className="stack">
+          <span className="eyebrow">NEXT FIELD NOTES</span>
+          <h2>{portfolio.actions.length ? portfolio.actions[0]!.problem : "No active actions"}</h2>
+          {portfolio.actions.length ? (
+            <p>{portfolio.actions[0]!.action}</p>
+          ) : (
+            <p>Generate a fresh assessment after collecting evidence to see prioritized next steps.</p>
+          )}
+          <Link className="button-link" to="/insights">
+            Review insights and actions
+          </Link>
+        </Card>
+      </div>
     </>
   );
 }

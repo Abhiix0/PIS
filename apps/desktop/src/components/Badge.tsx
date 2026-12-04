@@ -11,6 +11,7 @@ export const Badge = ({ tone = "neutral", className, ...p }: BadgeProps) => (
 // Status is never colour-only: every tone carries a glyph and a word.
 const STATUS: Record<string, [BadgeProps["tone"], string]> = {
   active: ["ok", "✓ Active"],
+  connected: ["ok", "✓ Connected"],
   succeeded: ["ok", "✓ Succeeded"],
   partial: ["warn", "! Partial"],
   running: ["info", "… Running"],

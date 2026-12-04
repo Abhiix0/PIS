@@ -45,10 +45,27 @@ started using `VITE_MOCK_API=1`, it captures shell and onboarding at 1280×720,
 written to the operating-system temporary directory, not the repository. This
 fixture path is dev-only; the production bundle remains backed by the real API.
 
-## Phase 06A scope boundary
+## Page composition
 
-This checkpoint provides shared tokens, shell, responsive layout and onboarding
-presentation. It does not replace the existing product screens with the six
-fully composed reference pages; page-by-page API-backed implementation and
-visual capture belong to Phase 06B. It does not add themes, density settings,
-notifications, command palette behavior or unsupported metrics.
+The six primary routes use the shared notebook composition while preserving
+their API-backed workflows:
+
+- **Overview:** latest immutable findings and limitations, submitted project
+  evidence and current active actions. Empty profile/evidence states keep
+  setup and generation steps visible.
+- **Activity:** public GitHub connection/sync controls and persisted run history
+  with partial/failure detail. Repository context is not presented as skill.
+- **Projects:** searchable owned project dossiers, bounded repository checks,
+  project CRUD and a separate self-declaration editor.
+- **Insights:** categorical findings and structured assessment entry, with
+  direct access to action progress and historical snapshot comparison.
+- **Profile:** persisted identity and education context, career direction,
+  contextual-only CGPA, connected public source and evidence counts.
+- **Settings:** real account/logout, connection diagnostics, source controls,
+  privacy consent, export and account deletion.
+
+The review fixtures include only clearly labelled development sample data and
+are imported behind the development build flag. No screen adds unsupported
+placement values, activity streaks, coding hours, social/profile fields or
+inferred trend metrics. Appearance themes, density settings, notifications and
+command palette behavior remain out of scope.

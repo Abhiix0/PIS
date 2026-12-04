@@ -355,3 +355,35 @@ After the owner configures the public Desktop client ID locally, run the real Ta
 
 - The shell and onboarding now establish the approved shared visual language; individual reference pages still need their real API-backed layouts and screenshot review.
 - Owner profile details, free-text aspirations and other unsupported reference-only metrics remain intentionally omitted; Phase 06B must continue using only persisted product data.
+
+## Phase 06B — Complete Developer Dossier experience
+
+**Status: COMPLETE. Phase 07 readiness: READY.** Six reference page families now use the shared Observatory shell and persisted API workflows. Approved reference boards and the owner playbook remain untouched and untracked.
+
+### Implementation
+
+- Reworked Overview to summarize snapshot findings and limitations with persisted project evidence and the current active recommendation; the empty state retains profile/GitHub setup and snapshot generation actions.
+- Recast Activity as the GitHub collection notebook, showing the live connection state, last attempt/success and recent sync runs with imported/rejected counts and safe provider failure explanations. No unsupported commit, hour, streak or trend metrics were added.
+- Reordered Projects around owned project dossiers, added local title/description/skill search and a collapsed project-entry editor, and kept self-declarations explicitly separate from demonstrated assessment evidence. Existing project CRUD, public repository verification and skill persistence remain wired to the API.
+- Profile now composes persisted identity, education, career direction, contextual-only CGPA, public GitHub connection, declarations and project references. Insights links to existing recommendation progress and snapshot history/comparison workflows while retaining structured assessments and evidence findings. Settings exposes the real account/logout flow, backend status and GitHub controls. Because the current API has no privacy consent/export/deletion endpoints, Settings now states those requests are unavailable until Phase 07 and sends no unsupported calls; the existing controls remain available behind an explicit API gate for that phase.
+- Corrected obsolete privacy copy that referenced LeetCode and unsupported daily activity. Added isolated development fixtures for the API contracts needed by visual review; production continues to use the authenticated backend path.
+- Expanded `npm run design-review` to capture all six screens at 1280×720, 1440×900 and 1920×1080, onboarding at 1440×900 and 800×560, plus populated, empty and account-failure states. It checks horizontal overflow, browser errors, primary navigation, project search and action-register routing.
+
+### Verification
+
+| Check | Result | Evidence |
+|---|---|---|
+| Desktop tests | PASS | Vitest: 15 files, 110 tests passed, including persisted sync-history rendering, privacy unavailable-state coverage and existing CRUD, assessment, session and navigation coverage. |
+| Desktop static checks/build | PASS | Prettier, ESLint, `tsc --noEmit` and Vite production build passed. |
+| Browser review | PASS | All six page families reviewed at three desktop sizes; onboarding, empty evidence, account-load failure and the privacy-API-unavailable state also captured. No horizontal overflow or console/page errors; navigation/search/action links exercised. Captures are under the OS temp directory. |
+| Tauri Windows NSIS bundle | PASS | `npm run tauri:build` completed with npm Tauri 2.12.x aligned to the Rust 2.12.x crate. Built `src-tauri/target/release/bundle/nsis/NexGauge_0.1.0_x64-setup.exe` (3.66 MiB). This is a local build artifact, not a release installer configured against production. |
+| Dependency audit | PASS | Lockfile-aligned `npm install --offline`: 242 packages, 0 reported npm vulnerabilities. No dependency or lockfile changes were needed. |
+| Secret review | PASS (alternative) | High-confidence credential-pattern scan of added staged lines found no matches. Gitleaks could not run: Windows executable access is denied and Docker Engine is unavailable. |
+| Rust unit tests | DEFERRED | No Rust source changed in 06B; the full release-profile Windows Tauri build compiled the native application successfully. |
+
+### Phase 07 prerequisites
+
+- Live Google desktop sign-in and second-account isolation remain owner-configured release checks; automated signed-token harnesses are not live-provider verification.
+- The production assessment question bank remains disabled pending owner technical review/approval.
+- The local NSIS artifact uses repository defaults and is not a production-configured release candidate; Phase 08 must bind a real API endpoint and verify installed-app behavior before any release claim.
+- Gitleaks execution remains unavailable in this Windows environment; run it when Docker/Gitleaks is available, in addition to this staged-diff pattern review.

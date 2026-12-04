@@ -1,7 +1,19 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "../api/client";
-import { getDirections, getMe, putProfile, type Direction, type Profile } from "../api/v1";
-import { Button, Card, ErrorState, Input, Loading, PageHeader, Select, StatCard } from "../components";
+import {
+  getDeclarations,
+  getDirections,
+  getIntegrations,
+  getMe,
+  getProjects,
+  putProfile,
+  type Direction,
+  type Evidence,
+  type Integration,
+  type Profile,
+  type ProjectEvidence,
+} from "../api/v1";
+import { Button, Card, ErrorState, Input, Loading, PageHeader, Select } from "../components";
 
 export const friendly = (e: unknown) =>
   e instanceof ApiError
@@ -113,6 +125,11 @@ function ProfileForm({ initial, onSaved }: { initial: Profile | null; onSaved: (
 
 export default function Dashboard() {
   const [data, setData] = useState<{ profile: Profile | null } | null>(null);
+  const [context, setContext] = useState<{
+    declarations: Evidence[];
+    projects: ProjectEvidence[];
+    integrations: Integration[];
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
 
@@ -123,6 +140,17 @@ export default function Dashboard() {
     );
   }, []);
   useEffect(load, [load]);
+  useEffect(() => {
+    let live = true;
+    Promise.all([getDeclarations(), getProjects(), getIntegrations()]).then(
+      ([declarations, projects, integrations]) =>
+        live && setContext({ declarations, projects, integrations: integrations.items }),
+      () => live && setContext({ declarations: [], projects: [], integrations: [] }),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
 
   if (error)
     return (
@@ -162,14 +190,56 @@ export default function Dashboard() {
           />
         </Card>
       ) : (
-        <div className="grid">
-          <StatCard small label="Name" value={profile.display_name} />
-          <StatCard small label="Institution" value={profile.institution ?? "—"} />
-          <StatCard small label="Degree or field" value={profile.degree_field ?? profile.branch ?? "—"} />
-          <StatCard small label="Career direction" value={profile.direction_key ?? "—"} />
-          <StatCard small label="Branch" value={profile.branch ?? "—"} />
-          <StatCard label="Class of" value={profile.graduation_year ?? "—"} />
-          <StatCard label="CGPA" value={profile.cgpa ?? "—"} hint="User-entered" />
+        <div className="profile-layout">
+          <Card className="profile-dossier stack">
+            <span className="eyebrow">STUDENT DOSSIER · SELF-REPORTED</span>
+            <h2>{profile.display_name}</h2>
+            <p>
+              {profile.degree_field ?? profile.branch ?? "Field of study not provided"}
+              {profile.institution ? ` · ${profile.institution}` : ""}
+            </p>
+            <div className="profile-detail-grid">
+              <div>
+                <span className="eyebrow">CAREER DIRECTION</span>
+                <strong>{profile.direction_key?.replaceAll("_", " ") ?? "Not selected"}</strong>
+              </div>
+              <div>
+                <span className="eyebrow">GRADUATION YEAR</span>
+                <strong>{profile.graduation_year ?? "Not provided"}</strong>
+              </div>
+              <div>
+                <span className="eyebrow">CGPA · CONTEXT ONLY</span>
+                <strong>{profile.cgpa ?? "Not provided"}</strong>
+              </div>
+            </div>
+            <p className="muted">
+              Education and CGPA are contextual profile details. They do not establish technical capability.
+            </p>
+          </Card>
+          <Card className="stack">
+            <span className="eyebrow">CONNECTED SOURCE</span>
+            <h2>Public GitHub</h2>
+            <p>
+              {context?.integrations.find((i) => i.provider === "github" && i.status !== "disconnected")
+                ?.external_username ?? "No public account connected"}
+            </p>
+            <p className="muted">
+              {context?.integrations.find((i) => i.provider === "github" && i.status !== "disconnected")
+                ?.last_success_at
+                ? `Last successful sync ${new Date(context.integrations.find((i) => i.provider === "github")!.last_success_at!).toLocaleString()}`
+                : "Connect an account to add public repository context."}
+            </p>
+          </Card>
+          <Card className="stack">
+            <span className="eyebrow">DECLARATIONS</span>
+            <h2>{context?.declarations.length ?? "—"} skill entries</h2>
+            <p>Self-declared familiarity remains separate from assessed evidence.</p>
+          </Card>
+          <Card className="stack">
+            <span className="eyebrow">PROJECT EVIDENCE</span>
+            <h2>{context?.projects.length ?? "—"} submitted projects</h2>
+            <p>Claims stay unverified unless a defined public-repository check supports them.</p>
+          </Card>
         </div>
       )}
     </>

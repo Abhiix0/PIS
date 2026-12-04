@@ -428,7 +428,7 @@ export const startSync = (provider: string) =>
   request<{ id: string }>(`/api/v1/integrations/${provider}/sync`, { method: "POST" });
 export const getSyncRun = (id: string) => request<SyncRun>(`/api/v1/sync-runs/${id}`);
 export const listSyncRuns = (provider: string) =>
-  request<{ items: SyncRun[] }>(`/api/v1/sync-runs?provider=${provider}&limit=1`);
+  request<{ items: SyncRun[] }>(`/api/v1/sync-runs?provider=${provider}&limit=20`);
 export const getDataQuality = () =>
   request<{ items: { provider: string; rejected_by_rule: Record<string, number> }[] }>(
     "/api/v1/me/data-quality",
