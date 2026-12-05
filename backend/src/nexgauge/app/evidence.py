@@ -250,9 +250,6 @@ def disconnect_github(
         return Response(status_code=204)
     row.status = "disconnected"
     if delete_data:
-        db.query(SyncRun).filter(
-            SyncRun.user_id == principal.user_id, SyncRun.provider == "github"
-        ).delete(synchronize_session=False)
         db.query(EvidenceItem).filter(
             EvidenceItem.user_id == principal.user_id, EvidenceItem.source == "github"
         ).delete(synchronize_session=False)

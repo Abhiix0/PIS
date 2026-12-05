@@ -1,4 +1,6 @@
-# Domain Model, Identity Boundaries, Provenance
+# Legacy PIS Domain Model, Identity Boundaries, Provenance
+
+This is a preserved historical design for the earlier PIS implementation. It describes tables and routes not present in NexGauge 2. Use [`current-state.md`](current-state.md) and [`../domain/api-contract.md`](../domain/api-contract.md) as the NexGauge 2 references.
 
 Status: **design document**; later realised in migrations 004-007 (see current-state.md). Target DDL: `draft-schema.sql` (a draft, not a migration; syntax **not yet checked against a live DB**, see §9). Decisions: `docs/architecture/decisions/0001`–`0003`. Assumes Path B (preparation assessment, `docs/ml/target.md`), which still needs human sign-off.
 

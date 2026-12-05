@@ -21,10 +21,10 @@ Cursor-based keyset on `(created_at, id)`: `?limit=` (default 20, max 100,
 OpenAPI is the contract; a CI test compares the generated schema to a committed
 snapshot and regenerates TypeScript types.
 
-## Implemented endpoints (through Phase 05B)
+## Implemented endpoints
 
-These routes are mounted and covered by tests. Privacy export and account
-deletion remain later-phase work.
+These routes are mounted in NexGauge 2. Database-backed verification status is
+recorded in `IMPLEMENTATION_PROGRESS.md`.
 
 | Area | Method + path | Purpose / key behavior |
 |---|---|---|
@@ -45,13 +45,14 @@ deletion remain later-phase work.
 | Snapshot comparison | `GET /api/v1/snapshots/compare?from=&to=` | Owned, version-aware comparison; improvement requires eligible new evidence, and manual completion remains distinguished from automatic verification |
 | Recommendations | `GET /api/v1/recommendations?snapshot=&active=` | Immutable, prioritized actions for the requested or latest snapshot |
 | Recommendation progress | `POST /api/v1/recommendations/{id}/progress` | Append-only progress events; automatic verification is system-generated only |
+| Privacy | `GET, PUT /api/v1/me/privacy` | Read or update optional research-consent preference; off by default |
+| Data export | `GET /api/v1/me/export` | No-store JSON export of owned NexGauge records; shared assessment answer keys are excluded |
+| Account deletion | `POST /api/v1/me/data-requests/deletion?confirm=true` | Body `{ "confirmation": "DELETE" }`; immediate owned-data deletion and session revocation; identity tombstone retained to prevent reprovisioning |
 
-## Later-phase endpoints (not implemented)
-
-| Area | Method + path | Purpose / key behavior |
-|---|---|---|
-| | `GET /me/export` | Full JSON export (rate-limited) |
-| | `DELETE /me` | Body `{confirm: "DELETE"}`; hard delete |
+Disconnecting GitHub with `delete_data=true` removes GitHub evidence but retains
+the disconnected integration record and sync-run metadata. Existing immutable
+assessment snapshots remain as historical records until the account itself is
+deleted.
 
 ## Authorization
 

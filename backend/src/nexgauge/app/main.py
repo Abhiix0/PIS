@@ -1,8 +1,4 @@
-"""FastAPI application factory.
-
-All domain routers are mounted under `/api/v1`; health endpoints are mounted at
-the root (unauthenticated). CORS is added in Prompt 3.1 with auth.
-"""
+"""FastAPI application factory and composition root."""
 
 from __future__ import annotations
 
@@ -12,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from nexgauge.app.assessments import router as assessments_router
 from nexgauge.app.evidence import router as evidence_router
 from nexgauge.app.health import router as health_router
+from nexgauge.app.privacy import router as privacy_router
 from nexgauge.app.profiles import router as profiles_router
 from nexgauge.app.projects import router as projects_router
 from nexgauge.app.recommendations import router as recommendations_router
@@ -61,10 +58,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(health_router)
     app.include_router(identity_router)
+    # Privacy routes are application compositions across owner-scoped domain models.
     app.include_router(profiles_router)
     app.include_router(evidence_router)
     app.include_router(assessments_router)
     app.include_router(projects_router)
+    app.include_router(privacy_router)
     app.include_router(recommendations_router)
     app.include_router(snapshots_router)
 

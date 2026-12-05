@@ -396,6 +396,9 @@ function route(path: string, method: string): Response | Promise<Response> {
   if (path === "/api/v1/me/onboarding/complete") return json({ onboarding_complete: true, profile });
   if (path === "/api/v1/me/privacy") return json({ research_consent: false });
   if (path === "/api/v1/me/export") return json({ profile, integrations });
+  if (path.startsWith("/api/v1/me/data-requests/deletion") && method === "POST")
+    return new Response(null, { status: 204 });
+  if (path === "/auth/logout" && method === "POST") return new Response(null, { status: 204 });
   if (path === "/api/v1/integrations") return json({ items: empty ? [] : integrations });
   if (path.startsWith("/api/v1/sync-runs")) return json({ items: empty ? [] : [run] });
   if (path === "/api/v1/taxonomy/skills") return json(skills);

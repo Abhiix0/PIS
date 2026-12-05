@@ -387,3 +387,34 @@ After the owner configures the public Desktop client ID locally, run the real Ta
 - The production assessment question bank remains disabled pending owner technical review/approval.
 - The local NSIS artifact uses repository defaults and is not a production-configured release candidate; Phase 08 must bind a real API endpoint and verify installed-app behavior before any release claim.
 - Gitleaks execution remains unavailable in this Windows environment; run it when Docker/Gitleaks is available, in addition to this staged-diff pattern review.
+
+## Phase 07 — Privacy, hardening and repository cleanup
+
+**Status: COMPLETE. Phase 08 readiness: BLOCKED by owner-only production gates.** Privacy endpoints and deletion are implemented and exercised end to end. The local app is verified; live Google sign-in, production question-bank approval, hosted infrastructure, and a production-configured installer remain unverified.
+
+### Implementation and cleanup
+
+- Added authenticated privacy preference retrieval/update, owned data export, and typed `DELETE` account erasure. Export omits shared answer keys and synthetic evidence and is marked `no-store`. Erasure removes owned product data and snapshots transactionally, revokes sessions, preserves a non-PII identity tombstone and audit event, and rejects the deleted account's old token. Provider backup retention remains outside this application's control and is explicitly documented as unknown.
+- GitHub disconnect with data removal now deletes collected GitHub observations while retaining synchronization history. Added the consent/tombstone migration `f30a18e6c204`.
+- Connected Settings to the real privacy APIs and typed confirmation. Corrected the current architecture, API, and retention documentation against mounted routes and actual models. Kept the legacy PIS tree and owner assets/playbook intact; no legacy runtime was deleted without proof it was obsolete. Added an ignore rule for the browser-generated GPU `debug.log` discovered during screenshot review.
+- Capped FastAPI below 0.142 after runtime verification showed newer versions fail every response through an incompatible OpenTelemetry logging path. Added `httpx2` to the development extra to remove the Starlette TestClient deprecation in clean installs.
+
+### Verification
+
+| Check | Result | Evidence |
+|---|---|---|
+| Isolated PostgreSQL upgrade | PASS | Fresh database `nexgauge_phase07_verify_20261204` (isolated in the existing verification PostgreSQL service) upgraded to `f30a18e6c204 (head)`; `alembic check` reported no drift. No existing database was reset. |
+| Backend tests | PASS | Clean-container full suite: 105 passed, including signed-token onboarding-to-deletion journey and account isolation. |
+| Backend static checks | PASS | Ruff check/format and all 3 import-linter contracts passed; mypy reported no issues in 63 source files using the configured project environment. |
+| Backend image and health | PASS | Built `nexgauge-api:phase07`; final compatible container returned HTTP 200 for `/health` and `/health/ready` with PostgreSQL running. |
+| Desktop tests and build | PASS | Vitest: 15 files, 110 tests passed; `npm run format`, `npm run lint`, `npm run typecheck`, and `npm run build` passed. |
+| Browser review | PASS | Privacy/settings flow and dossier routes reviewed at supported desktop sizes; no browser errors or horizontal overflow. A browser-generated `debug.log` is ignored and not tracked. |
+| Secret scan | PASS for commit scope; local worktree review remains open | Redacted Gitleaks scanned 122 commits with no leaks; `protect --staged` found no secrets in this Phase 07 diff. A broad no-git scan reported 10 pattern matches across the 1.67 GB local tree. Separate redacted checks identified the ignored root `.env` `GITHUB_TOKEN` (owner previously confirmed it was invalidated/rotated) and public `VITE_AUTH_CLIENT_ID` values in ignored desktop env files. Approved `assets/`, frontend `dist/` and the local NSIS installer scans were clean. Remaining broad-scan matches were not individually classified; they are not in the staged Phase 07 diff or installer. No secret values were printed. |
+| Native installer | DEFERRED | Existing 06B NSIS binary is a local-default build only; there is no owner-provided production API/OIDC configuration to bind or validate. |
+
+### Phase 08 release gates
+
+- Owner must configure the Google desktop OAuth client and complete live first-login, refresh, restart, logout, and second-account isolation checks. Automated signed-token tests are not live-provider verification.
+- Owner must review and approve the 72 draft assessment items before production assessment is enabled.
+- No ₹0 hosted deployment with adequate persistence/backup terms is verified. Do not deploy or create provider resources without owner authorization; use local distribution and mark hosted release blocked.
+- The desktop installer must be rebuilt against the intended API and public Google client configuration, then installed and exercised with real accounts. The existing installer is not a release candidate.

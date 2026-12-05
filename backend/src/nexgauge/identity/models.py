@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, String, UniqueConstraint, text
+from sqlalchemy import Boolean, CheckConstraint, DateTime, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from nexgauge.core.base import TimestampMixin, UUIDPrimaryKey
@@ -23,8 +23,11 @@ class User(UUIDPrimaryKey, TimestampMixin, Base):
         nullable=False,
         server_default=text("now()"),
     )
+    research_consent: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
 
     __table_args__ = (
-        CheckConstraint("status IN ('active', 'suspended')", name="status_values"),
+        CheckConstraint("status IN ('active', 'suspended', 'deleted')", name="status_values"),
         UniqueConstraint("auth_issuer", "auth_subject", name="uq_users_identity_issuer_subject"),
     )

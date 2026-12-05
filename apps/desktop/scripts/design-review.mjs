@@ -59,9 +59,23 @@ for (const viewport of [viewports[0], { name: "800x560", width: 800, height: 560
 }
 await capture("overview", `${base}?mock=empty`, "Overview", viewports[0], "empty");
 await capture("account-error", `${base}?mock=error`, "Could not load your account", viewports[0], "failure");
-const privacyPage = await capture("settings-privacy", new URL("/settings", base).href, "Settings notebook", viewports[0]);
+const privacyPage = await capture(
+  "settings-privacy",
+  new URL("/settings", base).href,
+  "Settings notebook",
+  viewports[0],
+);
 await privacyPage.getByRole("heading", { name: "Privacy and your data" }).scrollIntoViewIfNeeded();
-await privacyPage.getByRole("heading", { name: "Privacy requests are not available yet" }).waitFor();
+await privacyPage.getByRole("heading", { name: "Optional research preference" }).waitFor();
+const deleteButton = privacyPage.getByRole("button", { name: "Delete my account" });
+const deleteConfirmation = privacyPage.getByLabel("Type DELETE to permanently remove your NexGauge data");
+if (!(await deleteButton.isDisabled())) throw new Error("Account deletion must start disabled.");
+await deleteConfirmation.fill("delete");
+if (!(await deleteButton.isDisabled()))
+  throw new Error("Account deletion must require exact uppercase confirmation.");
+await deleteConfirmation.fill("DELETE");
+if (await deleteButton.isDisabled())
+  throw new Error("Valid typed confirmation must enable account deletion.");
 await privacyPage.screenshot({ path: join(out, "settings-privacy-state-1440x900.png") });
 await privacyPage.close();
 

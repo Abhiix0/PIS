@@ -3,21 +3,7 @@ import { deleteAccount, exportMyData, getPrivacy, putPrivacy } from "../api/v1";
 import { useSession } from "../auth/session";
 import { Button, Card, ErrorState } from "../components";
 
-export default function Privacy({ enabled = false }: { enabled?: boolean }) {
-  if (!enabled)
-    return (
-      <section aria-labelledby="privacy-h" className="stack privacy-section">
-        <h2 id="privacy-h">Privacy and your data</h2>
-        <Card className="stack" role="status">
-          <h3>Privacy requests are not available yet</h3>
-          <p>
-            Export, research-consent and account-deletion controls require the Phase 07 privacy API. No
-            request has been sent. Your account and saved data are unchanged.
-          </p>
-        </Card>
-      </section>
-    );
-
+export default function Privacy() {
   return <PrivacyTools />;
 }
 
@@ -26,7 +12,7 @@ function PrivacyTools() {
   const [consent, setConsent] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState("");
 
   useEffect(() => {
     getPrivacy().then(
@@ -77,12 +63,12 @@ function PrivacyTools() {
           </li>
         </ul>
         <p className="muted">
-          Backups: database backups are kept for a limited period set by the operator and are not edited;
-          deleted data leaves them when they expire.
+          Backup retention and the time for deleted data to expire from backups depend on the database
+          operator and have not yet been verified. Contact the operator for the current schedule.
         </p>
       </Card>
       <Card className="stack">
-        <h3>Optional research use</h3>
+        <h3>Optional research preference</h3>
         <label className="check">
           <input
             type="checkbox"
@@ -91,14 +77,13 @@ function PrivacyTools() {
               void act(async () => setConsent((await putPrivacy(e.target.checked)).research_consent))
             }
           />
-          Allow my data to be used for optional research
+          Allow future de-identified research use
         </label>
         <p className="muted">
-          This is separate from using your data to show your own assessment, which needs no consent. If you
-          turn this on, the operator may use eligible de-identified data for research under a random code with
-          no name, email or username. Off by default; you can turn it off any time. Turning it off keeps your
-          data out of future exports. Files already exported cannot be recalled or edited, because they hold
-          no link back to you. Deleting your account also turns this off.
+          This preference is off by default and can be changed at any time. NexGauge 2 currently has no
+          production research export, so changing this setting does not start data processing. Any future
+          research use needs a separate reviewed policy and workflow. Your product assessment does not depend
+          on this preference; account deletion turns it off.
         </p>
       </Card>
       <Card className="stack">
@@ -115,14 +100,14 @@ function PrivacyTools() {
           Permanently erases your profile, connections, imported data and assessments, and signs you out
           everywhere.
         </p>
-        <label className="check">
-          <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />I
-          understand this cannot be undone
+        <label>
+          Type DELETE to permanently remove your NexGauge data
+          <input value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
         </label>
         <div>
           <Button
             variant="danger"
-            disabled={!confirm}
+            disabled={confirm !== "DELETE"}
             onClick={() =>
               void act(async () => {
                 await deleteAccount();

@@ -1,35 +1,58 @@
-# Privacy, export/deletion, operator policy
+# Privacy, export and deletion
 
-## Data stored (and why)
-| Data | Why | Removed by |
-|---|---|---|
-| `users` (IdP subject, email) | identity, session revocation | email erased on deletion; subject row kept as a locked tombstone |
-| `profiles` | assessment inputs | account deletion |
-| `integration_connections`, `sync_runs` | sync state (public username only; **no provider token is stored**, so nothing needs revoking) | account deletion (disconnect only marks `disconnected`) |
-| `source_observations`, `data_quality_results` | assessment evidence | disconnect with `delete_data=true`, or account deletion |
-| `assessments` (immutable snapshots: evidence plus the rules-v1 result) | history | account deletion only |
-| `data_requests` | export/deletion status | kept (ids, kind, status, times) |
-| `audit_events` | accountability | kept, append-only; ids/action names only, never tokens or personal values |
+## Data and retention
 
-## User controls (`/api/v1`)
-- `DELETE /integrations/{provider}?delete_data=true|false` — stop syncing; optionally erase imported data. Assessments already created keep their snapshot (immutable); history is unchanged. Sync-run metadata (counts, error codes) is retained.
-- `GET /me/export` — JSON `pis-export-v1`: account, profile, integrations, sync runs, observations, assessments (with evidence and the rules result), requests. Synchronous; no secrets exist to include.
-- `POST /me/data-requests/deletion?confirm=true` — immediate, irreversible erase (completed in the response, not queued). Locks the account (`status=deleted`, `sessions_valid_after=now`): the same or any other token for that subject gets 403.
-- `GET/PUT /me/privacy` — optional research consent (default off). Grant/revoke is audited (`consent.research_granted` / `consent.research_revoked`). Consent is separate from product use: assessments need none. The only research use is the operator export below, which reads this flag at run time.
+NexGauge 2 stores the identity-provider issuer/subject pair and optional email,
+profile fields, public GitHub integration state and observations, skill
+declarations, project submissions and verification outcomes, assessment
+responses/results, immutable assessment snapshots, recommendations and
+progress. It does not store an identity-provider password, GitHub token, private
+repository contents or assessment answer keys in user exports. Public GitHub
+observations are contextual evidence, not proof of capability.
 
-## Research export (operator only)
-- `python -m ml.forecast.export --out <dir> --i-understand-this-exports-research-data` — a CLI, never an API route. Without the flag it exits 2 and writes nothing. Audited as `research_export.created` (export id only).
-- Includes only users with `research_consent_at` set when it runs, `provenance='observed'` `github_contribution_day` rows (synthetic and rejected rows excluded), newest collected value per day. Columns: `pseudo_id, day, contributions, value_state`. No email, name, username, profile or user id.
-- `pseudo_id` = first 16 hex of SHA-256(per-export random salt + user id). The salt is discarded, so ids differ between exports and cannot be linked or reversed by the file alone.
-- A `manifest_<id>.json` beside the CSV holds the data SHA-256, row and user counts, and timestamp.
-- **Revoking consent** removes the user from every *future* export. **Past exports are files outside the database**: they carry no link back to the user, so they cannot be found, edited or recalled by us. Account deletion likewise cannot reach them. The consent text says so. Whoever holds an export must delete it per their own retention policy; this repo does not track where exports go (unverified/untracked).
+Normal product data is retained until the user deletes the account. A deletion
+removes owned profiles, integrations and sync history, evidence, projects,
+assessment attempts and results, snapshots, recommendations and progress. The
+identity row remains as a tombstone with its issuer/subject pair, a deleted
+status and no email. This blocks automatic account recreation and rejects old
+sessions. A non-personal audit event records that deletion occurred. Audit and
+identity tombstones are retained; they contain no profile or email values.
 
-## Retention
-- **Primary database:** deleted immediately on request, as above.
-- **Replicas:** none in this repo's Compose setup; a managed replica follows primary deletes via replication.
-- **Backups:** *not configured or verified in this repository; the retention of a free-tier host's backups is also unverified (`docs/ops/free-hosting.md`), so the owner's own `pg_dump` copies need the same expiry.* Policy to disclose and enforce at the deployment layer: backups are immutable, not edited on user deletion, and expire after the operator-set retention period (target ≤ 35 days); a restore must re-run deletions for `data_requests.kind='deletion'` rows completed after the backup date. The restore re-application step is **not automated** yet.
-- **Audit and tombstone rows:** retained indefinitely (no personal values).
+Database backups and any provider-side retention window have not been verified
+or configured by this repository. Deletion from the live database therefore
+does not establish when copies expire from backups. The hosting operator must
+publish and enforce the chosen provider's retention policy before a hosted
+release. Restoring an old backup must include reapplying deletions made after
+that backup; this repository does not automate that process.
 
-## Operator policy
-- Operator = `pis_operator` role claim only. `/admin/*`: model list, approve/activate/rollback/retrain (each writes an audit event with the operator's subject), `GET /admin/audit-events`, `GET /admin/sync-failures` (provider, status, safe error code, counts; no user or username fields).
-- No admin route lists or reads user profiles/observations. Legacy `students` routes are operator-only demo data.
+## User controls
+
+- `GET /api/v1/me/export` returns a synchronous JSON export of the authenticated
+  user's stored records and is marked `Cache-Control: no-store`. Shared
+  assessment question-bank rows and answer keys are excluded.
+- `GET` and `PUT /api/v1/me/privacy` expose an optional research preference,
+  defaulting to off. Changes create non-personal audit events. No production
+  research export is configured in NexGauge 2; the preference does not cause
+  data processing by itself. Any future research use requires a separately
+  reviewed policy and workflow.
+- Account deletion uses
+  `POST /api/v1/me/data-requests/deletion?confirm=true` with
+  `{ "confirmation": "DELETE" }`. It is immediate and irreversible. Lowercase
+  or missing confirmation is rejected. The request removes owned data and
+  invalidates sessions in the same transaction.
+- Disconnecting GitHub with `delete_data=true` removes GitHub evidence while
+  retaining the public-username integration row as disconnected and keeping
+  sync-run metadata for troubleshooting.
+
+Assessment snapshots are immutable and remain readable history when evidence
+changes or GitHub data is disconnected. Account deletion is the sole controlled
+path that removes those snapshots, using the transaction-local deletion
+permission already enforced by database triggers.
+
+## Audit limitations
+
+Automated tests verify owner scoping and deletion behavior against PostgreSQL
+when the database service is available. They do not establish a hosting
+provider's backup behavior, legal compliance, or a live identity-provider
+session revocation. The app rejects deleted-account tokens; the desktop clears
+its local refresh token after deletion.

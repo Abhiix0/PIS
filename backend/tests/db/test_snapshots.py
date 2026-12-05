@@ -250,3 +250,229 @@ def test_recommendation_api_progress_ownership_and_snapshot_immutability(identit
             .where(Recommendation.id == row.id)
             .values(action="mutated")
         )
+
+
+def test_privacy_export_consent_and_confirmed_deletion(identity_client):
+    from nexgauge.audit.models import AuditEvent
+    from nexgauge.evidence.models import EvidenceItem
+    from nexgauge.identity.models import User
+
+    owner = bearer(identity_client, subject="privacy-owner")
+    other = bearer(identity_client, subject="privacy-other")
+    assert identity_client.get("/api/v1/me/privacy", headers=owner).json() == {
+        "research_consent": False
+    }
+    assert identity_client.put(
+        "/api/v1/me/privacy", headers=owner, json={"research": True}
+    ).json() == {"research_consent": True}
+    assert identity_client.get("/api/v1/me/privacy", headers=other).json() == {
+        "research_consent": False
+    }
+    profile = {
+        "display_name": "Privacy Student",
+        "institution": None,
+        "degree_field": None,
+        "graduation_year": None,
+        "cgpa": None,
+        "direction_key": "backend",
+    }
+    assert identity_client.put("/api/v1/me/profile", headers=owner, json=profile).status_code == 200
+    snapshot = identity_client.post("/api/v1/snapshots", headers=owner)
+    assert snapshot.status_code == 201
+    user = identity_client.db.query(User).filter_by(auth_subject="privacy-owner").one()
+    identity_client.db.add(
+        EvidenceItem(
+            user_id=user.id,
+            source="github",
+            evidence_type="repository",
+            source_key="privacy-repo",
+            strength_class="contextual",
+            provenance={"source": "github"},
+            payload={"name": "private export test"},
+            availability="available",
+        )
+    )
+    identity_client.db.flush()
+    exported = identity_client.get("/api/v1/me/export", headers=owner)
+    assert exported.status_code == 200
+    assert exported.headers["cache-control"] == "no-store"
+    assert exported.json()["profile"]["display_name"] == "Privacy Student"
+    assert exported.json()["assessment_snapshots"][0]["id"] == snapshot.json()["id"]
+    assert "answer_key" not in exported.text
+    assert "private export test" in exported.text
+    assert identity_client.get("/api/v1/me/export", headers=other).json()["evidence"] == []
+    assert (
+        identity_client.post(
+            "/api/v1/me/data-requests/deletion?confirm=true",
+            headers=owner,
+            json={"confirmation": "delete"},
+        ).status_code
+        == 422
+    )
+    assert (
+        identity_client.post(
+            "/api/v1/me/data-requests/deletion?confirm=false",
+            headers=owner,
+            json={"confirmation": "DELETE"},
+        ).status_code
+        == 422
+    )
+    deleted = identity_client.post(
+        "/api/v1/me/data-requests/deletion?confirm=true",
+        headers=owner,
+        json={"confirmation": "DELETE"},
+    )
+    assert deleted.status_code == 204, deleted.text
+    tombstone = identity_client.db.query(User).filter_by(auth_subject="privacy-owner").one()
+    assert tombstone.status == "deleted" and tombstone.email is None
+    assert identity_client.db.get(Profile, user.id) is None
+    assert identity_client.db.query(EvidenceItem).filter_by(user_id=user.id).count() == 0
+    assert identity_client.db.get(AssessmentSnapshot, snapshot.json()["id"]) is None
+    audit = identity_client.db.query(AuditEvent).filter_by(actor_user_id=user.id).all()
+    assert {row.action for row in audit} >= {"consent.research_granted", "account.deleted"}
+    assert all(row.target_type in {"research_consent", "account"} for row in audit)
+    assert identity_client.get("/api/v1/me", headers=owner).status_code == 403
+
+
+def test_signed_token_release_journey_through_export_and_deletion(identity_client, monkeypatch):
+    """Exercise the owned account journey with deterministic provider responses."""
+    from nexgauge.app import evidence as evidence_api
+    from nexgauge.app import projects as projects_api
+    from tests.db.test_evidence import _GitHubClient
+
+    owner = bearer(identity_client, subject="release-journey-owner")
+    stranger = bearer(identity_client, subject="release-journey-stranger")
+    monkeypatch.setattr(evidence_api.httpx, "Client", lambda **_: _GitHubClient())
+    monkeypatch.setattr(
+        evidence_api,
+        "collect",
+        lambda username: (
+            {"login": username, "public_repos": 1},
+            [
+                {
+                    "type": "github_repository",
+                    "key": "repo:octocat/service",
+                    "payload": {"name": "service", "language": "Python"},
+                    "skills": ["BE.api_design"],
+                }
+            ],
+            0,
+        ),
+    )
+
+    profile = identity_client.put(
+        "/api/v1/me/profile",
+        headers=owner,
+        json={"display_name": "Release Journey Student", "direction_key": "backend"},
+    )
+    assert profile.status_code == 200, profile.text
+    onboarding = identity_client.post("/api/v1/me/onboarding/complete", headers=owner)
+    assert onboarding.status_code == 200 and onboarding.json()["onboarding_complete"]
+
+    connected = identity_client.put(
+        "/api/v1/integrations/github", headers=owner, json={"username": "octocat"}
+    )
+    assert connected.status_code == 200, connected.text
+    synced = identity_client.post("/api/v1/integrations/github/sync", headers=owner)
+    assert synced.status_code == 200, synced.text
+    declared = identity_client.put(
+        "/api/v1/me/declarations",
+        headers=owner,
+        json={"items": [{"skill_key": "BE.api_design", "level": "intermediate"}]},
+    )
+    assert declared.status_code == 200, declared.text
+
+    project = identity_client.post(
+        "/api/v1/projects",
+        headers=owner,
+        json={
+            "title": "API service",
+            "description": "Small backend service.",
+            "reference": "https://github.com/octocat/service",
+            "skill_keys": ["BE.api_design"],
+            "contributions": "I implemented the route layer.",
+        },
+    )
+    assert project.status_code == 201, project.text
+    claims = identity_client.put(
+        f"/api/v1/projects/{project.json()['id']}/claims",
+        headers=owner,
+        json={"items": [{"criterion_key": "PRJ-API-2", "pointer_path": "src/routes.py"}]},
+    )
+    assert claims.status_code == 200, claims.text
+
+    class JourneyVerifier:
+        def verify(self, owner_name, repo_name, connected_username, project_claims):
+            assert (owner_name, repo_name, connected_username) == ("octocat", "service", "octocat")
+            assert project_claims["PRJ-API-2"]["pointer_path"] == "src/routes.py"
+            return {
+                "repository": "octocat/service",
+                "pinned_sha": "b" * 40,
+                "owner_verified": True,
+                "status": "succeeded",
+                "safe_error_code": None,
+                "results": [
+                    {
+                        "criterion_key": "PRJ-API-2",
+                        "skill_key": "BE.api_design",
+                        "level": 2,
+                        "method": "H",
+                        "outcome": "verified",
+                        "detail": {"route_shapes": 2},
+                    }
+                ],
+            }
+
+        @staticmethod
+        def close():
+            return None
+
+    monkeypatch.setattr(projects_api, "PublicGitHubVerifier", JourneyVerifier)
+    verified = identity_client.post(
+        f"/api/v1/projects/{project.json()['id']}/evaluate", headers=owner
+    )
+    assert verified.status_code == 200, verified.text
+
+    snapshot = identity_client.post("/api/v1/snapshots", headers=owner)
+    assert snapshot.status_code == 201, snapshot.text
+    recommendations = identity_client.get(
+        f"/api/v1/recommendations?snapshot={snapshot.json()['id']}", headers=owner
+    )
+    assert recommendations.status_code == 200 and recommendations.json()["items"]
+    selected = recommendations.json()["items"][0]
+    progress = identity_client.post(
+        f"/api/v1/recommendations/{selected['id']}/progress",
+        headers=owner,
+        json={"event": "started", "note": "Begin with the API walkthrough."},
+    )
+    assert progress.status_code == 200, progress.text
+    assert identity_client.get("/api/v1/recommendations", headers=stranger).status_code == 404
+
+    changed = identity_client.put(
+        "/api/v1/me/declarations",
+        headers=owner,
+        json={"items": [{"skill_key": "BE.api_design", "level": "advanced"}]},
+    )
+    assert changed.status_code == 200
+    later = identity_client.post("/api/v1/snapshots", headers=owner)
+    assert later.status_code == 201, later.text
+    compared = identity_client.get(
+        f"/api/v1/snapshots/compare?from={snapshot.json()['id']}&to={later.json()['id']}",
+        headers=owner,
+    )
+    assert compared.status_code == 200 and compared.json()["comparable"]
+
+    exported = identity_client.get("/api/v1/me/export", headers=owner)
+    assert exported.status_code == 200
+    assert "Release Journey Student" in exported.text
+    assert "octocat" in exported.text
+    assert "API service" in exported.text
+    assert "answer_key" not in exported.text
+
+    deleted = identity_client.post(
+        "/api/v1/me/data-requests/deletion?confirm=true",
+        headers=owner,
+        json={"confirmation": "DELETE"},
+    )
+    assert deleted.status_code == 204, deleted.text
+    assert identity_client.get("/api/v1/me", headers=owner).status_code == 403

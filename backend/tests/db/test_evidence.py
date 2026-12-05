@@ -474,6 +474,10 @@ def test_github_disconnect_preserves_or_removes_only_owned_data(
         == 204
     )
     assert identity_client.get("/api/v1/evidence?source=github", headers=owner).json() == []
+    assert (
+        len(identity_client.get("/api/v1/sync-runs?provider=github", headers=owner).json()["items"])
+        == 1
+    )
     assert len(identity_client.get("/api/v1/evidence?source=github", headers=other).json()) == 2
 
 

@@ -420,7 +420,10 @@ export const disconnectProvider = (provider: string, deleteData = false) =>
   });
 export const exportMyData = () => request<unknown>("/api/v1/me/export");
 export const deleteAccount = () =>
-  request<unknown>("/api/v1/me/data-requests/deletion?confirm=true", { method: "POST" });
+  request<unknown>("/api/v1/me/data-requests/deletion?confirm=true", {
+    method: "POST",
+    body: { confirmation: "DELETE" },
+  });
 export const getPrivacy = () => request<{ research_consent: boolean }>("/api/v1/me/privacy");
 export const putPrivacy = (research: boolean) =>
   request<{ research_consent: boolean }>("/api/v1/me/privacy", { method: "PUT", body: { research } });

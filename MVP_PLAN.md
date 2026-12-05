@@ -623,8 +623,8 @@ Prefix `/api/v1`. JSON. Auth: `Authorization: Bearer <token>` on everything exce
 | Health | `GET /health`, `GET /health/ready` | Liveness; readiness checks DB and migration head (unauthenticated) |
 | Me | `GET /me` | User + profile + onboarding state |
 | | `PUT /me/profile` | Upsert profile; validates ranges; `direction_key` must exist |
-| | `GET /me/export` | Full JSON export (rate-limited) |
-| | `DELETE /me` | Body `{confirm: "DELETE"}`; hard delete (O8) |
+| | `GET /me/export` | Full JSON export (rate-limited; implemented as `GET /api/v1/me/export`) |
+| | `POST /me/data-requests/deletion?confirm=true` | Body `{ "confirmation": "DELETE" }`; immediate owned-data deletion with an identity tombstone (implemented under `/api/v1`) |
 | | `POST /me/logout` | Sets `sessions_valid_after = now()` |
 | Taxonomy | `GET /taxonomy` | Current skills + versions |
 | | `GET /directions` | Directions with targets |
@@ -689,8 +689,8 @@ Backend bearer: the **ID token** (JWT) for Google; verification via JWKS with RS
 - **Not collected:** private repos, source code content beyond the bytes needed to run a criterion check (pattern matched in memory; only booleans/counts/line numbers stored), emails of third parties, contacts, analytics/telemetry.
 - **CGPA:** stored for the user's own display; never read by `engine/`, `snapshots/` or `recommendations/` (import-linter contract plus a digest-invariance test).
 - **Retention:** user data kept until the user deletes it; `source_observations` older than 180 days are pruned by a manual maintenance command (evidence items remain).
-- **Export:** `GET /me/export` returns all user-owned rows grouped by table, excluding answer keys of items.
-- **Deletion:** `DELETE /me` after typed confirmation removes every user-owned row including snapshots (controlled trigger bypass) and writes an audit event with no personal data. Disconnecting GitHub with `delete_data=true` removes observations and `observed_signal` evidence.
+- **Export:** `GET /api/v1/me/export` returns the authenticated user's stored records, excluding shared assessment answer keys and synthetic fixtures.
+- **Deletion:** `POST /api/v1/me/data-requests/deletion?confirm=true` with `{ "confirmation": "DELETE" }` immediately removes owned product data including snapshots via the controlled trigger path and writes a non-personal audit event. The identity row remains as a deleted issuer/subject tombstone with its email erased to prevent automatic reprovisioning. Disconnecting GitHub with `delete_data=true` removes GitHub observations while retaining disconnected integration and sync-run metadata; previously generated assessment snapshots remain unchanged.
 - **Residual:** hosting provider backups may retain data for a vendor-defined window (not verified); documented in the privacy page.
 
 ## 28. Integration design (GitHub)
