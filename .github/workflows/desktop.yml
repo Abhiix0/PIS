@@ -11,12 +11,13 @@ jobs:
     defaults: { run: { working-directory: apps/desktop } }
     env: # public OAuth config (no secrets); set repo variables to override
       VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'http://localhost:8000' }}
-      VITE_AUTH_ISSUER: ${{ vars.VITE_AUTH_ISSUER || 'https://content-chicken-7455.clerk.accounts.dev' }}
+      VITE_AUTH_ISSUER: ${{ vars.VITE_AUTH_ISSUER || 'https://accounts.google.com' }}
       VITE_AUTH_CLIENT_ID: ${{ vars.VITE_AUTH_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: apps/desktop/package-lock.json }
+        with:
+          { node-version: 22, cache: npm, cache-dependency-path: apps/desktop/package-lock.json }
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint

@@ -1,55 +1,28 @@
-# Installing, updating and removing NexGauge (Windows)
+# NexGauge Windows installer
 
-NexGauge (Personal Career Intelligence System) gives a **preparation assessment** from your public GitHub activity: evidence states per area, with sources, dates and caveats, plus suggestions from fixed rules. It has no score for real accounts and does not predict hiring or placement outcomes.
+**Release status: NOT READY.** The only available `NexGauge_0.1.0_x64-setup.exe` is a local build from Phase 06B. It is not configured for a production API or verified with a live Google account. No public release is available.
 
-## Requirements
-Windows 10 (1809+) or Windows 11, 64-bit, internet access. You do **not** need Python, Node.js, Docker or PostgreSQL. The installer downloads Microsoft WebView2 if it is missing.
+## Intended install
 
-## Install
-1. Download `NexGauge_<version>_x64-setup.exe` (a local `npx tauri build` on 2026-10-24 produced `NexGauge_0.1.0_x64-setup.exe`; clean install not tested) and `SHA256SUMS.txt` from the release page.
-2. Verify: `Get-FileHash .\<installer>.exe -Algorithm SHA256` must equal the line in `SHA256SUMS.txt`. Do not run a file that differs.
-3. Run the installer. It installs for your user only (no administrator rights).
-4. **Unsigned builds:** until a code-signing certificate is configured (`release.json` says `"signing": "unsigned"`), Windows SmartScreen shows "Windows protected your PC". Check the checksum first, then choose *More info -> Run anyway*. Signed builds show the publisher name instead.
+The app is a per-user Windows x64 Tauri installer. Its configured NSIS bootstrapper downloads WebView2 when needed. The binary is unsigned, so Windows may display a SmartScreen warning. Verify its SHA-256 against the accompanying checksum before running it. Do not install an artifact without a checksum from its publisher.
 
-## Updates (manual)
-NexGauge never updates itself. Download the new installer, verify its checksum, and run it over the old version. Your sign-in lives in Windows Credential Manager and your data lives on the server, so both are kept.
-- **Installer cancelled or fails:** re-run it. If the app will not start afterwards, uninstall and reinstall the same release.
-- **Sign-in lost after update:** sign in again; no data is lost.
-- **Bad release:** install the previous release's installer over it.
+The current local binary has not been verified on a clean Windows machine. Fresh install, update, sign-in, uninstall and reinstall behavior remain unverified. See `clean-machine-matrix.md` before treating a future build as a release.
 
-## Uninstall / reinstall
-*Settings -> Apps -> NexGauge -> Uninstall.* Server-side data is unaffected; to delete it use **Privacy -> Delete my data** in the app first. Reinstalling restores the app; sign in again.
+## Account and data
 
-Installs created by earlier "Placement Intelligence" builds may appear as a separate entry in Settings -> Apps (not verified). If present, uninstall it manually.
+The intended sign-in provider is Google OpenID Connect using a public desktop client and Authorization Code with PKCE. A production release requires an owner-configured OAuth client and a real sign-in check; test tokens do not satisfy this requirement. Configuration steps are in `docs/security/nexgauge-oidc.md`.
 
-## Troubleshooting
-| Symptom | Fix |
-|---|---|
-| Blank window on first launch | Install WebView2 from Microsoft, relaunch |
-| "Backend unavailable" | Check your internet connection and retry; the service may be down |
-| Sign-in browser tab does nothing | Allow the loopback redirect (`127.0.0.1`) in your firewall, retry |
-| SmartScreen warning | See "Unsigned builds" above |
+NexGauge stores a profile, career direction, skill declarations, submitted project claims, public GitHub observations, assessment snapshots and recommendation progress. Declarations and user-submitted project claims are not verified proficiency. Public GitHub activity is contextual evidence; missing information is not scored as zero, and the app does not predict hiring or placement outcomes. The structured question bank remains unavailable to real users until its owner review is complete.
 
-## Known issues
-- Builds are unsigned until a certificate is provisioned; the uninstaller is not separately signed.
-- Icon is a placeholder.
-- Clean-machine results: see `clean-machine-matrix.md` (not yet run).
+Settings provides a user data export, optional research preference (off by default), and typed-confirmation account deletion. Deletion removes the account's owned application records; external provider backup retention is not controlled by NexGauge and is not verified.
 
-## What NexGauge measures, and what it cannot establish
-- Measures (public data only): GitHub contribution calendar (12 weeks), public repository count and commits in your newest 10 repositories. LeetCode counts only if the operator enables it. CGPA is what you type and is context only.
-- Cannot establish: skill, code quality, effort, private work, other platforms, or any hiring or placement outcome. Each area states its coverage and caveats in the app.
-- The rules and the 7-day freshness window are proposed and have not been validated.
+## Local development
 
-## Your data
-Full detail: `docs/data/privacy-and-retention.md`. You connect a public username only (no token or password is stored by NexGauge). **Privacy -> Export** downloads everything stored about you; **Delete my data** permanently erases it and locks the account. Research use is a separate opt-in and is off by default.
+Use the canonical local workflow in the root `README.md`. It runs PostgreSQL and the API with the NexGauge compose file, then the desktop through `npm ci` and `npm run dev`. No paid service is required for local development.
 
-## Sign-in help
-- The browser tab says it cannot connect, or nothing happens: allow `127.0.0.1` in your firewall and try again.
-- You are signed out after an update: sign in again; no data is lost.
-- "Cannot reach the server": the free-tier host may be asleep; wait a minute and retry.
+## Known release blockers
 
-## Known limitations (0.1.0)
-- Unsigned installer: SmartScreen warns; verify the checksum first.
-- The app icon is still the old "P" icon.
-- Rate limiting is per server process (fine for a pilot, not for scale).
-- Install, upgrade and uninstall have **not** been tested on a clean machine yet (see `clean-machine-matrix.md`).
+- Live Google sign-in, refresh, restart, logout and second-account isolation have not been verified in the installed app.
+- The production question bank is pending owner technical review and approval.
+- No durable hosted API/PostgreSQL configuration has been verified within the ₹0/month constraint.
+- The local installer still uses development defaults; clean-machine checks and production configuration are pending.

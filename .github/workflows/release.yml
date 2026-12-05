@@ -12,9 +12,9 @@ jobs:
     runs-on: windows-latest
     defaults: { run: { working-directory: apps/desktop } }
     env:
-      VITE_API_BASE_URL: ${{ vars.PIS_API_BASE_URL }}
-      VITE_AUTH_ISSUER: ${{ vars.PIS_AUTH_ISSUER }}
-      VITE_AUTH_CLIENT_ID: ${{ vars.PIS_AUTH_CLIENT_ID }}
+      VITE_API_BASE_URL: ${{ vars.NEXGAUGE_API_BASE_URL }}
+      VITE_AUTH_ISSUER: ${{ vars.NEXGAUGE_AUTH_ISSUER }}
+      VITE_AUTH_CLIENT_ID: ${{ vars.NEXGAUGE_AUTH_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v4
       - name: Tag must match app version
@@ -26,8 +26,11 @@ jobs:
           $cargo = (Select-String -Path src-tauri/Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
           if ((@($tag, $conf, $pkg, $cargo) | Sort-Object -Unique).Count -ne 1) { throw "version mismatch: tag=$tag conf=$conf pkg=$pkg cargo=$cargo" }
           if (-not $env:VITE_API_BASE_URL.StartsWith("https://")) { throw "VITE_API_BASE_URL must be an https URL for release builds" }
+          if ($env:VITE_AUTH_ISSUER -ne "https://accounts.google.com") { throw "VITE_AUTH_ISSUER must be the configured Google OIDC issuer" }
+          if ([string]::IsNullOrWhiteSpace($env:VITE_AUTH_CLIENT_ID)) { throw "VITE_AUTH_CLIENT_ID is required for release builds" }
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: apps/desktop/package-lock.json }
+        with:
+          { node-version: 22, cache: npm, cache-dependency-path: apps/desktop/package-lock.json }
       - uses: dtolnay/rust-toolchain@stable
       - run: npm ci
       - run: npm run typecheck

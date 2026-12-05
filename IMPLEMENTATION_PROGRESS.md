@@ -398,6 +398,7 @@ After the owner configures the public Desktop client ID locally, run the real Ta
 - GitHub disconnect with data removal now deletes collected GitHub observations while retaining synchronization history. Added the consent/tombstone migration `f30a18e6c204`.
 - Connected Settings to the real privacy APIs and typed confirmation. Corrected the current architecture, API, and retention documentation against mounted routes and actual models. Kept the legacy PIS tree and owner assets/playbook intact; no legacy runtime was deleted without proof it was obsolete. Added an ignore rule for the browser-generated GPU `debug.log` discovered during screenshot review.
 - Capped FastAPI below 0.142 after runtime verification showed newer versions fail every response through an incompatible OpenTelemetry logging path. Added `httpx2` to the development extra to remove the Starlette TestClient deprecation in clean installs.
+- Tracked inventory at the Phase 06B checkpoint was 402 files / 3,415,289 bytes; after Phase 07 it is 404 files / 3,430,258 bytes. No tracked legacy implementation or tests were removed; the two added files are the privacy route and migration.
 
 ### Verification
 
@@ -418,3 +419,32 @@ After the owner configures the public Desktop client ID locally, run the real Ta
 - Owner must review and approve the 72 draft assessment items before production assessment is enabled.
 - No ₹0 hosted deployment with adequate persistence/backup terms is verified. Do not deploy or create provider resources without owner authorization; use local distribution and mark hosted release blocked.
 - The desktop installer must be rebuilt against the intended API and public Google client configuration, then installed and exercised with real accounts. The existing installer is not a release candidate.
+
+## Phase 08 — Distribution and release preparation
+
+**Status: BLOCKED — NexGauge 1.0 is not release-ready.** No deployment, cloud resource, tag or public release was created.
+
+### Preparation completed
+
+- Corrected the desktop CI issuer fallback to Google. The tag-release workflow now requires an HTTPS API origin, `https://accounts.google.com`, and a configured public desktop client ID, using `NEXGAUGE_API_BASE_URL`, `NEXGAUGE_AUTH_ISSUER`, and `NEXGAUGE_AUTH_CLIENT_ID`. Updated the stale CI description and corrected the bundled product descriptions. Retained the historical `app.pis.desktop` identifier and matching credential-store name because changing it would orphan existing OS-stored refresh tokens; no publisher identity was invented.
+- Updated the root README, installer guide, release notes and signing/release gate. Added a draft demo walkthrough and factual Alignerr submission summary. Each states the current authentication, assessment-bank, data-provenance and hosting limits.
+- Reviewed current official free-tier terms. Render's free PostgreSQL expires after 30 days and has no backups; its free web service sleeps after 15 minutes. Supabase free projects may pause after seven days of low activity and require user-managed exports for backups. Cloud Run has usage-based billing beyond included quotas. No provider satisfies a verified, backed-up, guaranteed-₹0 deployment in the current review; no resources were provisioned.
+- Preserved the existing local preview installer and wrote ignored sidecars under `apps/desktop/src-tauri/target/release/bundle/nsis/`. The artifact `NexGauge_0.1.0_x64-setup.exe` has SHA-256 `a5643b1e5592767752899e48d60730fd797ac2762efa9edfb2ab07bfe429b26a`. Its metadata labels it `local-preview-not-release-candidate`, built from Phase 06B defaults. It predates Phase 07 and is not the Phase 08 release build.
+
+### Verification and remaining blockers
+
+| Check | Result | Evidence |
+|---|---|---|
+| README, release docs and demo/submission summary | PASS | Corrected against current routes and source; no sample names or unsupported performance claims. |
+| Desktop CI/release workflow review | PASS (static) | Default and release issuer values checked; release configuration fails closed on absent API/issuer/client ID. GitHub Actions itself was not run in this workspace. |
+| Tauri metadata | PASS (static) | `tauri.conf.json` parses; current NSIS artifact checksum matches its sidecar. No Phase 08 rebuild was made from the local legacy-Clerk environment. |
+| Hosting decision | BLOCKED | Official terms reviewed, but no authorized persistent, backed-up, guaranteed-₹0 backend/PostgreSQL provider was established. |
+| Production installer/live desktop | BLOCKED | No production API URL or verified Google client is configured. Existing ignored local desktop env files still use the legacy issuer and were not modified. Installed live sign-in, refresh, restart, logout, isolation and clean-machine checks remain unverified. |
+| Production assessment content | BLOCKED | Owner approval of the draft 72-item question bank remains outstanding. |
+| Secret scan | BLOCKED (local scan scope) | Gitleaks history scan (122 commits) and staged Phase 07 diff passed. The broad no-git working-tree scan found 10 patterns; confirmed candidates are the owner-confirmed invalid/rotated token in ignored root `.env` and public OAuth client IDs in ignored desktop env files. The approved asset directory, frontend `dist` and local installer scanned clean. The remaining broad-scan matches were not individually classified; none are staged or in the local installer. No credential values were printed. |
+
+### Exact owner setup still required
+
+Create a Google OAuth client of type **Desktop app**, keep scopes to `openid email`, and set the public ID in `apps/desktop/.env.local` as `VITE_AUTH_CLIENT_ID`. Set `VITE_AUTH_ISSUER=https://accounts.google.com` and `VITE_API_BASE_URL` to the approved HTTPS API. Configure the backend's root `.env` with `AUTH_ISSUER=https://accounts.google.com`, `AUTH_AUDIENCE` equal to the same client ID, and `AUTH_JWKS_URL=https://www.googleapis.com/oauth2/v3/certs`. Never add a client secret. Follow `docs/security/nexgauge-oidc.md`, then run the installed-app and two-account checks before release review.
+
+The unresolved local worktree scan, owner-only live OAuth and bank approval, absence of an approved durable zero-cost host, and missing production installer mean Phase 08 remains blocked. Phase 02 features were not expanded during release preparation.

@@ -20,6 +20,22 @@ is historical and is not part of the NexGauge development or deployment path.
 - `MVP_PLAN.md`: product scope. `IMPLEMENTATION_PROGRESS.md`: source-checked
   implementation status and verification record.
 
+## Evidence, privacy and release status
+
+Self-reported skills and project contributions remain declared claims; a public
+GitHub profile provides contextual observations, not proof of proficiency.
+Missing evidence is kept distinct from measured zero, and assessment findings
+show their sources and limitations. NexGauge does not predict hiring or
+placement outcomes. Settings supports an owned-data export, an optional
+research preference that defaults off, and account deletion. External backup
+retention is not controlled by the app.
+
+NexGauge 1.0 is **not ready for release**. The local installer is not configured
+for a production API. Live Google desktop authentication, owner approval of the
+production question bank, durable ₹0 hosting, and clean-machine installer checks
+remain open. See `docs/ops/release/install-guide.md` and
+`IMPLEMENTATION_PROGRESS.md` for the current gates.
+
 The legacy root `app/`, `services/`, `ingest/`, `ml/`, `sql/`, root
 `docker-compose.yml`, and root `Dockerfile` are retained as research/reference
 material. Do not use the root compose file for NexGauge: it starts the legacy

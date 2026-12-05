@@ -1,7 +1,6 @@
 name: ci
 
-# Phase 0 CI skeleton: docs link check + secret scan only.
-# Later prompts add backend, desktop, rust, and e2e jobs.
+# NexGauge API/database checks and documentation/secret review.
 on:
   push:
     branches: [main]

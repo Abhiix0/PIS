@@ -26,27 +26,18 @@
   },
   "bundle": {
     "active": true,
-    "targets": [
-      "nsis"
-    ],
+    "targets": ["nsis"],
     "publisher": "PIS Project",
     "copyright": "Copyright (c) 2026 Abhiix0",
     "category": "Education",
-    "shortDescription": "Personal Career Intelligence System: readiness proxy score and development plan",
-    "longDescription": "NexGauge is a Personal Career Intelligence System. It shows a readiness proxy score from your coding and GitHub activity. It does not predict hiring or placement outcomes.",
-    "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.ico"
-    ],
+    "shortDescription": "Evidence-based career development for students",
+    "longDescription": "NexGauge helps students organize career direction and explainable findings from declared skills, submitted projects, structured assessments and public GitHub evidence. It does not predict hiring or placement outcomes.",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
     "resources": [],
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "languages": [
-          "English"
-        ],
+        "languages": ["English"],
         "displayLanguageSelector": false
       },
       "webviewInstallMode": {
