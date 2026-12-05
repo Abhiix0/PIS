@@ -36,6 +36,14 @@ def test_cors_origins_split_from_string():
     assert s.cors_origins == ["a", "b", "c"]
 
 
+def test_local_defaults_allow_supported_desktop_loopback_origins():
+    s = Settings(_env_file=None)
+    assert "http://localhost:1420" in s.cors_origins
+    assert "http://127.0.0.1:1420" in s.cors_origins
+    assert "tauri://localhost" in s.cors_origins
+    assert "http://tauri.localhost" in s.cors_origins
+
+
 def test_cors_origins_split_from_environment(monkeypatch):
     monkeypatch.setenv("APP_ENV", "local")
     monkeypatch.setenv("CORS_ORIGINS", "http://localhost:1420,tauri://localhost")

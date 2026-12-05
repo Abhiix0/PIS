@@ -14,6 +14,8 @@ import {
 } from "./oidc";
 import { setAuthHooks } from "../api/client";
 import type { Native } from "./native";
+import { native as realNative } from "./native";
+import { installMock, mockNative } from "../api/mock";
 
 const META = {
   issuer: "https://idp",
@@ -96,6 +98,32 @@ it("signs in with PKCE and stores only the refresh token natively", async () => 
   expect(form.get("code_verifier")).toBeTruthy();
   expect(form.get("redirect_uri")).toBe("http://127.0.0.1:4242");
   expect(n.saved).toEqual(["rt2"]);
+});
+
+it("browser mock preview can sign in again after signing out without a backend", async () => {
+  vi.stubEnv("VITE_AUTH_ISSUER", "http://mock.idp");
+  vi.stubEnv("VITE_AUTH_CLIENT_ID", "mock-client");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Promise.reject(new TypeError("no network"))),
+  );
+  installMock();
+  mount(mockNative);
+  await waitFor(() => expect(screen.getByTestId("s")).toHaveTextContent("signed-in"));
+  await userEvent.click(screen.getByText("out"));
+  await waitFor(() => expect(screen.getByTestId("s")).toHaveTextContent("signed-out"));
+  await userEvent.click(screen.getByText("in"));
+  await waitFor(() => expect(screen.getByTestId("s")).toHaveTextContent("signed-in"));
+});
+
+it("browser production mode explains that Google sign-in requires the desktop app", async () => {
+  const fetchMock = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
+  mount(realNative);
+  await waitFor(() => expect(screen.getByTestId("s")).toHaveTextContent("signed-out"));
+  await userEvent.click(screen.getByText("in"));
+  expect(screen.getByTestId("n")).toHaveTextContent("available in the NexGauge desktop app");
+  expect(fetchMock).not.toHaveBeenCalled();
 });
 
 it("treats a denied sign-in as cancellation, not an error", async () => {

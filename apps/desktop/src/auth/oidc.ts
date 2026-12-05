@@ -44,7 +44,11 @@ export async function makePkce() {
 }
 
 export async function discover(issuer: string): Promise<Meta> {
-  if (!issuer || !config().clientId) throw new AuthError("config", "Sign-in is not configured.");
+  if (!issuer || !config().clientId)
+    throw new AuthError(
+      "config",
+      "Google sign-in is not configured. Set VITE_AUTH_CLIENT_ID to a Google Desktop app client ID.",
+    );
   if (isGoogle(issuer))
     return {
       issuer: GOOGLE_ISSUER,
@@ -91,6 +95,11 @@ export function buildAuthUrl(
 export function parseCallback(query: string, state: string): string {
   const q = new URLSearchParams(query);
   if (q.get("state") !== state) throw new AuthError("state", "Sign-in response did not match this request.");
+  if (q.get("error") === "redirect_uri_mismatch" || q.get("error") === "invalid_request")
+    throw new AuthError(
+      "config",
+      "Google rejected the callback. Use a Google OAuth client with application type Desktop app and the matching client ID.",
+    );
   if (q.get("error"))
     throw new AuthError(
       q.get("error") === "access_denied" ? "cancelled" : "other",
@@ -137,7 +146,10 @@ export function classifyTokenError(status: number, error?: unknown): AuthError {
   if (status === 429 || status >= 500)
     return new AuthError("network", "The sign-in service is unavailable. Try again shortly.");
   if (error === "invalid_client" || error === "unauthorized_client" || error === "invalid_request")
-    return new AuthError("config", "Sign-in is misconfigured (the sign-in service rejected this app).");
+    return new AuthError(
+      "config",
+      "Google rejected this OAuth client. Check that VITE_AUTH_CLIENT_ID is from a Google Desktop app client; do not use a Web application client.",
+    );
   return new AuthError("other", "Sign-in service rejected the request.");
 }
 

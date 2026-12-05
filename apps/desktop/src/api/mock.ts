@@ -460,11 +460,17 @@ export function installMock() {
   };
 }
 
+let callbackState: string | null = null;
 export const mockNative: Native = {
   loadRefresh: async () => (location.hash === "#signed-out" ? null : "mock"),
   saveRefresh: async () => {},
   clearRefresh: async () => {},
   listen: async () => 0,
-  waitCallback: () => new Promise(() => {}),
-  openBrowser: async () => {},
+  waitCallback: async () => {
+    if (!callbackState) throw new Error("mock sign-in was not started");
+    return `code=mock-code&state=${encodeURIComponent(callbackState)}`;
+  },
+  openBrowser: async (url) => {
+    callbackState = new URL(url).searchParams.get("state");
+  },
 };

@@ -448,3 +448,38 @@ After the owner configures the public Desktop client ID locally, run the real Ta
 Create a Google OAuth client of type **Desktop app**, keep scopes to `openid email`, and set the public ID in `apps/desktop/.env.local` as `VITE_AUTH_CLIENT_ID`. Set `VITE_AUTH_ISSUER=https://accounts.google.com` and `VITE_API_BASE_URL` to the approved HTTPS API. Configure the backend's root `.env` with `AUTH_ISSUER=https://accounts.google.com`, `AUTH_AUDIENCE` equal to the same client ID, and `AUTH_JWKS_URL=https://www.googleapis.com/oauth2/v3/certs`. Never add a client secret. Follow `docs/security/nexgauge-oidc.md`, then run the installed-app and two-account checks before release review.
 
 Owner-only live OAuth and bank approval, absence of an approved durable zero-cost host, and the missing production-configured installer mean Phase 08 remains blocked. Phase 02 features were not expanded during release preparation.
+
+## S01 — Runtime and authentication repair (2026-12-05)
+
+**Status: APPLICATION-SIDE REPAIR VERIFIED; live Google sign-in remains an owner-configured release blocker.**
+
+- Replaced the stale Phase 01 API container occupying port 8000 with the current `deploy-api` service. Its OpenAPI title is `NexGauge` and it exposes the current `/api/v1` routes. The associated PostgreSQL data volume was preserved. Local legacy verification databases reserve ports 5434 and 5435, so NexGauge Compose now defaults its database host mapping to 5436.
+- The CORS failure came from the stale API container and an incomplete local-origin allowlist. Added explicit localhost and 127.0.0.1 Vite origins plus both Tauri WebView origins; methods and Authorization/Content-Type headers remain bounded. Added regression coverage and synchronized `backend/.env.example`.
+- The active desktop source uses Google OIDC. Existing ignored desktop `.env` files still contain legacy Clerk issuer settings, while the current Compose API has no OIDC verifier values configured. Runtime smoke tests overrode local values explicitly. Added safe browser-only sign-in guidance, actionable Google client error messages, repeatable mock sign-in after logout, and the missing favicon. Development mock auth remains dynamically imported only when `import.meta.env.DEV` and `VITE_MOCK_API=1`; the production bundle contains neither the mock IdP marker nor preview fixture identity.
+- Google OAuth requests use Authorization Code + PKCE, random state and nonce, a native `127.0.0.1:<ephemeral-port>` listener initialized before opening the system browser, and the same redirect URI for token exchange. Rust callback tests pass. The live authorization request was not made because no verified Google Desktop client ID is configured.
+
+### S01 verification
+
+| Check | Result | Evidence |
+|---|---|---|
+| Current API container and health | PASS | `deploy-api-1` (`deploy-api`) serves the NexGauge OpenAPI surface; `/health` and `/health/ready` return HTTP 200. |
+| CORS | PASS | Live GET and authenticated PUT preflight return HTTP 200 with matching allow-origin for `localhost:1420`, `127.0.0.1:1420`, `tauri://localhost` and `http://tauri.localhost`; Authorization and Content-Type are allowed. |
+| Backend automated checks | PASS | Fresh isolated PostgreSQL database `nexgauge_s01_verify_20261205`; pytest 108 passed; Ruff check/format, mypy (63 files), and three import-linter contracts passed. |
+| Desktop automated checks | PASS | Vitest 15 files / 112 tests; ESLint, Prettier, TypeScript, and Vite production build passed. |
+| Browser preview | PASS | Playwright opened sample mode, signed out, signed back in using mock OIDC without backend access, and confirmed no page errors; `/favicon.ico` returned HTTP 200. |
+| Production mock isolation | PASS | Production JavaScript contains neither `mock.idp` nor the preview fixture name; `dist/favicon.ico` is packaged. |
+| Tauri native startup | PASS | `npm run tauri:dev` compiled and launched `pis-desktop`; runtime configuration classification confirmed Google issuer with an explicit placeholder client ID. No live login was attempted. Rust tests: 1 passed. |
+| Secret scan | PASS | Gitleaks 8.30.1 scanned the staged S01 diff in redacted mode. Existing full-tree findings remain classified in the Phase 07 record; no new S01 finding. |
+
+### S01 local commands and owner configuration
+
+Browser-only sample preview (no Google, API, or PostgreSQL required), from `apps/desktop`:
+
+```powershell
+$env:VITE_MOCK_API='1'
+$env:VITE_AUTH_ISSUER='http://mock.idp'
+$env:VITE_AUTH_CLIENT_ID='mock'
+npm run dev -- --host localhost --port 1420 --strictPort
+```
+
+For live use, create a **Desktop app** OAuth client in Google Cloud Console → Google Auth Platform → Clients. Set `VITE_AUTH_ISSUER=https://accounts.google.com`, `VITE_AUTH_CLIENT_ID=<public Desktop client ID>`, and `VITE_API_BASE_URL=http://localhost:8000` in `apps/desktop/.env.local`. In the Compose interpolation file at repository root (`.env`), set `AUTH_ISSUER=https://accounts.google.com`, `AUTH_AUDIENCE=<the same Desktop client ID>`, and `AUTH_JWKS_URL=https://www.googleapis.com/oauth2/v3/certs`, then recreate the API service. Do not configure a client secret. Google Desktop clients support loopback IP callbacks; the app creates a random port at runtime. Live first login, refresh, restart, logout, and cross-account isolation still require owner verification.

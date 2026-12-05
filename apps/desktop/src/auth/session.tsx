@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { ApiError, setAuthHooks } from "../api/client";
+import { isTauri } from "@tauri-apps/api/core";
 import { logoutServer } from "../api/v1";
 import {
   AuthError,
@@ -39,7 +40,9 @@ export const useSession = () => useContext(SessionCtx)!;
 
 const EXPIRED = "Your session expired. Please sign in again.";
 const msg = (e: unknown) =>
-  e instanceof AuthError || e instanceof ApiError ? e.message : "Something went wrong signing in.";
+  e instanceof AuthError || e instanceof ApiError
+    ? e.message
+    : "Desktop sign-in could not start. Restart NexGauge and retry; if this continues, check the local sign-in listener.";
 
 export function SessionProvider({ children, native = realNative }: { children: ReactNode; native?: Native }) {
   const [state, setState] = useState<SessionState>("loading");
@@ -128,6 +131,13 @@ export function SessionProvider({ children, native = realNative }: { children: R
   }, [native, refresh, lost]);
 
   const signIn = useCallback(async () => {
+    if (native === realNative && !isTauri()) {
+      setNotice(
+        "Google sign-in is available in the NexGauge desktop app. Use the development mock preview for browser review.",
+      );
+      setState("signed-out");
+      return;
+    }
     const me = ++attempt.current;
     setNotice(null);
     setState("signing-in");

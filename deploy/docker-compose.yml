@@ -18,7 +18,7 @@ services:
       timeout: 5s
       retries: 10
     ports:
-      - "${NEXGAUGE_DB_PORT:-5434}:5432"
+      - "${NEXGAUGE_DB_PORT:-5436}:5432"
 
   api:
     build:
@@ -28,7 +28,7 @@ services:
     environment:
       APP_ENV: local
       DATABASE_URL: "postgresql+psycopg://nexgauge:nexgauge@db:5432/nexgauge_dev"
-      CORS_ORIGINS: "http://localhost:1420,http://localhost:5173,tauri://localhost,http://tauri.localhost"
+      CORS_ORIGINS: "http://localhost:1420,http://127.0.0.1:1420,http://localhost:5173,http://127.0.0.1:5173,tauri://localhost,http://tauri.localhost"
       AUTH_ISSUER: "${AUTH_ISSUER:-}"
       AUTH_AUDIENCE: "${AUTH_AUDIENCE:-}"
       AUTH_JWKS_URL: "${AUTH_JWKS_URL:-}"
