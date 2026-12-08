@@ -14,7 +14,7 @@ import Privacy from "./screens/Privacy";
 import Onboarding from "./screens/Onboarding";
 import SkillsEvidence from "./screens/SkillsEvidence";
 import { getMe, type Me } from "./api/v1";
-import { Telescope } from "./components/ObservatoryArt";
+import { SettingsIcon, SystemGear, Telescope } from "./components/ObservatoryArt";
 import { friendly } from "./screens/Dashboard";
 
 function Status() {
@@ -45,52 +45,70 @@ function Settings() {
     <>
       <PageHeader
         title="System configuration"
-        sub="Manage connected sources, account privacy and service access."
+        eyebrow="Settings"
+        sub="Integrations, preferences and your data."
+        artwork={<SystemGear />}
       />
       <div className="settings-list">
-        <Card className="stack">
-          <span className="eyebrow">INTEGRATIONS</span>
-          <h2>GitHub</h2>
-          <p>
-            Connect or update a public username, run a sync, or disconnect and optionally remove imported
-            observations.
-          </p>
-          <Link className="button-link" to="/activity">
-            Open activity and GitHub settings
-          </Link>
-        </Card>
-        <Card className="stack">
-          <span className="eyebrow">SERVICE STATUS</span>
-          <h2>Backend connection</h2>
-          <p aria-live="polite">
-            {status === "online"
-              ? "Connected to NexGauge API."
-              : status === "checking"
-                ? "Checking the NexGauge API…"
-                : "The NexGauge API is unavailable."}
-          </p>
-          {status !== "online" && (
-            <Button variant="ghost" onClick={recheck}>
-              Check connection again
+        <Link className="settings-row" to="/activity">
+          <SettingsIcon name="integrations" />
+          <span>
+            <strong>Integrations</strong>
+            <small>Connect GitHub and manage public repository collection.</small>
+          </span>
+          <span aria-hidden="true">&#8250;</span>
+        </Link>
+        <details className="settings-disclosure">
+          <summary className="settings-row">
+            <SettingsIcon name="privacy" />
+            <span>
+              <strong>Privacy &amp; data</strong>
+              <small>Manage research consent, export and account deletion.</small>
+            </span>
+            <span aria-hidden="true">&#8250;</span>
+          </summary>
+          <Privacy />
+        </details>
+        <details className="settings-disclosure">
+          <summary className="settings-row">
+            <SettingsIcon name="account" />
+            <span>
+              <strong>Account</strong>
+              <small>{account ?? "Signed-in account"} / Session controls</small>
+            </span>
+            <span aria-hidden="true">&#8250;</span>
+          </summary>
+          <div className="settings-body">
+            <Button variant="ghost" onClick={() => void signOut()}>
+              Sign out
             </Button>
-          )}
-        </Card>
-        <Card className="stack">
-          <span className="eyebrow">ACCOUNT</span>
-          <h2>{account ?? "Signed-in account"}</h2>
-          <p>
-            Sign out clears the local desktop session. Your saved profile and evidence remain in your account.
-          </p>
-          <Button variant="ghost" onClick={() => void signOut()}>
-            Sign out
-          </Button>
-        </Card>
+          </div>
+        </details>
+        <details className="settings-disclosure">
+          <summary className="settings-row">
+            <SettingsIcon name="system" />
+            <span>
+              <strong>Application information</strong>
+              <small>NexGauge Developer Observatory / Connection status</small>
+            </span>
+            <span aria-hidden="true">&#8250;</span>
+          </summary>
+          <div className="settings-body stack">
+            <p aria-live="polite">
+              {status === "online"
+                ? "Connected to NexGauge API."
+                : status === "checking"
+                  ? "Checking the NexGauge API."
+                  : "The NexGauge API is unavailable."}
+            </p>
+            {status !== "online" && (
+              <Button variant="ghost" onClick={recheck}>
+                Check connection again
+              </Button>
+            )}
+          </div>
+        </details>
       </div>
-      <Privacy />
-      <Card className="stack">
-        <h2>About NexGauge</h2>
-        <p>Developer Observatory</p>
-      </Card>
     </>
   );
 }

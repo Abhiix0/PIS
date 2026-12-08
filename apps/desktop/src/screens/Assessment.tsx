@@ -1,9 +1,12 @@
+import { Link } from "react-router-dom";
 import { useEffect, useState, type ChangeEvent } from "react";
 import {
   getAssessmentAttempt,
   getAssessmentAttempts,
   getAssessmentModules,
   createSnapshot,
+  listSnapshots,
+  type Snapshot,
   saveAssessmentResponse,
   startAssessmentAttempt,
   submitAssessmentAttempt,
@@ -208,6 +211,101 @@ const findingLabels: Record<
   demonstrated_gap: { label: "Supported knowledge gap", tone: "warn" },
 };
 
+function Constellation({ findings }: { findings: SkillFinding[] }) {
+  const nodes = findings.map((finding, index) => {
+    const angle = (index * 2 * Math.PI) / findings.length - Math.PI / 2;
+    return { finding, x: 115 + Math.cos(angle) * 81, y: 110 + Math.sin(angle) * 81 };
+  });
+  const colors = { ok: "var(--ok)", warn: "var(--accent)", info: "var(--info)", neutral: "var(--muted)" };
+  return (
+    <Card className="stack constellation-panel">
+      <h2>Skill constellation</h2>
+      <div className="constellation-layout">
+        <svg viewBox="0 0 230 220" aria-hidden="true">
+          <g fill="none" stroke="var(--border)">
+            <circle cx="115" cy="110" r="99" strokeDasharray="2 6" />
+            <circle cx="115" cy="110" r="81" />
+            <circle cx="115" cy="110" r="34" />
+            <path d="M10 110h210M115 5v210" />
+          </g>
+          {nodes.map(({ finding, x, y }, index) => (
+            <g key={finding.skill_key}>
+              <path
+                d={"M115 110 L" + x + " " + y}
+                stroke={colors[findingLabels[finding.category].tone]}
+                opacity=".48"
+              />
+              <circle
+                cx={x}
+                cy={y}
+                r="10"
+                fill="var(--surface-dark)"
+                stroke={colors[findingLabels[finding.category].tone]}
+              />
+              <text
+                x={x}
+                y={y}
+                dominantBaseline="central"
+                textAnchor="middle"
+                fill="var(--text)"
+                fontSize="10"
+              >
+                {index + 1}
+              </text>
+            </g>
+          ))}
+        </svg>
+        <ol className="plain constellation-legend">
+          {findings.map((finding, index) => (
+            <li key={finding.skill_key}>
+              <span>{index + 1}</span>
+              <div>
+                <strong>{finding.skill_label}</strong>
+                <small>{findingLabels[finding.category].label}</small>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <p className="muted">Each node represents one skill. Labels indicate its current evidence category.</p>
+    </Card>
+  );
+}
+
+function SnapshotTimeline({ current }: { current: Snapshot }) {
+  const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
+  useEffect(() => {
+    let live = true;
+    listSnapshots(4).then(
+      (page) => {
+        if (live && Array.isArray(page?.items)) setSnapshots(page.items);
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [current.id]);
+  const entries = [current, ...snapshots.filter((item) => item.id !== current.id)].slice(0, 4);
+  return (
+    <Card className="stack snapshot-timeline">
+      <h2>Snapshot history</h2>
+      <ol className="plain">
+        {entries.map((item) => (
+          <li key={item.id}>
+            <time dateTime={item.generated_at}>{when(item.generated_at)}</time>
+            <small>
+              {item.findings.length} findings /{" "}
+              {item.direction_key?.replaceAll("_", " ") ?? "Direction pending"}
+            </small>
+          </li>
+        ))}
+      </ol>
+      <Link to="/history">Open history and comparisons</Link>
+    </Card>
+  );
+}
+
 export function Findings() {
   const [latest, reload] = useLatest();
   const [busy, setBusy] = useState(false);
@@ -244,6 +342,8 @@ export function Findings() {
     <section className="stack">
       <PageHeader
         title="What the evidence says."
+        eyebrow="Career insights"
+        annotation={"A clearer picture\nof your development."}
         sub={`${a.direction_key?.replaceAll("_", " ") ?? "Direction not selected"} · ${when(a.generated_at)} · engine ${a.engine_version}`}
         actions={
           <Button onClick={() => void generate()} disabled={busy}>
@@ -260,37 +360,63 @@ export function Findings() {
         <EmptyState title="Profile is incomplete" hint={a.limitations.join(" ")} />
       ) : (
         <>
-          <Card>
-            <p>
-              Categorical findings use declared and verified evidence. Missing evidence is not treated as a
-              skill gap. Career targets are reference points, not hiring criteria.
-            </p>
+          <div className="findings-pair">
+            <Card className="stack strengths">
+              <h2>Strengths</h2>
+              {a.findings.some((finding) => finding.category === "evidence_supported") ? (
+                <ul className="plain">
+                  {a.findings
+                    .filter((finding) => finding.category === "evidence_supported")
+                    .map((finding) => (
+                      <li key={finding.skill_key}>
+                        <strong>{finding.skill_label}</strong>
+                        <p className="muted">{finding.explanation}</p>
+                      </li>
+                    ))}
+                </ul>
+              ) : (
+                <p className="muted">No evidence-supported strengths in this snapshot.</p>
+              )}
+            </Card>
+            <Card className="stack growth-areas">
+              <h2>Growth areas</h2>
+              {a.findings.some(
+                (finding) =>
+                  finding.category === "demonstrated_gap" || finding.category === "requires_validation",
+              ) ? (
+                <ul className="plain">
+                  {a.findings
+                    .filter(
+                      (finding) =>
+                        finding.category === "demonstrated_gap" || finding.category === "requires_validation",
+                    )
+                    .map((finding) => (
+                      <li key={finding.skill_key}>
+                        <strong>{finding.skill_label}</strong>
+                        <p className="muted">{findingLabels[finding.category].label}</p>
+                      </li>
+                    ))}
+                </ul>
+              ) : (
+                <p className="muted">
+                  No supported gaps in this snapshot. Insufficient evidence remains visible in the
+                  constellation.
+                </p>
+              )}
+              <Link to="/plan">Review development actions</Link>
+            </Card>
+          </div>
+          <div className="findings-visuals">
+            <Constellation findings={a.findings} />
+            <SnapshotTimeline current={a} />
+          </div>
+          <div className="section-heading">
+            <h2>Evidence details</h2>
             <p className="muted">
-              Ruleset {a.ruleset_version} · taxonomy {a.taxonomy_version} · digest{" "}
+              Ruleset {a.ruleset_version} / taxonomy {a.taxonomy_version} / digest{" "}
               {a.inputs_digest.slice(0, 12)}
             </p>
-          </Card>
-          <Card className="stack">
-            <h2>Capability evidence matrix</h2>
-            <ul className="evidence-matrix plain">
-              {a.findings.map((finding) => {
-                const { label, tone } = findingLabels[finding.category];
-                return (
-                  <li key={finding.skill_key} className="stack tight">
-                    <strong>{finding.skill_label}</strong>
-                    <span>
-                      <Badge tone={tone}>{label}</Badge>
-                    </span>
-                    {!!finding.stale_evidence_count && (
-                      <span>
-                        <Badge tone="warn">Stale evidence</Badge>
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </Card>
+          </div>
           {a.findings.map((finding) => (
             <Card className="stack" key={finding.skill_key}>
               <div className="row">

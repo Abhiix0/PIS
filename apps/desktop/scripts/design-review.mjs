@@ -16,7 +16,7 @@ const pages = [
   ["activity", "/activity", "Your coding rhythm."],
   ["projects", "/projects", "Your build log."],
   ["insights", "/insights", "What the evidence says."],
-  ["profile", "/profile", "Profile"],
+  ["profile", "/profile", "Your developer profile."],
   ["settings", "/settings", "System configuration"],
 ];
 const viewports = [
@@ -96,6 +96,7 @@ const privacyPage = await capture(
   "System configuration",
   viewports[0],
 );
+await privacyPage.getByText("Privacy & data", { exact: true }).click();
 await privacyPage.getByRole("heading", { name: "Privacy and your data" }).scrollIntoViewIfNeeded();
 await privacyPage.getByRole("heading", { name: "Optional research preference" }).waitFor();
 const deleteButton = privacyPage.getByRole("button", { name: "Delete my account" });

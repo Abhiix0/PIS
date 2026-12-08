@@ -6,6 +6,8 @@ import {
   getIntegrations,
   getMe,
   getProjects,
+  getSkills,
+  type Skill,
   putProfile,
   type Direction,
   type Evidence,
@@ -13,7 +15,7 @@ import {
   type Profile,
   type ProjectEvidence,
 } from "../api/v1";
-import { Button, Card, ErrorState, Input, Loading, PageHeader, Select } from "../components";
+import { Badge, Button, Card, ErrorState, Input, Loading, PageHeader, Select } from "../components";
 
 export const friendly = (e: unknown) =>
   e instanceof ApiError
@@ -135,6 +137,7 @@ export default function Dashboard({ onProfileSaved }: { onProfileSaved?: (profil
     projects: ProjectEvidence[];
     integrations: Integration[];
   } | null>(null);
+  const [catalogue, setCatalogue] = useState<Skill[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
 
@@ -147,6 +150,12 @@ export default function Dashboard({ onProfileSaved }: { onProfileSaved?: (profil
   useEffect(load, [load]);
   useEffect(() => {
     let live = true;
+    getSkills().then(
+      (skills) => {
+        if (live && Array.isArray(skills)) setCatalogue(skills);
+      },
+      () => {},
+    );
     Promise.all([getDeclarations(), getProjects(), getIntegrations()]).then(
       ([declarations, projects, integrations]) =>
         live && setContext({ declarations, projects, integrations: integrations.items }),
@@ -172,7 +181,9 @@ export default function Dashboard({ onProfileSaved }: { onProfileSaved?: (profil
   return (
     <>
       <PageHeader
-        title="Profile"
+        title="Your developer profile."
+        eyebrow="Profile dossier"
+        annotation={"A living record\nof your journey."}
         sub="Self-reported details. CGPA is user-entered and not verified."
         actions={
           profile && !editing ? (
@@ -248,10 +259,30 @@ export default function Dashboard({ onProfileSaved }: { onProfileSaved?: (profil
                 : "Connect an account to add public repository context."}
             </p>
           </Card>
-          <Card className="stack">
-            <span className="eyebrow">DECLARATIONS</span>
-            <h2>{context?.declarations.length ?? "—"} skill entries</h2>
-            <p>Self-declared familiarity remains separate from assessed evidence.</p>
+          <Card className="stack declared-profile">
+            <h2>Core skills</h2>
+            {context?.declarations.length ? (
+              <ul className="plain">
+                {context.declarations.map((entry) => {
+                  const key =
+                    typeof entry.payload.skill_key === "string"
+                      ? entry.payload.skill_key
+                      : entry.skill_keys[0];
+                  const label =
+                    catalogue.find((skill) => skill.key === key)?.label ?? key?.replaceAll("_", " ");
+                  return (
+                    label && (
+                      <li key={entry.id} className="row between">
+                        <strong>{label}</strong>
+                        {typeof entry.payload.level === "string" && <Badge>{entry.payload.level}</Badge>}
+                      </li>
+                    )
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="muted">No skills declared yet.</p>
+            )}
           </Card>
           <Card className="stack">
             <span className="eyebrow">PROJECT EVIDENCE</span>

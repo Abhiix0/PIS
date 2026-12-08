@@ -1294,3 +1294,135 @@ main h3 {
         text-align: left;
     }
 }
+
+.findings-pair,
+.findings-visuals {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: stretch;
+}
+.findings-pair .card {
+    align-content: start;
+    gap: 10px;
+}
+.strengths h2 {
+    color: var(--ok);
+}
+.growth-areas h2 {
+    color: var(--accent);
+}
+.constellation-layout {
+    display: grid;
+    grid-template-columns: minmax(120px, 1fr) minmax(115px, 0.9fr);
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+}
+.constellation-layout svg {
+    width: 100%;
+    max-height: 240px;
+    font-family: var(--font-mono);
+}
+.constellation-legend li {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    align-items: start;
+    font-size: 13px;
+}
+.constellation-legend li > span,
+.constellation-legend small {
+    color: var(--muted);
+    font: 12px/1.5 var(--font-mono);
+}
+.constellation-legend small,
+.snapshot-timeline small {
+    display: block;
+}
+.snapshot-timeline {
+    align-content: start;
+}
+.snapshot-timeline ol li {
+    border-left: 1px solid var(--ok);
+    padding: 7px 12px;
+    font-family: var(--font-mono);
+}
+.snapshot-timeline small {
+    color: var(--muted);
+}
+.profile-dossier {
+    padding: 18px 22px;
+    background: transparent;
+}
+.profile-monogram {
+    border: 6px solid var(--primary);
+    color: var(--ink);
+    background: #c6ae8e;
+    transform: rotate(-3deg);
+    outline: 1px solid var(--border);
+}
+.profile-identity h2 {
+    font: 600 34px/1.2 var(--font);
+}
+.profile-layout {
+    gap: 10px;
+}
+.profile-layout > .card {
+    align-content: start;
+    gap: 10px;
+}
+.declared-profile li {
+    border-bottom: 1px solid var(--border);
+    padding: 5px 0;
+}
+.system-gear {
+    width: clamp(86px, 13vw, 175px);
+    height: auto;
+    color: var(--accent);
+    margin-inline-end: 14px;
+}
+.settings-list {
+    gap: 10px;
+}
+.settings-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) 12px;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+    color: var(--text);
+    text-decoration: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+.settings-row::-webkit-details-marker {
+    display: none;
+}
+.settings-row:hover {
+    background: var(--surface-raised);
+}
+.settings-row strong {
+    display: block;
+}
+.settings-row small {
+    display: block;
+    color: var(--muted);
+}
+.settings-row svg {
+    color: var(--primary);
+}
+.settings-disclosure[open] > summary > span:last-child {
+    transform: rotate(90deg);
+}
+.settings-body,
+.settings-disclosure .privacy-section {
+    padding: 16px;
+}
+@media (max-width: 760px) {
+    .findings-pair,
+    .findings-visuals {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

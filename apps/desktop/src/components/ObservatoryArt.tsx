@@ -97,3 +97,59 @@ export function Telescope() {
     </svg>
   );
 }
+
+function gearOutline(radius: number, teeth: number) {
+  return Array.from({ length: teeth * 4 }, (_, index) => {
+    const angle = (index * 2 * Math.PI) / (teeth * 4);
+    const edge = radius * (index % 4 === 1 || index % 4 === 2 ? 1 : 0.83);
+    return (Math.cos(angle) * edge).toFixed(2) + "," + (Math.sin(angle) * edge).toFixed(2);
+  }).join(" ");
+}
+
+export function SystemGear() {
+  return (
+    <svg viewBox="0 0 200 140" className="system-gear" aria-hidden="true" fill="none" stroke="currentColor">
+      <g transform="translate(101 72) rotate(-10)">
+        <polygon points={gearOutline(53, 12)} />
+        <circle r="34" />
+        <circle r="28" opacity=".45" />
+        <circle r="11" />
+        <path d="M-69 0H69M0-66V66" strokeDasharray="2 4" />
+      </g>
+      <g transform="translate(156 37) rotate(8)" opacity=".72">
+        <polygon points={gearOutline(25, 8)} />
+        <circle r="12" />
+      </g>
+      <g transform="translate(52 112) rotate(18)" opacity=".72">
+        <polygon points={gearOutline(22, 8)} />
+        <circle r="10" />
+      </g>
+      <path d="M22 25v13m-6-6h12m150 80v12m-6-6h12" opacity=".55" />
+    </svg>
+  );
+}
+
+const settingsPaths = {
+  integrations: "M4 10h5m6 0h5M8 6v8m8-8v8M9 14h6m-3 0v6",
+  privacy: "M7 11V8a5 5 0 0 1 10 0v3m-12 0h14v10H5zm7 4v3",
+  account: "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 10a8 8 0 0 1 16 0",
+  system: "M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6m-5 0v6",
+};
+
+export function SettingsIcon({ name }: { name: keyof typeof settingsPaths }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="26"
+      height="26"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={settingsPaths[name]} />
+    </svg>
+  );
+}
