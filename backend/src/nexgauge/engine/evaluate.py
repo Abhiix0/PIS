@@ -12,11 +12,14 @@ from nexgauge.engine.types import (
     SkillInput,
 )
 
-ENGINE_VERSION = "1.0.0"
+ENGINE_VERSION = "1.0.1"
 _LEVELS = {0: "not_yet_demonstrated", 1: "foundational", 2: "working", 3: "proficient"}
 
 
-def _fresh(at: datetime, now: datetime, days: int) -> bool:
+def _fresh(item: SkillInput, evidence_id: str, at: datetime, now: datetime, days: int) -> bool:
+    reference = next((row for row in item.evidence if row.id == evidence_id), None)
+    if reference is not None and reference.fresh_until is not None:
+        return reference.fresh_until >= now
     return at >= now - timedelta(days=days)
 
 
@@ -26,8 +29,12 @@ def _evaluated(
     """Return capability, status, rule, explanation, and strong-evidence freshness."""
     assessment = item.assessment
     artifact = item.artifact
-    a_fresh = assessment is not None and _fresh(assessment.submitted_at, now, ruleset.assessed_days)
-    c_fresh = artifact is not None and _fresh(artifact.verified_at, now, ruleset.artifact_days)
+    a_fresh = assessment is not None and _fresh(
+        item, assessment.id, assessment.submitted_at, now, ruleset.assessed_days
+    )
+    c_fresh = artifact is not None and _fresh(
+        item, artifact.id, artifact.verified_at, now, ruleset.artifact_days
+    )
     # A heuristic level-3 artifact is bounded to working; only deterministic
     # verified attestations can support proficient.
     artifact_level = None
@@ -58,10 +65,6 @@ def _evaluated(
             explanation = (
                 "Fresh assessment and artifact evidence consistently support working capability."
             )
-        elif artifact_level is not None and assessment.level <= 1 and artifact_level <= 1:
-            level = assessment.level
-            capability, status, rule = _LEVELS[level], "valid", "R4"
-            explanation = "Fresh assessment evidence establishes this capability level."
         else:
             capability, status, rule = _LEVELS[assessment.level], "valid", "R4"
             explanation = "Fresh assessment evidence establishes this capability level."
@@ -128,7 +131,8 @@ def evaluate(
             for e in usable
             if e.strength == "observed_signal" and e.fresh_until is not None and e.fresh_until < now
         ]
-        failed = any(e.availability in {"failed", "unavailable"} for e in item.evidence)
+        failed = any(e.availability == "failed" for e in item.evidence)
+        unavailable = any(e.availability == "unavailable" for e in item.evidence)
         capability, status, rule, explanation, a_fresh, c_fresh = _evaluated(
             item, active_rules, now
         )
@@ -167,6 +171,7 @@ def evaluate(
             )
         if failed and status == "no_evidence":
             status = "collection_failed"
+            explanation = "Evidence collection failed. The skill remains unassessed."
 
         established = capability in set(_LEVELS.values())
         level = next((number for number, name in _LEVELS.items() if name == capability), None)
@@ -230,6 +235,12 @@ def evaluate(
             for e in sorted(item.evidence, key=lambda row: row.id)
         )
         limitations: list[str] = []
+        if item.assessment is not None:
+            limitations.append("Assessment results apply only to the material tested.")
+        if item.artifact is not None:
+            limitations.append(
+                "Verified artifacts support specific criteria within the inspected revision."
+            )
         if declarations:
             limitations.append("Self-reports are declarations, not verified proficiency.")
         if signals:
@@ -242,6 +253,8 @@ def evaluate(
             limitations.append(
                 "A source collection failed; prior evidence was not treated as regression."
             )
+        if unavailable:
+            limitations.append("Unavailable observations do not contribute to current capability.")
         if ceiling_note:
             limitations.append(ceiling_note)
         if calibration_note:

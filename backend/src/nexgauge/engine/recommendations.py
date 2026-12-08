@@ -13,7 +13,7 @@ _ALLOWED_FIELDS = {"skill_label", "module_key", "target_level", "skill_action"}
 
 
 def validate_templates(document: Any, skills: set[str]) -> dict[str, Any]:
-    if not isinstance(document, dict) or document.get("version") != "1.0":
+    if not isinstance(document, dict) or document.get("version") not in ("1.0", "1.1"):
         raise ValueError("Recommendation template version is invalid.")
     types = document.get("types")
     actions = document.get("skill_actions")

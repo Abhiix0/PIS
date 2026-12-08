@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, field_serializer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -75,6 +75,10 @@ class SnapshotRead(BaseModel):
     generated_at: datetime
     findings: list[SkillFindingRead]
     limitations: list[str]
+
+    @field_serializer("generated_at")
+    def serialize_generated_at(self, value: datetime) -> datetime:
+        return value.astimezone(UTC)
 
 
 class SnapshotPage(BaseModel):

@@ -1,4 +1,4 @@
-version: "1.0"
+version: "1.1"
 types:
   assess_first:
     problem: "There is not enough direct assessment evidence for {skill_label}."
@@ -35,7 +35,7 @@ skill_actions:
   BE.reliability: "Add bounded timeout and error handling to a small service flow, then record new evidence."
   DB.modeling: "Model related records with keys and constraints, then record a new assessment or project artifact."
   DB.querying: "Write a join and aggregation for a small dataset, then record a new assessment."
-  DB.transactions_integrity: "Add a transaction boundary and integrity constraint to a sample flow, then record new evidence."
+  DB.transactions_integrity: "Implement a two-write transfer in one transaction. Force the second write to fail, verify both writes roll back, and record a new assessment or project artifact."
   SE.version_control: "Use a feature branch and reviewable pull request, then verify a public project repository."
   SE.testing: "Add focused unit and integration cases and run them in CI, then verify a public project repository."
   SE.delivery: "Add a reproducible build workflow and successful CI run, then verify a public project repository."

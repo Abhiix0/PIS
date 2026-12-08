@@ -135,7 +135,13 @@ def generate(db: Session, user_id: uuid.UUID) -> tuple[AssessmentSnapshot, bool]
         .order_by(SyncRun.started_at.desc())
         .limit(1)
     )
-    failed_sync = latest_sync if latest_sync and latest_sync.status == "failed" else None
+    failed_sync = (
+        latest_sync
+        if latest_sync
+        and latest_sync.status == "failed"
+        and latest_sync.safe_error_code != "github_connection_changed"
+        else None
+    )
     skill_links = db.scalars(
         select(EvidenceSkill)
         .join(EvidenceItem, EvidenceSkill.evidence_id == EvidenceItem.id)
@@ -160,8 +166,6 @@ def generate(db: Session, user_id: uuid.UUID) -> tuple[AssessmentSnapshot, bool]
         mapped: list[Evidence] = []
         raw: list[dict[str, Any]] = []
         for row in linked.get(key, []):
-            if row.source == "synthetic" or row.provenance.get("synthetic") is True:
-                continue
             stale_days = freshness.get(row.strength_class)
             fresh_until = row.fresh_until or (
                 row.collected_at + timedelta(days=int(stale_days)) if stale_days else None
@@ -190,6 +194,13 @@ def generate(db: Session, user_id: uuid.UUID) -> tuple[AssessmentSnapshot, bool]
                     "payload": row.payload,
                     "collected_at": row.collected_at.isoformat(),
                     "fresh_until": fresh_until.isoformat() if fresh_until else None,
+                    "freshness": (
+                        "not_applicable"
+                        if fresh_until is None
+                        else "fresh"
+                        if fresh_until >= now
+                        else "stale"
+                    ),
                 }
             )
         if failed_sync:
@@ -212,9 +223,11 @@ def generate(db: Session, user_id: uuid.UUID) -> tuple[AssessmentSnapshot, bool]
             (
                 row
                 for row in linked.get(key, [])
-                if row.strength_class == "declared" and row.evidence_type == "skill_declaration"
+                if row.strength_class == "declared"
+                and row.evidence_type == "skill_declaration"
+                and row.availability == "available"
             ),
-            key=lambda row: row.collected_at,
+            key=lambda row: (row.collected_at, row.id),
         )
         if declared:
             level = declared[-1].payload.get("level")
@@ -222,8 +235,12 @@ def generate(db: Session, user_id: uuid.UUID) -> tuple[AssessmentSnapshot, bool]
                 declared_level = {"beginner": 1, "intermediate": 2, "advanced": 3}.get(level)
         assessment: AssessmentEvidence | None = None
         assessment_rows = sorted(
-            (row for row in linked.get(key, []) if row.strength_class == "assessed"),
-            key=lambda row: row.collected_at,
+            (
+                row
+                for row in linked.get(key, [])
+                if row.strength_class == "assessed" and row.availability == "available"
+            ),
+            key=lambda row: (row.collected_at, row.id),
         )
         for row in reversed(assessment_rows):
             level = row.payload.get("level")
@@ -239,7 +256,8 @@ def generate(db: Session, user_id: uuid.UUID) -> tuple[AssessmentSnapshot, bool]
         artifact_rows = [
             row
             for row in linked.get(key, [])
-            if row.strength_class == "evaluated_artifact"
+            if row.availability == "available"
+            and row.strength_class == "evaluated_artifact"
             and row.evidence_type == "project_criterion"
             and row.provenance.get("verification_status") == "verified"
             and isinstance(row.payload.get("level"), int)
@@ -262,6 +280,7 @@ def generate(db: Session, user_id: uuid.UUID) -> tuple[AssessmentSnapshot, bool]
                 artifact_is_fresh(row),
                 int(row.payload["level"]),
                 row.collected_at,
+                row.id,
             ),
             reverse=True,
         )
@@ -313,7 +332,9 @@ def generate(db: Session, user_id: uuid.UUID) -> tuple[AssessmentSnapshot, bool]
             module = skill_key.split(".", 1)[0]
             bank_versions.setdefault(module, []).append(bank_version)
     bank_versions = {module: sorted(set(versions)) for module, versions in bank_versions.items()}
+    template_document = _recommendation_templates()
     input_snapshot = {
+        "recommendation_template_version": template_document["version"],
         "direction_key": profile.direction_key if profile else None,
         "taxonomy_version": "1.0",
         "ruleset_version": ruleset_version,
@@ -323,6 +344,9 @@ def generate(db: Session, user_id: uuid.UUID) -> tuple[AssessmentSnapshot, bool]
             input_evidence, key=lambda item: (item.get("id", ""), item.get("sync_id", ""))
         ),
         "failed_github_sync_id": str(failed_sync.id) if failed_sync else None,
+        "partial_github_sync_id": (
+            str(latest_sync.id) if latest_sync and latest_sync.status == "partial" else None
+        ),
     }
     canonical = json.dumps(
         input_snapshot, sort_keys=True, separators=(",", ":"), ensure_ascii=False
@@ -384,12 +408,18 @@ def generate(db: Session, user_id: uuid.UUID) -> tuple[AssessmentSnapshot, bool]
             }
             for f in result.findings
         ],
-        limitations=list(result.limitations),
+        limitations=[
+            *result.limitations,
+            *(
+                ["The latest GitHub sync was partial. Some observations may be unavailable."]
+                if input_snapshot["partial_github_sync_id"]
+                else []
+            ),
+        ],
         generated_at=now,
     )
     db.add(snapshot)
     db.flush()
-    template_document = _recommendation_templates()
     recommendations = generate_recommendations(
         result.findings,
         tuple(row["key"] for row in skills_by_key.values()),

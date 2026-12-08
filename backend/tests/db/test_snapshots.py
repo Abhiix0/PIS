@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -476,3 +476,54 @@ def test_signed_token_release_journey_through_export_and_deletion(identity_clien
     )
     assert deleted.status_code == 204, deleted.text
     assert identity_client.get("/api/v1/me", headers=owner).status_code == 403
+
+
+def test_freshness_boundary_creates_new_snapshot_without_rewriting_history(
+    identity_client, monkeypatch
+):
+    from nexgauge.snapshots import service
+
+    owner = bearer(identity_client, subject="snapshot-freshness")
+    profile = {"display_name": "Freshness Student", "direction_key": "backend"}
+    assert identity_client.put("/api/v1/me/profile", headers=owner, json=profile).status_code == 200
+    user = identity_client.db.query(Profile).filter_by(display_name="Freshness Student").one()
+    now = datetime.now(UTC)
+    expires = now + timedelta(days=1)
+    observation = EvidenceItem(
+        user_id=user.user_id,
+        source="assessment",
+        evidence_type="assessment_result",
+        source_key="test:measured-zero",
+        strength_class="assessed",
+        payload={"level": 0},
+        provenance={},
+        availability="available",
+        collected_at=now,
+        fresh_until=expires,
+    )
+    identity_client.db.add(observation)
+    identity_client.db.flush()
+    identity_client.db.add(EvidenceSkill(evidence_id=observation.id, skill_key="BE.api_design"))
+    identity_client.db.flush()
+    path = "/api/v1/snapshots"
+    initial = identity_client.post(path, headers=owner).json()
+    initial_finding = next(
+        row for row in initial["findings"] if row["skill_key"] == "BE.api_design"
+    )
+    assert initial_finding["gap_status"] == "gap"
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return expires + timedelta(seconds=1)
+
+    monkeypatch.setattr(service, "datetime", Clock)
+    changed = identity_client.post(path, headers=owner)
+    assert changed.status_code == 201
+    latest = changed.json()
+    assert latest["id"] != initial["id"]
+    finding = next(row for row in latest["findings"] if row["skill_key"] == "BE.api_design")
+    assert finding["evidence_status"] == "stale"
+    assert finding["gap_status"] == "unreliable"
+    assert identity_client.post(path, headers=owner).json()["id"] == latest["id"]
+    assert identity_client.get(f"{path}/{initial['id']}", headers=owner).json() == initial
