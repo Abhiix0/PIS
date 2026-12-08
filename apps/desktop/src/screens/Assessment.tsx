@@ -1,5 +1,4 @@
 import { useEffect, useState, type ChangeEvent } from "react";
-import { Link } from "react-router-dom";
 import {
   getAssessmentAttempt,
   getAssessmentAttempts,
@@ -10,6 +9,7 @@ import {
   submitAssessmentAttempt,
   type AssessmentAttempt,
   type AssessmentModule,
+  type SkillFinding,
 } from "../api/v1";
 import { Badge, Button, Card, EmptyState, ErrorState, Loading, PageHeader } from "../components";
 import { friendly } from "./Dashboard";
@@ -120,8 +120,8 @@ export default function Assessment() {
   return (
     <>
       <PageHeader
-        title="Insights dossier"
-        sub="Review evidence-backed capability findings, structured assessments and prioritized next steps. Unknown means insufficient evidence, not low ability."
+        title="Assessments"
+        sub="Review available modules, continue an attempt or revisit your submitted answers."
         actions={
           attempt && (
             <Button variant="ghost" onClick={() => setAttempt(null)}>
@@ -130,29 +130,6 @@ export default function Assessment() {
           )
         }
       />
-      {!attempt && (
-        <div className="grid two insight-shortcuts">
-          <Card className="stack">
-            <span className="eyebrow">ACTION REGISTER</span>
-            <h2>Development plan</h2>
-            <p>
-              Review prioritized actions and record your progress. A self-reported completion is not evidence
-              verification.
-            </p>
-            <Link className="button-link" to="/plan">
-              Open action register
-            </Link>
-          </Card>
-          <Card className="stack">
-            <span className="eyebrow">ASSESSMENT ARCHIVE</span>
-            <h2>Snapshot history</h2>
-            <p>Compare immutable snapshots and see newly collected evidence with its limitations.</p>
-            <Link className="button-link" to="/history">
-              Open snapshot history
-            </Link>
-          </Card>
-        </div>
-      )}
       {error && <ErrorState message={error} onRetry={() => void reload()} />}
       {attempt ? (
         <AttemptView
@@ -213,14 +190,25 @@ export default function Assessment() {
               ))
             )}
           </Card>
-          <SnapshotFindings />
         </>
       )}
     </>
   );
 }
 
-function SnapshotFindings() {
+const findingLabels: Record<
+  SkillFinding["category"],
+  { label: string; tone: "ok" | "info" | "warn" | "neutral" }
+> = {
+  evidence_supported: { label: "Evidence supported", tone: "ok" },
+  declared_unverified: { label: "Declared knowledge", tone: "info" },
+  contextual_signal: { label: "Observed evidence", tone: "info" },
+  insufficient_evidence: { label: "Insufficient evidence", tone: "neutral" },
+  requires_validation: { label: "Requires validation", tone: "warn" },
+  demonstrated_gap: { label: "Supported knowledge gap", tone: "warn" },
+};
+
+export function Findings() {
   const [latest, reload] = useLatest();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -240,19 +228,22 @@ function SnapshotFindings() {
   if (latest.s === "error") return <ErrorState message={latest.message} onRetry={reload} />;
   if (latest.s === "empty")
     return (
-      <Card className="stack">
-        <h2>Career intelligence snapshot</h2>
-        <p>No snapshot exists yet. Generate one to review available evidence and gaps.</p>
-        <Button disabled={busy} onClick={() => void generate()}>
-          {busy ? "Generating…" : "Generate snapshot"}
-        </Button>
-      </Card>
+      <section className="stack">
+        <PageHeader title="What the evidence says." />
+        <Card className="stack">
+          <h2>Career intelligence snapshot</h2>
+          <p>No snapshot exists yet. Generate one to review available evidence and gaps.</p>
+          <Button disabled={busy} onClick={() => void generate()}>
+            {busy ? "Generating…" : "Generate snapshot"}
+          </Button>
+        </Card>
+      </section>
     );
   const { a } = latest;
   return (
     <section className="stack">
       <PageHeader
-        title="Career intelligence snapshot"
+        title="What the evidence says."
         sub={`${a.direction_key?.replaceAll("_", " ") ?? "Direction not selected"} · ${when(a.generated_at)} · engine ${a.engine_version}`}
         actions={
           <Button onClick={() => void generate()} disabled={busy}>
@@ -278,6 +269,27 @@ function SnapshotFindings() {
               Ruleset {a.ruleset_version} · taxonomy {a.taxonomy_version} · digest{" "}
               {a.inputs_digest.slice(0, 12)}
             </p>
+          </Card>
+          <Card className="stack">
+            <h2>Capability evidence matrix</h2>
+            <ul className="evidence-matrix plain">
+              {a.findings.map((finding) => {
+                const { label, tone } = findingLabels[finding.category];
+                return (
+                  <li key={finding.skill_key} className="stack tight">
+                    <strong>{finding.skill_label}</strong>
+                    <span>
+                      <Badge tone={tone}>{label}</Badge>
+                    </span>
+                    {!!finding.stale_evidence_count && (
+                      <span>
+                        <Badge tone="warn">Stale evidence</Badge>
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           </Card>
           {a.findings.map((finding) => (
             <Card className="stack" key={finding.skill_key}>

@@ -5,7 +5,7 @@ import { AppShell, Badge, Button, Card, Loading, PageHeader } from "./components
 import { SessionProvider, useSession } from "./auth/session";
 import type { Native } from "./auth/native";
 import { DEMO } from "./lib/assessment";
-import Assessment from "./screens/Assessment";
+import Assessment, { Findings } from "./screens/Assessment";
 import Dashboard from "./screens/Dashboard";
 import History from "./screens/History";
 import Integrations from "./screens/Integrations";
@@ -46,12 +46,12 @@ function Settings() {
   return (
     <>
       <PageHeader
-        title="Settings notebook"
+        title="System configuration"
         sub="Manage connected sources, account privacy and service access."
       />
-      <div className="settings-grid">
+      <div className="settings-list">
         <Card className="stack">
-          <span className="eyebrow">CONNECTED SOURCE</span>
+          <span className="eyebrow">INTEGRATIONS</span>
           <h2>GitHub</h2>
           <p>
             Connect or update a public username, run a sync, or disconnect and optionally remove imported
@@ -89,6 +89,10 @@ function Settings() {
         </Card>
       </div>
       <Privacy />
+      <Card className="stack">
+        <h2>About NexGauge</h2>
+        <p>Developer Observatory</p>
+      </Card>
     </>
   );
 }
@@ -188,20 +192,21 @@ function AccountGate() {
 
   if (!me.onboarding_complete) return <Onboarding initial={me} onComplete={(updated) => setMe(updated)} />;
 
+  const updateProfile = (profile: Me["profile"]) => setMe((current) => current && { ...current, profile });
   return (
     <AppShell title="NexGauge" nav={NAV} tools={TOOLS} status={<Status />}>
       <Routes>
         <Route path="/overview" element={<Overview profile={me.profile} />} />
         <Route path="/activity" element={<Integrations />} />
         <Route path="/projects" element={<SkillsEvidence />} />
-        <Route path="/insights" element={<Assessment />} />
-        <Route path="/profile" element={<Dashboard />} />
+        <Route path="/insights" element={<Findings />} />
+        <Route path="/profile" element={<Dashboard onProfileSaved={updateProfile} />} />
         <Route path="/integrations" element={<Integrations />} />
         <Route path="/skills" element={<SkillsEvidence />} />
         <Route path="/assessment" element={<Assessment />} />
         <Route path="/plan" element={<Plan />} />
         <Route path="/history" element={<History />} />
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/dashboard" element={<Dashboard onProfileSaved={updateProfile} />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/onboarding" element={<Navigate to="/overview" replace />} />
         <Route path="*" element={<Navigate to="/overview" replace />} />

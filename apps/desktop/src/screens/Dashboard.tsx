@@ -128,7 +128,7 @@ function ProfileForm({ initial, onSaved }: { initial: Profile | null; onSaved: (
   );
 }
 
-export default function Dashboard() {
+export default function Dashboard({ onProfileSaved }: { onProfileSaved?: (profile: Profile) => void } = {}) {
   const [data, setData] = useState<{ profile: Profile | null } | null>(null);
   const [context, setContext] = useState<{
     declarations: Evidence[];
@@ -190,6 +190,7 @@ export default function Dashboard() {
             initial={profile}
             onSaved={(p) => {
               setData({ ...data, profile: p });
+              onProfileSaved?.(p);
               setEditing(false);
             }}
           />
@@ -197,12 +198,24 @@ export default function Dashboard() {
       ) : (
         <div className="profile-layout">
           <Card className="profile-dossier stack">
-            <span className="eyebrow">STUDENT DOSSIER · SELF-REPORTED</span>
-            <h2>{profile.display_name}</h2>
-            <p>
-              {profile.degree_field ?? profile.branch ?? "Field of study not provided"}
-              {profile.institution ? ` · ${profile.institution}` : ""}
-            </p>
+            <div className="profile-identity">
+              <span className="profile-monogram" aria-hidden="true">
+                {profile.display_name
+                  .trim()
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((part) => Array.from(part)[0])
+                  .join("")}
+              </span>
+              <div className="stack tight">
+                <span className="eyebrow">STUDENT DOSSIER · SELF-REPORTED</span>
+                <h2>{profile.display_name}</h2>
+                <p>
+                  {profile.degree_field ?? profile.branch ?? "Field of study not provided"}
+                  {profile.institution ? ` · ${profile.institution}` : ""}
+                </p>
+              </div>
+            </div>
             <div className="profile-detail-grid">
               <div>
                 <span className="eyebrow">CAREER DIRECTION</span>

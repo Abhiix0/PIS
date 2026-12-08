@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SkillFinding, Snapshot } from "../api/v1";
 import { DEMO } from "../lib/assessment";
-import Assessment from "./Assessment";
+import { Findings } from "./Assessment";
 import History from "./History";
 import Overview from "./Overview";
 import Plan from "./Plan";
@@ -72,7 +72,7 @@ const renderRoute = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</Memor
 describe("career intelligence report", () => {
   it("renders an explainable declaration and keeps the gap unknown", async () => {
     serveLatest(snapshot());
-    renderRoute(<Assessment />);
+    renderRoute(<Findings />);
     expect(await screen.findByRole("heading", { name: "API design" })).toBeInTheDocument();
     expect(screen.getByText(/declared only/)).toBeInTheDocument();
     expect(
@@ -98,7 +98,7 @@ describe("career intelligence report", () => {
       return json(snapshot(generated ? "s2" : "s1"));
     });
     vi.stubGlobal("fetch", api);
-    renderRoute(<Assessment />);
+    renderRoute(<Findings />);
     await userEvent.click(await screen.findByRole("button", { name: "Generate snapshot" }));
     expect(api.mock.calls.some((call) => call[1]?.method === "POST")).toBe(true);
   });
@@ -118,7 +118,7 @@ describe("career intelligence report", () => {
 
   it("shows API failures with retry and does not display stale findings", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
-    renderRoute(<Assessment />);
+    renderRoute(<Findings />);
     expect(await screen.findByRole("alert")).toHaveTextContent(/cannot reach the server/i);
     expect(screen.queryByText("API design")).toBeNull();
   });
@@ -144,7 +144,7 @@ describe("career intelligence report", () => {
         ],
       }),
     );
-    renderRoute(<Assessment />);
+    renderRoute(<Findings />);
     expect(await screen.findByText(/status unreliable, difference 2/)).toBeInTheDocument();
     expect(screen.getByText(/1 stale records/)).toBeInTheDocument();
     expect(screen.getByText(/stale · collected/)).toBeInTheDocument();
@@ -152,7 +152,7 @@ describe("career intelligence report", () => {
 
   it("keeps declared knowledge and contextual evidence separate from scores", async () => {
     serveLatest(snapshotWithFinding({ observed_signal_count: 1 }));
-    renderRoute(<Assessment />);
+    renderRoute(<Findings />);
     expect(await screen.findByText(/declared level advanced/)).toBeInTheDocument();
     expect(screen.getByText(/1 current contextual signals/)).toBeInTheDocument();
     expect(

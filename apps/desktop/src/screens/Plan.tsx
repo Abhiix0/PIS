@@ -97,7 +97,7 @@ function RecommendationCard({
 }) {
   return (
     <Card className="stack">
-      <p>
+      <p className="eyebrow">
         Priority {item.priority} · {item.type.replaceAll("_", " ")} · {item.skill_key}
       </p>
       <h3>{item.problem}</h3>
@@ -110,26 +110,28 @@ function RecommendationCard({
       <p>
         {item.evidence_refs.length} supporting evidence reference(s); template {item.template_version}.
       </p>
-      {item.status === "pending" && (
-        <Button disabled={busy} onClick={() => onUpdate(item, "started")}>
-          Start
-        </Button>
-      )}
-      {(item.status === "pending" || item.status === "started") && (
-        <Button disabled={busy} onClick={() => onUpdate(item, "marked_done")}>
-          Mark complete
-        </Button>
-      )}
-      {(item.status === "pending" || item.status === "started") && (
-        <Button disabled={busy} onClick={() => onUpdate(item, "dismissed")}>
-          Dismiss
-        </Button>
-      )}
-      {(item.status === "marked_done" || item.status === "dismissed") && (
-        <Button disabled={busy} onClick={() => onUpdate(item, "reopened")}>
-          Reopen
-        </Button>
-      )}
+      <div className="row">
+        {item.status === "pending" && (
+          <Button disabled={busy} onClick={() => onUpdate(item, "started")}>
+            Start
+          </Button>
+        )}
+        {(item.status === "pending" || item.status === "started") && (
+          <Button disabled={busy} onClick={() => onUpdate(item, "marked_done")}>
+            Mark complete
+          </Button>
+        )}
+        {(item.status === "pending" || item.status === "started") && (
+          <Button variant="ghost" disabled={busy} onClick={() => onUpdate(item, "dismissed")}>
+            Dismiss
+          </Button>
+        )}
+        {(item.status === "marked_done" || item.status === "dismissed") && (
+          <Button disabled={busy} onClick={() => onUpdate(item, "reopened")}>
+            Reopen
+          </Button>
+        )}
+      </div>
       {item.status === "auto_verified" && <p>Verified by later assessment evidence.</p>}
     </Card>
   );

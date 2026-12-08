@@ -21,6 +21,12 @@ export const AppShell = ({ title, nav, tools = [], status, children }: AppShellP
     "/history": "/insights",
     "/dashboard": "/profile",
   };
+  const insightSections = [
+    { to: "/insights", label: "Findings" },
+    { to: "/assessment", label: "Assessments" },
+    { to: "/plan", label: "Development Plan" },
+    { to: "/history", label: "History" },
+  ];
   const current = aliases[location.pathname] ?? location.pathname;
 
   return (
@@ -66,6 +72,15 @@ export const AppShell = ({ title, nav, tools = [], status, children }: AppShellP
         </div>
       </header>
       <main id="main-content" tabIndex={-1}>
+        {current === "/insights" && (
+          <nav className="insight-nav" aria-label="Insights sections">
+            {insightSections.map(({ to, label }) => (
+              <NavLink key={to} to={to} end className="nav-link">
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        )}
         {children}
       </main>
     </div>

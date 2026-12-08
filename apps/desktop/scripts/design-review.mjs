@@ -15,9 +15,9 @@ const pages = [
   ["overview", "/overview", "Overview"],
   ["activity", "/activity", "Activity notebook"],
   ["projects", "/projects", "Project dossiers"],
-  ["insights", "/insights", "Insights dossier"],
+  ["insights", "/insights", "What the evidence says."],
   ["profile", "/profile", "Profile"],
-  ["settings", "/settings", "Settings notebook"],
+  ["settings", "/settings", "System configuration"],
 ];
 const viewports = [
   { name: "1440x900", width: 1440, height: 900 },
@@ -63,7 +63,7 @@ await capture("account-error", `${base}?mock=error`, "Could not load your accoun
 const privacyPage = await capture(
   "settings-privacy",
   new URL("/settings", base).href,
-  "Settings notebook",
+  "System configuration",
   viewports[0],
 );
 await privacyPage.getByRole("heading", { name: "Privacy and your data" }).scrollIntoViewIfNeeded();
@@ -95,8 +95,8 @@ await interaction
   .getByRole("navigation", { name: "Primary" })
   .getByRole("link", { name: "Insights" })
   .click();
-await interaction.getByRole("heading", { name: "Insights dossier" }).waitFor();
-await interaction.getByRole("link", { name: "Open action register" }).click();
+await interaction.getByRole("heading", { name: "What the evidence says." }).waitFor();
+await interaction.getByRole("link", { name: "Development Plan" }).click();
 await interaction.getByRole("heading", { name: "Development plan" }).waitFor();
 await interaction.close();
 await browser.close();
