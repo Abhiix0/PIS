@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 
 export type ShellLink = { to: string; label: string; icon?: string };
@@ -14,6 +14,15 @@ export type AppShellProps = {
 
 export const AppShell = ({ title, nav, tools = [], status, account, children }: AppShellProps) => {
   const location = useLocation();
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    function closeOutside(event: PointerEvent) {
+      const menu = disclosure.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, []);
   const aliases: Record<string, string> = {
     "/integrations": "/activity",
     "/skills": "/projects",
@@ -53,7 +62,17 @@ export const AppShell = ({ title, nav, tools = [], status, account, children }: 
         </nav>
         <div className="shell-actions">
           {tools.length > 0 && (
-            <details key={location.pathname} className="workspace-tools">
+            <details
+              key={location.pathname}
+              ref={disclosure}
+              className="workspace-tools"
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && event.currentTarget.open) {
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector("summary")?.focus();
+                }
+              }}
+            >
               <summary>Workspace tools</summary>
               <nav aria-label="Workspace tools">
                 {status}

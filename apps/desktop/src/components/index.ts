@@ -1,5 +1,7 @@
 import "../styles/base.css";
 import "./components.css";
+import "../styles/shell.css";
+import "../styles/pages.css";
 
 export * from "./AppShell";
 export * from "./Badge";
