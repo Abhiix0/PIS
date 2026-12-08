@@ -8,10 +8,11 @@ export type AppShellProps = {
   nav: ShellLink[];
   tools?: ShellLink[];
   status?: ReactNode;
+  account?: string;
   children: ReactNode;
 };
 
-export const AppShell = ({ title, nav, tools = [], status, children }: AppShellProps) => {
+export const AppShell = ({ title, nav, tools = [], status, account, children }: AppShellProps) => {
   const location = useLocation();
   const aliases: Record<string, string> = {
     "/integrations": "/activity",
@@ -36,11 +37,6 @@ export const AppShell = ({ title, nav, tools = [], status, children }: AppShellP
       </a>
       <header className="shell-header">
         <Link className="brand" to={nav[0]?.to ?? "/overview"} aria-label={`${title} home`}>
-          <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true" fill="none">
-            <circle cx="14" cy="14" r="8" />
-            <ellipse cx="14" cy="14" rx="13" ry="5" transform="rotate(-38 14 14)" />
-            <circle cx="14" cy="14" r="1.5" fill="currentColor" />
-          </svg>
           {title}
         </Link>
         <nav aria-label="Primary" className="primary-nav">
@@ -56,11 +52,11 @@ export const AppShell = ({ title, nav, tools = [], status, children }: AppShellP
           ))}
         </nav>
         <div className="shell-actions">
-          {status}
           {tools.length > 0 && (
             <details key={location.pathname} className="workspace-tools">
               <summary>Workspace tools</summary>
               <nav aria-label="Workspace tools">
+                {status}
                 {tools.map((item) => (
                   <NavLink key={item.to} to={item.to}>
                     {item.label}
@@ -68,6 +64,16 @@ export const AppShell = ({ title, nav, tools = [], status, children }: AppShellP
                 ))}
               </nav>
             </details>
+          )}
+          {account && (
+            <Link
+              className="account-mark"
+              title="Open account profile"
+              aria-label="Open account profile"
+              to="/profile"
+            >
+              {Array.from(account.trim())[0]}
+            </Link>
           )}
         </div>
       </header>

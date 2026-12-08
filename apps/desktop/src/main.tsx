@@ -4,6 +4,9 @@ import { isTauri } from "@tauri-apps/api/core";
 import { MemoryRouter } from "react-router-dom";
 import App from "./App";
 import "@fontsource-variable/inter";
+import "@fontsource-variable/fraunces";
+import "@fontsource-variable/caveat";
+import "@fontsource/ibm-plex-mono/latin-400.css";
 import "./styles/tokens.css";
 import "./components";
 

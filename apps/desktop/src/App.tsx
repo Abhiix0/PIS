@@ -192,7 +192,7 @@ function AccountGate() {
 
   const updateProfile = (profile: Me["profile"]) => setMe((current) => current && { ...current, profile });
   return (
-    <AppShell title="NexGauge" nav={NAV} tools={TOOLS} status={<Status />}>
+    <AppShell title="NexGauge" nav={NAV} tools={TOOLS} status={<Status />} account={me.profile?.display_name}>
       <Routes>
         <Route path="/overview" element={<Overview profile={me.profile} />} />
         <Route path="/activity" element={<Integrations />} />
