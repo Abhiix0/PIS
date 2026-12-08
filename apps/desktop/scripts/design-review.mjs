@@ -34,7 +34,8 @@ async function capture(name, url, heading, viewport, state = "populated") {
     (message) => message.type() === "error" && errors.push(`${name}/${viewport.name}: ${message.text()}`),
   );
   page.on("pageerror", (error) => errors.push(`${name}/${viewport.name}: ${error.message}`));
-  await page.goto(url);
+  const target = new URL(url);
+  await page.goto(new URL(`${target.search}${target.hash}`, base).href, { waitUntil: "domcontentloaded" });
   await page.getByText("Development preview · Sample data").waitFor();
   const path = new URL(url).pathname;
   const pageName = pages.find(([, route]) => route === path)?.[0];
@@ -44,7 +45,7 @@ async function capture(name, url, heading, viewport, state = "populated") {
     await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: label }).click();
   }
   await page.getByRole("heading", { name: heading }).waitFor({ timeout: 10_000 });
-  await page.waitForTimeout(180);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   if (overflow) overflows.push(`${name}/${state}/${viewport.name}`);
   await page.screenshot({ path: join(out, `${name}-${state}-${viewport.name}.png`) });
