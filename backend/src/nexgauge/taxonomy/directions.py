@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
-from typing import TypedDict
+from typing import Any, TypedDict
 
 import yaml  # type: ignore[import-untyped]
 
@@ -16,7 +16,7 @@ class Direction(TypedDict):
 
 
 @lru_cache(maxsize=1)
-def get_directions() -> tuple[Direction, ...]:
+def get_direction_catalog() -> tuple[dict[str, Any], ...]:
     """Read public labels from the same taxonomy document used by the product plan."""
     here = Path(__file__).resolve()
     content_dir = next(
@@ -34,13 +34,20 @@ def get_directions() -> tuple[Direction, ...]:
     directions = document.get("directions") if isinstance(document, dict) else None
     if not isinstance(directions, list):
         raise RuntimeError("The career direction catalog is invalid.")
-    result: list[Direction] = []
+    result: list[dict[str, Any]] = []
     for row in directions:
         if not isinstance(row, dict) or not all(
             isinstance(row.get(key), str) and row[key] for key in ("key", "label", "description")
         ):
             raise RuntimeError("The career direction catalog contains an invalid entry.")
-        result.append({"key": row["key"], "label": row["label"], "description": row["description"]})
+        result.append(row)
     if not result or len({item["key"] for item in result}) != len(result):
         raise RuntimeError("The career direction catalog must contain unique keys.")
     return tuple(result)
+
+
+def get_directions() -> tuple[Direction, ...]:
+    return tuple(
+        Direction(key=row["key"], label=row["label"], description=row["description"])
+        for row in get_direction_catalog()
+    )

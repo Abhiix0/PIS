@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "../api/client";
 import {
   getDeclarations,
@@ -30,12 +30,13 @@ export const friendly = (e: unknown) =>
 export function validate(f: { display_name: string; graduation_year: string; cgpa: string }) {
   const err: Record<string, string> = {};
   if (!f.display_name.trim() || f.display_name.trim().length > 80)
-    err.display_name = "Enter a name (1–100 characters).";
+    err.display_name = "Enter a name (1–80 characters).";
   const y = f.graduation_year.trim();
   if (y && !(/^\d{4}$/.test(y) && +y >= 2000 && +y <= 2100))
     err.graduation_year = "Enter a year between 2000 and 2100.";
   const c = f.cgpa.trim();
-  if (c && !(Number.isFinite(+c) && +c >= 0 && +c <= 10)) err.cgpa = "CGPA must be between 0 and 10.";
+  if (c && !(/^\d+(\.\d{1,2})?$/.test(c) && +c >= 0 && +c <= 10))
+    err.cgpa = "CGPA must be between 0 and 10, with up to two decimal places.";
   return err;
 }
 
@@ -52,6 +53,7 @@ function ProfileForm({ initial, onSaved }: { initial: Profile | null; onSaved: (
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const submission = useRef(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
     setF({ ...f, [k]: e.target.value });
 
@@ -61,9 +63,11 @@ function ProfileForm({ initial, onSaved }: { initial: Profile | null; onSaved: (
 
   async function submit(ev: FormEvent) {
     ev.preventDefault();
+    if (submission.current) return;
     const v = validate(f);
     setErrors(v);
     if (Object.keys(v).length) return;
+    submission.current = true;
     setSaving(true);
     setFailure(null);
     try {
@@ -80,6 +84,7 @@ function ProfileForm({ initial, onSaved }: { initial: Profile | null; onSaved: (
     } catch (e) {
       setFailure(friendly(e)); // the form keeps the user's input so they can retry
     } finally {
+      submission.current = false;
       setSaving(false);
     }
   }

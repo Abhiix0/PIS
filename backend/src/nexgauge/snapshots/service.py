@@ -30,21 +30,7 @@ from nexgauge.evidence.models import EvidenceItem, EvidenceSkill, SyncRun
 from nexgauge.identity.models import User
 from nexgauge.profiles.models import Profile
 from nexgauge.snapshots.models import AssessmentSnapshot, Recommendation, RecommendationProgress
-
-
-def _direction_catalog() -> dict[str, Any]:
-    from pathlib import Path
-
-    module = Path(__file__).resolve()
-    root = next(
-        base
-        for base in (module.parents[3], module.parents[4])
-        if (base / "content/taxonomy/1.0/directions.yaml").is_file()
-    )
-    document = yaml.safe_load(
-        (root / "content/taxonomy/1.0/directions.yaml").read_text(encoding="utf-8")
-    )
-    return cast(dict[str, Any], document)
+from nexgauge.taxonomy.directions import get_direction_catalog
 
 
 def _ruleset() -> dict[str, Any]:
@@ -80,13 +66,9 @@ def generate(db: Session, user_id: uuid.UUID) -> tuple[AssessmentSnapshot, bool]
     # The parent-row lock also serializes callers whose profile is not yet created.
     db.scalar(select(User).where(User.id == user_id).with_for_update())
     profile = db.scalar(select(Profile).where(Profile.user_id == user_id).with_for_update())
-    directions = _direction_catalog()
+    directions = get_direction_catalog()
     direction = next(
-        (
-            row
-            for row in directions["directions"]
-            if profile and row["key"] == profile.direction_key
-        ),
+        (row for row in directions if profile and row["key"] == profile.direction_key),
         None,
     )
     now = datetime.now(UTC)

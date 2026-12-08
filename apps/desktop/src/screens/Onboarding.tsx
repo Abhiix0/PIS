@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { completeOnboarding, getDirections, putProfile, type Direction, type Me } from "../api/v1";
 import { Button, Card, Input, Loading, Select } from "../components";
-import { friendly } from "./Dashboard";
+import { friendly, validate } from "./Dashboard";
 
 export default function Onboarding({ initial, onComplete }: { initial: Me; onComplete: (me: Me) => void }) {
   const [directions, setDirections] = useState<Direction[] | null>(null);
@@ -15,6 +15,7 @@ export default function Onboarding({ initial, onComplete }: { initial: Me; onCom
   const [directionKey, setDirectionKey] = useState(profile?.direction_key ?? "");
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const submission = useRef(false);
   const [fieldError, setFieldError] = useState<string | null>(null);
 
   const loadDirections = useCallback(async () => {
@@ -38,29 +39,23 @@ export default function Onboarding({ initial, onComplete }: { initial: Me; onCom
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (submission.current) return;
     setFailure(null);
     setFieldError(null);
     const year = graduationYear.trim() ? Number(graduationYear) : null;
     const grade = cgpa.trim() ? Number(cgpa) : null;
-    if (!displayName.trim() || displayName.trim().length > 80) {
-      setFieldError("Enter a name up to 80 characters.");
+    const [error] = Object.values(
+      validate({
+        display_name: displayName,
+        graduation_year: graduationYear,
+        cgpa,
+      }),
+    );
+    if (error || !directions?.some((direction) => direction.key === directionKey)) {
+      setFieldError(error ?? "Choose a career direction to continue.");
       return;
     }
-    if (!directionKey) {
-      setFieldError("Choose a career direction to continue.");
-      return;
-    }
-    if (year !== null && (!Number.isInteger(year) || year < 2000 || year > 2100)) {
-      setFieldError("Enter a graduation year between 2000 and 2100.");
-      return;
-    }
-    if (
-      grade !== null &&
-      (!Number.isFinite(grade) || grade < 0 || grade > 10 || !/^\d+(\.\d{1,2})?$/.test(cgpa.trim()))
-    ) {
-      setFieldError("CGPA must be between 0 and 10, with up to two decimal places.");
-      return;
-    }
+    submission.current = true;
     setSaving(true);
     try {
       await putProfile({
@@ -76,6 +71,7 @@ export default function Onboarding({ initial, onComplete }: { initial: Me; onCom
     } catch (error) {
       setFailure(friendly(error));
     } finally {
+      submission.current = false;
       setSaving(false);
     }
   }

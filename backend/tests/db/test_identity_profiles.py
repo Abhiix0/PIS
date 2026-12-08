@@ -203,10 +203,13 @@ def test_profile_updates_direction_validation_and_onboarding_persist(
     assert completed_at
     assert identity_client.get("/api/v1/me", headers=headers).json()["onboarding_complete"] is True
 
-    payload["display_name"] = "Ada Lovelace"
+    payload.update(display_name="Ada Lovelace", direction_key="general_software", cgpa=None)
     updated = identity_client.put("/api/v1/me/profile", headers=headers, json=payload)
     assert updated.status_code == 200
     assert updated.json()["display_name"] == "Ada Lovelace"
+    assert updated.json()["direction_key"] == "general_software"
+    assert updated.json()["cgpa"] is None
+    assert identity_client.get("/api/v1/me", headers=headers).json()["profile"] == updated.json()
     assert updated.json()["onboarding_completed_at"] == completed_at
 
 
