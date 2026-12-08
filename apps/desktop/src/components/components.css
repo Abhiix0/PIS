@@ -886,3 +886,66 @@ main h3 {
         max-height: 180px;
     }
 }
+
+/* Collection notebook and project dossiers */
+.activity-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-4);
+}
+.activity-layout .notebook-section {
+    margin: 0;
+}
+.activity-layout .section-heading .field {
+    max-width: 200px;
+}
+.observation-meter {
+    width: 100%;
+    height: 12px;
+}
+.observation-meter::-webkit-meter-bar {
+    background: var(--surface-raised);
+    border: 0;
+}
+.observation-meter::-webkit-meter-optimum-value {
+    background: var(--ok);
+}
+.project-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 420px) minmax(150px, 220px);
+    gap: var(--space-3);
+}
+.project-dossier {
+    padding: var(--space-4);
+    background: var(--surface-dark);
+    border: 1px solid var(--border);
+    border-inline-start: 2px solid var(--accent);
+}
+.project-dossier h3 {
+    font: 600 26px/1.15 var(--font-display);
+}
+.project-detail {
+    display: grid;
+    gap: 6px;
+    padding-block: 12px;
+    border-block: 1px solid var(--border);
+}
+@media (max-width: 720px) {
+    .activity-layout,
+    .project-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.project-dossier > .row.between,
+.project-detail {
+    width: 100%;
+}
+.project-dossier h4 {
+    margin: 0;
+}
+.project-dossier > p,
+.project-detail > p {
+    max-width: 75ch;
+}

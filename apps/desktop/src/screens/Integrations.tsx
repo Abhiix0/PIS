@@ -9,7 +9,17 @@ import {
   type Integration,
   type SyncRun,
 } from "../api/v1";
-import { Button, Card, EmptyState, ErrorState, Input, Loading, PageHeader, StatusBadge } from "../components";
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Input,
+  Loading,
+  PageHeader,
+  Select,
+  StatusBadge,
+} from "../components";
 import { friendly } from "./Dashboard";
 
 const PROVIDERS = [
@@ -175,6 +185,7 @@ function Provider({
 
 export default function Integrations() {
   const [items, setItems] = useState<Integration[] | null>(null);
+  const [runStatus, setRunStatus] = useState("");
   const [runs, setRuns] = useState<SyncRun[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [n, setN] = useState(0);
@@ -204,6 +215,8 @@ export default function Integrations() {
       />
     );
   if (!items) return <Loading />;
+  const visibleRuns = runs.filter((run) => !runStatus || run.status === runStatus);
+  const maxObservations = Math.max(1, ...runs.map((run) => run.records_created ?? 0));
   return (
     <>
       <PageHeader
@@ -216,55 +229,80 @@ export default function Integrations() {
           hint="Connect an account to give the assessment evidence."
         />
       )}
-      <div className="grid two">
-        {PROVIDERS.map((p) => (
-          <Provider
-            key={p.id}
-            p={p}
-            conn={items.find((i) => i.provider === p.id && i.status !== "disconnected")}
-            reload={reload}
-          />
-        ))}
-      </div>
-      <section className="stack notebook-section" aria-labelledby="activity-log-title">
-        <div className="section-heading">
-          <span className="eyebrow">COLLECTION LOG</span>
-          <h2 id="activity-log-title">Recent sync runs</h2>
-        </div>
-        {!runs.length ? (
-          <EmptyState
-            title="No sync runs yet"
-            hint="Connect a public GitHub account, then start a sync to record observations here."
-          />
-        ) : (
-          <div className="timeline-list">
-            {runs.map((run) => (
-              <Card className="timeline-entry" key={run.id}>
-                <span className="timeline-mark" aria-hidden="true" />
-                <div className="stack tight">
-                  <div className="row between">
-                    <strong>{run.provider} collection</strong>
-                    <StatusBadge status={run.status} />
-                  </div>
-                  <p className="muted">
-                    {run.completed_at ? when(run.completed_at) : "Run in progress"} ·{" "}
-                    {run.records_created ?? 0} observations · {run.records_rejected ?? 0} skipped
-                  </p>
-                  {run.safe_error_code && (
-                    <p className="muted">
-                      {OUTCOME[run.safe_error_code] ?? "Some records were unavailable."}
-                    </p>
-                  )}
-                </div>
-              </Card>
-            ))}
+      <div className="activity-layout">
+        <section className="stack notebook-section" aria-labelledby="activity-log-title">
+          <div className="section-heading">
+            <span className="eyebrow">COLLECTION LOG</span>
+            <h2 id="activity-log-title">Recent sync runs</h2>
+            {runs.length > 0 && (
+              <Select
+                label="Sync status"
+                value={runStatus}
+                onChange={(event) => setRunStatus(event.target.value)}
+              >
+                <option value="">All runs</option>
+                {[...new Set(runs.map((run) => run.status))].map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
+              </Select>
+            )}
           </div>
-        )}
-        <p className="muted">
-          The API exposes bounded public profile and repository observations. It does not collect commit
-          counts, coding hours, streaks or private data.
-        </p>
-      </section>
+          {!runs.length ? (
+            <EmptyState
+              title="No sync runs yet"
+              hint="Connect a public GitHub account, then start a sync to record observations here."
+            />
+          ) : (
+            <div className="timeline-list">
+              {visibleRuns.map((run) => (
+                <Card className="timeline-entry" key={run.id}>
+                  <span className="timeline-mark" aria-hidden="true" />
+                  <div className="stack tight">
+                    <div className="row between">
+                      <strong>{run.provider} collection</strong>
+                      <StatusBadge status={run.status} />
+                    </div>
+                    <p className="muted">
+                      {run.completed_at ? when(run.completed_at) : "Run in progress"} ·{" "}
+                      {run.records_created ?? 0} observations · {run.records_rejected ?? 0} skipped
+                    </p>
+                    {run.records_created !== null && (
+                      <meter
+                        className="observation-meter"
+                        min={0}
+                        max={maxObservations}
+                        value={run.records_created}
+                        aria-label={`${run.records_created} observations imported during this run`}
+                      />
+                    )}
+                    {run.safe_error_code && (
+                      <p className="muted">
+                        {OUTCOME[run.safe_error_code] ?? "Some records were unavailable."}
+                      </p>
+                    )}
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+          <p className="muted">
+            Bars show observations imported during each sync, relative to the largest recorded collection.
+            Daily contribution history and coding time are unavailable.
+          </p>
+        </section>
+        <div className="activity-source">
+          {PROVIDERS.map((p) => (
+            <Provider
+              key={p.id}
+              p={p}
+              conn={items.find((i) => i.provider === p.id && i.status !== "disconnected")}
+              reload={reload}
+            />
+          ))}
+        </div>
+      </div>
     </>
   );
 }

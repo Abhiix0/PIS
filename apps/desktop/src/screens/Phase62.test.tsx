@@ -133,6 +133,10 @@ it("the run button is reachable by keyboard and activates with Enter", async () 
   );
   const run = await screen.findByRole("button", { name: "Generate new snapshot" });
   await userEvent.tab();
+  expect(screen.getByRole("link", { name: "Open project dossiers" })).toHaveFocus();
+  await userEvent.tab();
+  expect(screen.getByRole("link", { name: "Review insights and actions" })).toHaveFocus();
+  await userEvent.tab();
   expect(run).toHaveFocus();
   await userEvent.keyboard("{Enter}");
   expect(f.mock.calls.some((c) => c[1]?.method === "POST")).toBe(true);
