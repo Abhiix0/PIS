@@ -1,6 +1,6 @@
 """Reusable declarative mixins.
 
-Conventions (MVP_PLAN.md section 24): primary keys are `uuid` with
+Conventions (docs/PRODUCT_SPEC.md section 24): primary keys are `uuid` with
 `gen_random_uuid()` server default; timestamps are `timestamptz` UTC; `updated_at`
 exists only on mutable tables.
 """
