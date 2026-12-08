@@ -94,15 +94,15 @@ class PublicGitHubVerifier:
                     raise ProjectCheckFailure("github_rate_limited")
                 if response.status_code == 404:
                     raise ProjectCheckFailure("github_repository_unavailable")
-                if response.status_code >= 500:
-                    raise ProjectCheckFailure("github_unavailable")
-                if response.status_code >= 400:
+                if not response.is_success:
                     raise ProjectCheckFailure("github_unavailable")
                 body = bytearray()
                 for chunk in response.iter_bytes():
-                    body.extend(chunk)
-                    if len(body) > MAX_API_BODY_BYTES:
+                    if time.monotonic() >= self.deadline:
+                        raise ProjectCheckFailure("github_timeout")
+                    if len(body) + len(chunk) > MAX_API_BODY_BYTES:
                         raise ProjectCheckFailure("github_response_too_large")
+                    body.extend(chunk)
         except ProjectCheckFailure:
             raise
         except httpx.TimeoutException:

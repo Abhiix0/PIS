@@ -13,6 +13,7 @@ import yaml  # type: ignore[import-untyped]
 
 from nexgauge.evidence.catalog import get_skills
 
+MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 API = "https://api.github.com"
 SIGNAL_RULES_VERSION = "github-tree-signals/1.0"
 SIGNALS = {
@@ -122,7 +123,8 @@ def _get(client: httpx.Client, url: str, deadline: float) -> httpx.Response:
         if remaining <= 0:
             raise GitHubFailure("github_unavailable")
         try:
-            response = client.get(
+            with client.stream(
+                "GET",
                 url,
                 timeout=httpx.Timeout(
                     connect=min(3.0, remaining),
@@ -130,7 +132,21 @@ def _get(client: httpx.Client, url: str, deadline: float) -> httpx.Response:
                     write=min(3.0, remaining),
                     pool=min(3.0, remaining),
                 ),
-            )
+            ) as upstream:
+                body = bytearray()
+                if upstream.is_success:
+                    for chunk in upstream.iter_bytes(chunk_size=65536):
+                        if (
+                            time.monotonic() >= deadline
+                            or len(body) + len(chunk) > MAX_RESPONSE_BYTES
+                        ):
+                            raise GitHubFailure("github_unavailable")
+                        body.extend(chunk)
+                response = httpx.Response(
+                    upstream.status_code,
+                    headers={k: v for k, v in upstream.headers.items() if k != "content-encoding"},
+                    content=bytes(body),
+                )
         except httpx.TimeoutException:
             if attempt < 2:
                 time.sleep(min(0.15 * (attempt + 1), max(0, deadline - time.monotonic())))
@@ -154,7 +170,7 @@ def _get(client: httpx.Client, url: str, deadline: float) -> httpx.Response:
         if response.status_code >= 500 and attempt < 2:
             time.sleep(min(0.15 * (attempt + 1), max(0, deadline - time.monotonic())))
             continue
-        if response.status_code >= 400:
+        if not response.is_success:
             raise GitHubFailure("github_unavailable")
         try:
             response.json()
@@ -179,11 +195,17 @@ def collect(username: str) -> tuple[dict[str, Any], list[dict[str, Any]], int]:
         repos: list[Any] = []
         pagination_limited = False
         for page in range(1, 6):
-            repos_resp = _get(
-                client,
-                f"{API}/users/{username}/repos?type=owner&sort=pushed&per_page=100&page={page}",
-                deadline,
-            )
+            try:
+                repos_resp = _get(
+                    client,
+                    f"{API}/users/{username}/repos?type=owner&sort=pushed&per_page=100&page={page}",
+                    deadline,
+                )
+            except GitHubFailure:
+                if not repos:
+                    raise
+                pagination_limited = True
+                break
             page_items = repos_resp.json()
             if not isinstance(page_items, list):
                 raise GitHubFailure("github_malformed")
@@ -195,8 +217,15 @@ def collect(username: str) -> tuple[dict[str, Any], list[dict[str, Any]], int]:
                 pagination_limited = True
         repo_evidence: list[dict[str, Any]] = []
         partial = pagination_limited
-        owned = [repo for repo in repos if isinstance(repo, dict) and not repo.get("fork")][:8]
-        for repo in owned:
+        owned = {
+            repo["full_name"].casefold(): repo
+            for repo in reversed(repos)
+            if isinstance(repo, dict)
+            and isinstance(repo.get("full_name"), str)
+            and not repo.get("fork")
+        }
+        owned_repositories = list(reversed(owned.values()))[:8]
+        for repo in owned_repositories:
             name, branch = repo.get("full_name"), repo.get("default_branch")
             if not isinstance(name, str) or not isinstance(branch, str):
                 partial = True
@@ -213,6 +242,7 @@ def collect(username: str) -> tuple[dict[str, Any], list[dict[str, Any]], int]:
                 "pushed_at": repo.get("pushed_at"),
                 "default_branch": branch,
                 "is_fork": False,
+                "archived": repo.get("archived"),
             }
             repo_evidence.append(
                 {"type": "github_repository", "key": f"repo:{name}", "payload": base, "skills": []}

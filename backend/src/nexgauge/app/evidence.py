@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import json
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from nexgauge.core.db import get_session
@@ -178,6 +180,23 @@ def integrations(
     return {"items": [IntegrationRead.model_validate(row) for row in rows]}
 
 
+def _invalidate_github(db: Session, integration: Integration) -> None:
+    db.execute(
+        update(SyncRun)
+        .where(SyncRun.integration_id == integration.id, SyncRun.status == "running")
+        .values(
+            status="failed",
+            safe_error_code="github_connection_changed",
+            completed_at=datetime.now(UTC),
+        )
+    )
+    db.execute(
+        update(EvidenceItem)
+        .where(EvidenceItem.user_id == integration.user_id, EvidenceItem.source == "github")
+        .values(availability="unavailable")
+    )
+
+
 @router.put("/integrations/github", response_model=IntegrationRead)
 def connect_github(
     payload: ConnectGitHub,
@@ -190,7 +209,18 @@ def connect_github(
             headers={"Accept": "application/vnd.github+json", "User-Agent": "NexGauge/2.0"},
             follow_redirects=False,
         ) as client:
-            response = client.get(f"https://api.github.com/users/{payload.username}")
+            deadline = time.monotonic() + 12
+            with client.stream(
+                "GET", f"https://api.github.com/users/{payload.username}"
+            ) as response:
+                raw = bytearray()
+                if response.is_success:
+                    for chunk in response.iter_bytes(chunk_size=8192):
+                        if time.monotonic() >= deadline or len(raw) + len(chunk) > 262144:
+                            raise UpstreamUnavailableError(
+                                "GitHub profile response exceeded its limits."
+                            )
+                        raw.extend(chunk)
         if response.status_code == 404:
             raise HTTPException(status_code=422, detail="GitHub account was not found.")
         if (
@@ -203,11 +233,11 @@ def connect_github(
                 "GitHub rate limit reached.",
                 retry_after=int(retry_after) if retry_after and retry_after.isdigit() else None,
             )
-        if response.status_code >= 400:
+        if not response.is_success:
             raise UpstreamUnavailableError("GitHub profile could not be checked.")
         try:
-            github_profile = response.json()
-        except ValueError:
+            github_profile = json.loads(raw)
+        except (ValueError, UnicodeDecodeError):
             raise UpstreamUnavailableError("GitHub returned an invalid profile.") from None
         if not isinstance(github_profile, dict):
             raise UpstreamUnavailableError("GitHub returned an invalid profile.")
@@ -230,6 +260,9 @@ def connect_github(
         )
         db.add(row)
     else:
+        if row.external_username.casefold() != canonical_username.casefold():
+            _invalidate_github(db, row)
+            row.last_attempt_at = row.last_success_at = None
         row.external_username, row.status = canonical_username, "connected"
     db.flush()
     return row
@@ -248,6 +281,7 @@ def disconnect_github(
     )
     if row is None:
         return Response(status_code=204)
+    _invalidate_github(db, row)
     row.status = "disconnected"
     if delete_data:
         db.query(EvidenceItem).filter(
@@ -275,9 +309,13 @@ def sync_github(
     running = db.scalar(
         select(SyncRun).where(SyncRun.integration_id == integration.id, SyncRun.status == "running")
     )
-    if running:
-        raise ConflictError("A GitHub synchronization is already running.")
     now = datetime.now(UTC)
+    if running:
+        if now - running.started_at < timedelta(minutes=15):
+            raise ConflictError("A GitHub synchronization is already running.")
+        running.status = "failed"
+        running.safe_error_code = "abandoned"
+        running.completed_at = now
     if integration.last_attempt_at and now - integration.last_attempt_at < timedelta(minutes=15):
         raise RateLimitError(
             "A synchronization was attempted recently. Try again after the cooldown.",
@@ -292,17 +330,25 @@ def sync_github(
     integration.last_attempt_at = now
     db.add(run)
     db.flush()
+    integration_id, run_id, username = integration.id, run.id, integration.external_username
     db.commit()  # persist lock/run state before making bounded upstream requests
+
+    def finalize() -> tuple[Integration, SyncRun]:
+        current_integration = db.get(Integration, integration_id, with_for_update=True)
+        current_run = db.get(SyncRun, run_id, populate_existing=True)
+        if (
+            current_integration is None
+            or current_run is None
+            or current_run.status != "running"
+            or current_integration.status != "connected"
+        ):
+            raise ConflictError("The GitHub connection changed while synchronization was running.")
+        return current_integration, current_run
+
     try:
-        profile, records, partial = collect(integration.external_username)
+        profile, records, partial = collect(username)
     except GitHubFailure as exc:
-        current_run = db.get(SyncRun, run.id)
-        current_integration = db.get(Integration, integration.id)
-        if current_run is None or current_integration is None:
-            raise UpstreamUnavailableError(
-                "GitHub synchronization state could not be finalized."
-            ) from None
-        run, integration = current_run, current_integration
+        _, run = finalize()
         run.status, run.safe_error_code, run.completed_at = "failed", exc.code, datetime.now(UTC)
         db.commit()
         if exc.code == "github_rate_limited":
@@ -315,12 +361,7 @@ def sync_github(
             "GitHub synchronization failed; existing evidence was retained."
         ) from None
     except Exception:
-        current_run = db.get(SyncRun, run.id)
-        if current_run is None:
-            raise UpstreamUnavailableError(
-                "GitHub synchronization state could not be finalized."
-            ) from None
-        run = current_run
+        _, run = finalize()
         run.status, run.safe_error_code, run.completed_at = (
             "failed",
             "github_unavailable",
@@ -328,11 +369,8 @@ def sync_github(
         )
         db.commit()
         raise
-    current_run = db.get(SyncRun, run.id)
-    current_integration = db.get(Integration, integration.id)
-    if current_run is None or current_integration is None:
-        raise UpstreamUnavailableError("GitHub synchronization state could not be finalized.")
-    run, integration = current_run, current_integration
+    integration, run = finalize()
+    records = list(records)
     stamp = datetime.now(UTC)
     records.insert(
         0,
@@ -357,6 +395,7 @@ def sync_github(
             "skills": [],
         },
     )
+    provenance = {"provider": "github_public_api", "sync_run_id": str(run.id), "username": username}
     for item in records:
         prior = db.scalar(
             select(EvidenceItem).where(
@@ -365,9 +404,10 @@ def sync_github(
             )
         )
         if prior:
+            prior.availability = "available"
             prior.payload, prior.provenance, prior.collected_at, prior.fresh_until = (
                 item["payload"],
-                {"provider": "github_public_api", "sync_run_id": str(run.id)},
+                provenance,
                 stamp,
                 stamp + timedelta(days=30),
             )
@@ -379,7 +419,11 @@ def sync_github(
                 source_key=f"github:{item['key']}",
                 evidence_type=item["type"],
                 strength_class="observed_signal",
-                provenance={"provider": "github_public_api", "sync_run_id": str(run.id)},
+                provenance={
+                    "provider": "github_public_api",
+                    "sync_run_id": str(run.id),
+                    "username": username,
+                },
                 payload=item["payload"],
                 availability="available",
                 collected_at=stamp,
@@ -394,7 +438,8 @@ def sync_github(
     run.records_rejected = 0
     run.safe_error_code = "partial_result" if partial else None
     run.completed_at = stamp
-    integration.last_success_at = stamp
+    if not partial:
+        integration.last_success_at = stamp
     integration.status = "connected"
     db.commit()
     db.refresh(run)

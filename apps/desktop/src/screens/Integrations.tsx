@@ -31,6 +31,7 @@ export const OUTCOME: Record<string, string> = {
   github_user_not_found: "That public GitHub account was not found. Check the username.",
   github_rate_limited:
     "GitHub is rate-limiting requests. Try again after the indicated cooldown; existing data is kept.",
+  github_connection_changed: "The GitHub connection changed before this sync finished.",
   github_unavailable: "GitHub could not be reached. Existing evidence is kept; try again later.",
   github_malformed: "GitHub returned data that NexGauge could not read. Existing evidence is kept.",
   malformed: "The provider returned data we could not read. Your earlier data is kept.",
@@ -46,7 +47,7 @@ export const describeRun = (r: SyncRun) =>
   r.status === "succeeded"
     ? `Sync finished: ${r.records_created ?? 0} records imported.`
     : r.status === "partial"
-      ? `Sync partly succeeded: ${r.records_created ?? 0} imported, ${r.records_rejected ?? 0} rejected. ${OUTCOME[r.safe_error_code ?? ""] ?? ""}`
+      ? `Sync partly succeeded: ${r.records_created ?? 0} observations saved. ${OUTCOME[r.safe_error_code ?? ""] ?? ""}`
       : `Sync failed. ${OUTCOME[r.safe_error_code ?? ""] ?? "Unexpected error; try again."}`;
 
 const when = (t: string | null) => (t ? new Date(t).toLocaleString() : "never");

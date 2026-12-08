@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
+import httpx
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
@@ -69,15 +71,6 @@ def identity_client(monkeypatch: pytest.MonkeyPatch, signing_keys) -> Iterator[T
     engine.dispose()
 
 
-class _GitHubResponse:
-    status_code = 200
-    headers: dict[str, str] = {}
-
-    @staticmethod
-    def json():
-        return {"login": "octocat", "public_repos": 1}
-
-
 class _GitHubClient:
     def __enter__(self):
         return self
@@ -85,8 +78,9 @@ class _GitHubClient:
     def __exit__(self, *_args):
         return None
 
-    def get(self, _url: str):
-        return _GitHubResponse()
+    @contextmanager
+    def stream(self, _method, url):
+        yield httpx.Response(200, json={"login": url.rsplit("/", 1)[1], "public_repos": 1})
 
 
 def test_evidence_routes_require_auth(identity_client: TestClient):
@@ -489,3 +483,34 @@ def test_github_username_validation(identity_client: TestClient, username: str):
         json={"username": username},
     )
     assert response.status_code == 422
+
+
+def test_switching_github_accounts_invalidates_old_evidence_and_pending_runs(
+    identity_client, monkeypatch
+):
+    headers = bearer(identity_client, subject="github-switch-owner")
+    monkeypatch.setattr(evidence_api.httpx, "Client", lambda **_: _GitHubClient())
+    url = "/api/v1/integrations/github"
+    assert (
+        identity_client.put(url, headers=headers, json={"username": "octocat"}).status_code == 200
+    )
+    monkeypatch.setattr(evidence_api, "collect", lambda username: ({"login": username}, [], 0))
+    assert identity_client.post(f"{url}/sync", headers=headers).status_code == 200
+    integration = identity_client.db.query(evidence_api.Integration).one()
+    pending = evidence_api.SyncRun(
+        integration_id=integration.id,
+        user_id=integration.user_id,
+        provider="github",
+        status="running",
+    )
+    identity_client.db.add(pending)
+    identity_client.db.flush()
+    response = identity_client.put(url, headers=headers, json={"username": "hubot"})
+    assert response.status_code == 200
+    assert response.json()["last_success_at"] is None
+    previous = identity_client.get("/api/v1/evidence?source=github", headers=headers).json()
+    assert previous[0]["availability"] == "unavailable"
+    assert previous[0]["provenance"]["username"] == "octocat"
+    identity_client.db.refresh(pending)
+    assert pending.status == "failed"
+    assert pending.safe_error_code == "github_connection_changed"

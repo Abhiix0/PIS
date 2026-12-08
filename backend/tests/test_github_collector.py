@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 import httpx
 import pytest
 
@@ -20,9 +22,10 @@ class FakeClient:
     def __exit__(self, *_args):
         return None
 
-    def get(self, url: str, **_kwargs) -> httpx.Response:
+    @contextmanager
+    def stream(self, _method: str, url: str, **_kwargs):
         self.urls.append(url)
-        return self.responder(url)
+        yield self.responder(url)
 
 
 def response(url: str, payload, *, status: int = 200, headers: dict[str, str] | None = None):
@@ -139,3 +142,13 @@ def test_signal_detection_avoids_near_match_names():
     assert github.detected_signals(
         [".circleci/config.yml", "src/tests/test_api.py", "service.Dockerfile", "schema.sql"]
     ) == {"repo_has_ci", "repo_has_tests", "repo_has_dockerfile", "repo_has_migrations"}
+
+
+def test_collector_rejects_oversized_response(monkeypatch):
+    monkeypatch.setattr(github, "MAX_RESPONSE_BYTES", 8)
+    monkeypatch.setattr(github.httpx, "Client", FakeClient)
+    monkeypatch.setattr(
+        FakeClient, "responder", staticmethod(lambda url: response(url, {"login": "octocat"}))
+    )
+    with pytest.raises(github.GitHubFailure):
+        github.collect("octocat")
