@@ -78,14 +78,20 @@ export default function History() {
               <p>
                 {comparison.comparable
                   ? "Snapshots are comparable."
-                  : "Some version differences limit comparison."}
+                  : "Differences in assessment context limit comparison."}
               </p>
               <ul>
                 {comparison.skills
                   .filter((skill) => skill.label !== "unchanged")
                   .map((skill) => (
                     <li key={skill.skill_key}>
-                      {skill.skill_label}: {skill.label.replaceAll("_", " ")} — {skill.reason}
+                      {skill.skill_label}:{" "}
+                      {skill.label === "improved"
+                        ? "higher evidence-supported finding"
+                        : skill.label === "regressed"
+                          ? "lower assessed finding"
+                          : skill.label.replaceAll("_", " ")}{" "}
+                      — {skill.reason}
                     </li>
                   ))}
               </ul>

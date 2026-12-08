@@ -29,3 +29,15 @@ RustSec's six remaining warnings cover unmaintained transitive crates chrono, pr
 Verification passed 110 backend tests, 113 frontend tests, Rust callback tests, browser smoke, production mock-isolation, backend and desktop static checks, and health, readiness, authorization preflights, and schema drift on isolated services. PostgreSQL fixtures exercised authentication, provisioning, ownership, and revocation using signed test tokens.
 
 The Windows NSIS build completed. The packaged app launched in WebView2 at `http://tauri.localhost`, reached the isolated API (health 200, anonymous protected request 401), and displayed the expected Google configuration error. Production CORS accepted the explicit Tauri origin and rejected the development and unauthorized origins.
+
+## F03 product functionality
+
+- **F03A:** Unified profile validation and career direction lookup. PostgreSQL tests verify onboarding, profile edits, and ownership. Taxonomy tests verify all 12 skill keys and both career mappings.
+- **F03B:** GitHub account changes invalidate pending runs and mark prior observations unavailable. Failed syncs retain evidence. GitHub reads are bounded and reject redirects. The live public collector smoke returned six records for octocat.
+- **F03C:** Reviewed all 72 draft items and corrected 11. Draft version 1.1 remains pending owner approval. Discovery and attempt creation use the same bank coverage checks. See the [content approval procedure](docs/ops/content.md).
+- **F03D:** Freshness transitions invalidate snapshot reuse while preserving prior results. Findings explain assessment and artifact limitations. Template 1.1 adds a transaction rollback exercise. Engine behavior is versioned as 1.0.1.
+- **F03E:** Historical comparisons distinguish changed evidence from changes in assessment context. The signed-token PostgreSQL journey includes fixture assessment submission, action completion, reassessment, reload, export, deletion, and account isolation. Full backend verification passed 116 tests, fresh migrations, schema drift, Ruff, mypy, and import contracts.
+
+Final desktop verification passed 113 Vitest tests, one Rust test, Playwright preview, production mock isolation, and the NSIS build. The packaged WebView reached the isolated API and received a 401 on an anonymous protected request. Docker startup, readiness, CORS, and schema drift passed. npm and Python audits reported no known vulnerabilities. RustSec reported six existing warnings and no vulnerabilities. Redacted Git scans found no leaks.
+
+External gates remain live Google login, production assessment approval, durable hosting, signing, and clean-machine release verification.

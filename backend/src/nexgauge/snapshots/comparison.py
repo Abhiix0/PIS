@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-_LEVELS = {"foundational": 1, "working": 2, "proficient": 3}
+_LEVELS = {"not_yet_demonstrated": 0, "foundational": 1, "working": 2, "proficient": 3}
 _STRONG = {"assessed", "evaluated_artifact"}
 
 
@@ -80,7 +80,14 @@ def compare_snapshots(earlier: Any, later: Any, taxonomy_order: tuple[str, ...])
     after_banks = _bank_versions(later)
     taxonomy_compatible = earlier.taxonomy_version == later.taxonomy_version
     rules_compatible = earlier.ruleset_version == later.ruleset_version
-    order = [key for key in taxonomy_order if key in before or key in after]
+    direction_compatible = earlier.direction_key == later.direction_key
+    engine_compatible = earlier.engine_version == later.engine_version
+    context_compatible = (
+        taxonomy_compatible and rules_compatible and direction_compatible and engine_compatible
+    )
+    present = before.keys() | after.keys()
+    order = [key for key in taxonomy_order if key in present]
+    order.extend(sorted(present - set(taxonomy_order)))
     comparisons: list[dict[str, Any]] = []
     for key in order:
         old = before.get(key)
@@ -91,11 +98,11 @@ def compare_snapshots(earlier: Any, later: Any, taxonomy_order: tuple[str, ...])
         if old is None or new is None:
             label = "not_comparable"
             reason = "This skill is present in only one snapshot."
-        elif not taxonomy_compatible or not rules_compatible or not bank_compatible:
+        elif not context_compatible or not bank_compatible:
             label = "not_comparable"
             reason = (
-                "Taxonomy, ruleset or relevant assessment bank versions differ "
-                "without a rename mapping."
+                "Career direction, engine, taxonomy, ruleset, or assessment content changed."
+                " Review the evidence changes without comparing capability levels."
             )
         else:
             old_level = _LEVELS.get(str(old.get("capability")))
@@ -150,7 +157,10 @@ def compare_snapshots(earlier: Any, later: Any, taxonomy_order: tuple[str, ...])
                 reason = (
                     f"Confidence changed from {old.get('confidence')} to {new.get('confidence')}."
                 )
-            elif {row.get("id") for row in _refs(old)} != {row.get("id") for row in _refs(new)}:
+            elif old.get("declared_level") != new.get("declared_level"):
+                label = "status_changed"
+                reason = "The self-reported familiarity changed."
+            elif _refs(old) != _refs(new):
                 label = "new_evidence_only"
                 reason = "Evidence references changed without an established capability change."
             else:
@@ -180,13 +190,13 @@ def compare_snapshots(earlier: Any, later: Any, taxonomy_order: tuple[str, ...])
     return {
         "from_snapshot_id": earlier.id,
         "to_snapshot_id": later.id,
-        "comparable": taxonomy_compatible and rules_compatible and before_banks == after_banks,
+        "comparable": context_compatible and before_banks == after_banks,
         "disclosures": [
             "GitHub signals are contextual evidence and are never counted as capability "
             "improvement.",
             "Manual completion is self-reported; only auto_verified records indicate "
             "a completion rule was met.",
-            "Career-direction targets are reference points and are not hiring criteria.",
+            "Changes describe the evidence and findings recorded at generation time.",
         ],
         "skills": comparisons,
     }

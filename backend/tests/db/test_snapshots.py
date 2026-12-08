@@ -338,6 +338,7 @@ def test_signed_token_release_journey_through_export_and_deletion(identity_clien
     """Exercise the owned account journey with deterministic provider responses."""
     from nexgauge.app import evidence as evidence_api
     from nexgauge.app import projects as projects_api
+    from tests.db.test_assessments import add_pf_bank
     from tests.db.test_evidence import _GitHubClient
 
     owner = bearer(identity_client, subject="release-journey-owner")
@@ -433,6 +434,24 @@ def test_signed_token_release_journey_through_export_and_deletion(identity_clien
     )
     assert verified.status_code == 200, verified.text
 
+    add_pf_bank(identity_client)
+    attempt = identity_client.post("/api/v1/assessment-modules/PF/attempts", headers=owner)
+    assert attempt.status_code == 201, attempt.text
+    attempt_id = attempt.json()["id"]
+    assert (
+        identity_client.get(f"/api/v1/attempts/{attempt_id}", headers=stranger).status_code == 404
+    )
+    for item in attempt.json()["items"]:
+        answer = identity_client.put(
+            f"/api/v1/attempts/{attempt_id}/responses/{item['id']}",
+            headers=owner,
+            json={"response": "b"},
+        )
+        assert answer.status_code == 200, answer.text
+    result = identity_client.post(f"/api/v1/attempts/{attempt_id}/submit", headers=owner)
+    assert result.status_code == 200, result.text
+    assert all(row["level"] == 2 for row in result.json()["results"])
+
     snapshot = identity_client.post("/api/v1/snapshots", headers=owner)
     assert snapshot.status_code == 201, snapshot.text
     recommendations = identity_client.get(
@@ -446,6 +465,12 @@ def test_signed_token_release_journey_through_export_and_deletion(identity_clien
         json={"event": "started", "note": "Begin with the API walkthrough."},
     )
     assert progress.status_code == 200, progress.text
+    completion = identity_client.post(
+        f"/api/v1/recommendations/{selected['id']}/progress",
+        headers=owner,
+        json={"event": "marked_done"},
+    )
+    assert completion.status_code == 200 and completion.json()["status"] == "marked_done"
     assert identity_client.get("/api/v1/recommendations", headers=stranger).status_code == 404
 
     changed = identity_client.put(
@@ -462,6 +487,25 @@ def test_signed_token_release_journey_through_export_and_deletion(identity_clien
     )
     assert compared.status_code == 200 and compared.json()["comparable"]
 
+    assert any(
+        row["skill_key"] == "BE.api_design" and row["label"] == "status_changed"
+        for row in compared.json()["skills"]
+    )
+    assert any(
+        row["recommendation_id"] == selected["id"]
+        for row in compared.json()["completed_recommendations"]
+    )
+    identity_client.db.expire_all()
+    assert identity_client.get("/api/v1/me", headers=owner).json()["onboarding_complete"]
+    assert (
+        identity_client.get(f"/api/v1/attempts/{attempt_id}", headers=owner).json()["status"]
+        == "submitted"
+    )
+    assert (
+        identity_client.get("/api/v1/snapshots/latest", headers=owner).json()["id"]
+        == later.json()["id"]
+    )
+
     exported = identity_client.get("/api/v1/me/export", headers=owner)
     assert exported.status_code == 200
     assert "Release Journey Student" in exported.text
@@ -476,6 +520,8 @@ def test_signed_token_release_journey_through_export_and_deletion(identity_clien
     )
     assert deleted.status_code == 204, deleted.text
     assert identity_client.get("/api/v1/me", headers=owner).status_code == 403
+    assert identity_client.get(f"/api/v1/attempts/{attempt_id}", headers=owner).status_code == 403
+    assert identity_client.get("/api/v1/me", headers=stranger).status_code == 200
 
 
 def test_freshness_boundary_creates_new_snapshot_without_rewriting_history(
@@ -527,3 +573,20 @@ def test_freshness_boundary_creates_new_snapshot_without_rewriting_history(
     assert finding["gap_status"] == "unreliable"
     assert identity_client.post(path, headers=owner).json()["id"] == latest["id"]
     assert identity_client.get(f"{path}/{initial['id']}", headers=owner).json() == initial
+
+
+def test_direction_change_discloses_comparison_limit_and_retains_prior_snapshot(identity_client):
+    owner = bearer(identity_client, subject="direction-history")
+    profile = {"display_name": "Direction Student", "direction_key": "backend"}
+    assert identity_client.put("/api/v1/me/profile", headers=owner, json=profile).status_code == 200
+    first = identity_client.post("/api/v1/snapshots", headers=owner).json()
+    profile["direction_key"] = "general_software"
+    assert identity_client.put("/api/v1/me/profile", headers=owner, json=profile).status_code == 200
+    second = identity_client.post("/api/v1/snapshots", headers=owner).json()
+    compared = identity_client.get(
+        f"/api/v1/snapshots/compare?from={first['id']}&to={second['id']}", headers=owner
+    )
+    assert compared.status_code == 200
+    assert compared.json()["comparable"] is False
+    assert all(row["label"] == "not_comparable" for row in compared.json()["skills"])
+    assert identity_client.get(f"/api/v1/snapshots/{first['id']}", headers=owner).json() == first

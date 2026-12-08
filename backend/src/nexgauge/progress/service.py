@@ -94,25 +94,3 @@ def record_user_event(
     db.add(row)
     db.flush()
     return row
-
-
-def append_auto_verified(
-    db: Session,
-    recommendation: Recommendation,
-    *,
-    user_id: uuid.UUID,
-    now: datetime | None = None,
-) -> RecommendationProgress:
-    history = list_events(db, recommendation.id)
-    if history and history[-1].event == "auto_verified":
-        return history[-1]
-    row = RecommendationProgress(
-        recommendation_id=recommendation.id,
-        user_id=user_id,
-        event="auto_verified",
-        note=None,
-        created_at=now or datetime.now(UTC),
-    )
-    db.add(row)
-    db.flush()
-    return row

@@ -433,10 +433,13 @@ def generate(db: Session, user_id: uuid.UUID) -> tuple[AssessmentSnapshot, bool]
     # Auto-verification is based only on a later, newly persisted snapshot and
     # appends an audit event; it never mutates the historical recommendation.
     latest_recommendations = db.scalars(
-        select(Recommendation).where(
+        select(Recommendation)
+        .where(
             Recommendation.user_id == user_id,
             Recommendation.snapshot_id != snapshot.id,
         )
+        .order_by(Recommendation.id)
+        .with_for_update()
     ).all()
     findings_by_key = {item["skill_key"]: item for item in snapshot.findings}
     current_input_evidence = snapshot.input_snapshot.get("evidence", [])
@@ -453,7 +456,7 @@ def generate(db: Session, user_id: uuid.UUID) -> tuple[AssessmentSnapshot, bool]
                 )
                 .limit(1)
             )
-            if last_event is None or last_event.event != "auto_verified":
+            if last_event is None or last_event.event not in {"auto_verified", "dismissed"}:
                 db.add(
                     RecommendationProgress(
                         recommendation_id=previous.id,
