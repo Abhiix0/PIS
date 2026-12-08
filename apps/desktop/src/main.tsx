@@ -17,8 +17,8 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <MemoryRouter>
       {mock && (
-        <p role="status" className="muted">
-          Development preview ? Sample data
+        <p role="status" className="preview-status">
+          Development preview · Sample data
         </p>
       )}
       <App native={mock?.mockNative} />

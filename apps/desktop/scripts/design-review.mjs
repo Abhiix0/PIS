@@ -33,7 +33,7 @@ async function capture(name, url, heading, viewport, state = "populated") {
   );
   page.on("pageerror", (error) => errors.push(`${name}/${viewport.name}: ${error.message}`));
   await page.goto(url);
-  await page.getByText("Development preview ? Sample data").waitFor();
+  await page.getByText("Development preview · Sample data").waitFor();
   const path = new URL(url).pathname;
   const pageName = pages.find(([, route]) => route === path)?.[0];
   if (pageName && pageName !== "overview") {
