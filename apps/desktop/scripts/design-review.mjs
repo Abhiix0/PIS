@@ -13,8 +13,8 @@ const overflows = [];
 const browser = await chromium.launch();
 const pages = [
   ["overview", "/overview", "Overview"],
-  ["activity", "/activity", "Activity notebook"],
-  ["projects", "/projects", "Project dossiers"],
+  ["activity", "/activity", "Your coding rhythm."],
+  ["projects", "/projects", "Your build log."],
   ["insights", "/insights", "What the evidence says."],
   ["profile", "/profile", "Profile"],
   ["settings", "/settings", "System configuration"],
@@ -66,7 +66,7 @@ await (await capture("sign-in", `${base}#signed-out`, "Bring your development in
 const projectPage = await capture(
   "projects-detail",
   new URL("/projects", base).href,
-  "Project dossiers",
+  "Your build log.",
   primary,
 );
 await projectPage.getByRole("button", { name: "Verification details" }).first().click();
@@ -127,7 +127,7 @@ await interaction
   .getByRole("navigation", { name: "Primary" })
   .getByRole("link", { name: "Projects" })
   .click();
-await interaction.getByRole("heading", { name: "Project dossiers" }).waitFor();
+await interaction.getByRole("heading", { name: "Your build log." }).waitFor();
 await interaction.getByLabel("Find a project").fill("no-match-test");
 await interaction.getByText("No projects match this search or filter.").waitFor();
 await interaction.getByLabel("Find a project").fill("inventory");

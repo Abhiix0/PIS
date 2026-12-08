@@ -166,7 +166,7 @@ it("returns a completed account to protected application navigation", async () =
     expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("link", { name: "Projects" }));
   expect(screen.getByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");
-  expect(await screen.findByRole("heading", { name: "Project dossiers" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Your build log." })).toBeInTheDocument();
   expect(screen.getAllByRole("link", { name: "Profile" })).toHaveLength(1);
   await userEvent.click(screen.getByText("Workspace tools"));
   expect(screen.getByRole("link", { name: "Assessment details" })).toBeInTheDocument();

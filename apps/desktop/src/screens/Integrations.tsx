@@ -2,10 +2,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   connectProvider,
   disconnectProvider,
+  getGitHubEvidence,
   getIntegrations,
   getSyncRun,
   listSyncRuns,
   startSync,
+  type Evidence,
   type Integration,
   type SyncRun,
 } from "../api/v1";
@@ -183,14 +185,80 @@ function Provider({
   );
 }
 
+function RepositoryLanguages({
+  evidence,
+  unavailable,
+}: {
+  evidence: Evidence[] | null;
+  unavailable: boolean;
+}) {
+  const observations = new Map<string, { language: string; collected: string; availability: string }>();
+  for (const item of evidence ?? []) {
+    const { repository, language } = item.payload;
+    if (
+      item.evidence_type === "repo_uses_language" &&
+      typeof repository === "string" &&
+      typeof language === "string" &&
+      !observations.has(repository)
+    ) {
+      observations.set(repository, {
+        language,
+        collected: item.collected_at,
+        availability: item.availability,
+      });
+    }
+  }
+  return (
+    <Card className="stack language-panel">
+      <h2>Repository languages</h2>
+      {unavailable ? (
+        <p className="muted">Language observations are temporarily unavailable.</p>
+      ) : evidence === null ? (
+        <Loading label="Loading language observations" />
+      ) : observations.size === 0 ? (
+        <p className="muted">No language observations have been collected.</p>
+      ) : (
+        <ul className="plain language-observations">
+          {[...observations].map(([repository, observation]) => (
+            <li key={repository} className="row between">
+              <span>
+                <strong>{repository}</strong>
+                <br />
+                <small>{observation.language}</small>
+              </span>
+              <span className="muted">
+                <time dateTime={observation.collected}>{when(observation.collected)}</time>
+                {observation.availability === "available" ? "" : " / " + observation.availability}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="muted">
+        Latest recorded language per repository, within the 100 newest GitHub evidence records.
+      </p>
+    </Card>
+  );
+}
+
 export default function Integrations() {
   const [items, setItems] = useState<Integration[] | null>(null);
+  const [evidence, setEvidence] = useState<Evidence[] | null>(null);
+  const [evidenceUnavailable, setEvidenceUnavailable] = useState(false);
   const [runStatus, setRunStatus] = useState("");
   const [runs, setRuns] = useState<SyncRun[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [n, setN] = useState(0);
   useEffect(() => {
     let live = true;
+    getGitHubEvidence().then(
+      (observations) => {
+        if (!live) return;
+        setEvidence(Array.isArray(observations) ? observations : []);
+        setEvidenceUnavailable(false);
+      },
+      () => live && setEvidenceUnavailable(true),
+    );
     Promise.all([getIntegrations(), listSyncRuns("github")]).then(
       ([integrations, syncs]) => {
         if (!live) return;
@@ -220,7 +288,9 @@ export default function Integrations() {
   return (
     <>
       <PageHeader
-        title="Activity notebook"
+        title="Your coding rhythm."
+        eyebrow="Development activity"
+        annotation={"Consistency\ncompounds."}
         sub="A record of public GitHub observations and collection runs. Repository activity is contextual evidence, not proof of skill."
       />
       {items.length === 0 && (
@@ -230,7 +300,7 @@ export default function Integrations() {
         />
       )}
       <div className="activity-layout">
-        <section className="stack notebook-section" aria-labelledby="activity-log-title">
+        <section className="card stack notebook-section activity-plot" aria-labelledby="activity-log-title">
           <div className="section-heading">
             <span className="eyebrow">COLLECTION LOG</span>
             <h2 id="activity-log-title">Recent sync runs</h2>
@@ -292,6 +362,18 @@ export default function Integrations() {
             Daily contribution history and coding time are unavailable.
           </p>
         </section>
+        <div className="activity-side">
+          <Card>
+            <span className="eyebrow">Collection runs</span>
+            <strong>{runs.length}</strong>
+            <p className="muted">Runs in the current log</p>
+          </Card>
+          <Card>
+            <span className="eyebrow">Latest successful sync</span>
+            <strong>{when(items.find((item) => item.provider === "github")?.last_success_at ?? null)}</strong>
+          </Card>
+        </div>
+        <RepositoryLanguages evidence={evidence} unavailable={evidenceUnavailable} />
         <div className="activity-source">
           {PROVIDERS.map((p) => (
             <Provider

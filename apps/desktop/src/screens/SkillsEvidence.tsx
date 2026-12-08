@@ -244,19 +244,17 @@ export default function SkillsEvidence() {
   return (
     <>
       <PageHeader
-        title="Project dossiers"
-        sub="Your submitted work, associated skills and bounded public-repository checks. User claims remain unverified until a defined check supports them."
+        title="Your build log."
+        eyebrow="Projects"
+        annotation={"Real work.\nReal skills.\nReal evidence."}
+        sub="Projects, repositories and contributions that document your engineering work."
       />
       {error && (
         <p role="alert" className="err">
           {error}
         </p>
       )}
-      <Card className="stack">
-        <div className="section-heading">
-          <span className="eyebrow">OWNED WORK</span>
-          <h2>Project evidence</h2>
-        </div>
+      <section className="stack build-log" aria-label="Project evidence">
         <div className="project-toolbar">
           <Input
             label="Find a project"
@@ -353,15 +351,35 @@ export default function SkillsEvidence() {
         ) : (
           visibleProjects.map((project) => (
             <article className="stack project-dossier" key={project.id}>
-              <div className="row between">
-                <h3>{project.title}</h3>
-                <Badge>{project.verification_status.replaceAll("_", " ")}</Badge>
+              <div className="project-identity">
+                <svg
+                  viewBox="0 0 28 28"
+                  width="28"
+                  height="28"
+                  fill="none"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="m14 2 11 6v12l-11 6-11-6V8zm0 12L3 8m11 6 11-6m-11 6v12" />
+                </svg>
+                <div>
+                  <div className="row">
+                    <h3>{project.title}</h3>
+                    <Badge>{project.verification_status.replaceAll("_", " ")}</Badge>
+                  </div>
+                  <p>{project.description}</p>
+                </div>
+                <div className="project-date">
+                  <span className="eyebrow">Updated</span>
+                  <time dateTime={project.updated_at}>
+                    {new Date(project.updated_at).toLocaleDateString()}
+                  </time>
+                </div>
               </div>
-              <p>{project.description}</p>
-              <div className="project-detail">
-                <span className="eyebrow">Declared contributions</span>
+              <details className="project-detail">
+                <summary>Declared contributions</summary>
                 <p>{project.contributions}</p>
-              </div>
+              </details>
               {publicReference(project.reference) && (
                 <a
                   href={publicReference(project.reference)!}
@@ -463,7 +481,7 @@ export default function SkillsEvidence() {
         {projects.length > 0 && visibleProjects.length === 0 && (
           <p>No projects match this search or filter.</p>
         )}
-      </Card>
+      </section>
       <Card className="stack">
         <div className="section-heading">
           <span className="eyebrow">DECLARED KNOWLEDGE</span>

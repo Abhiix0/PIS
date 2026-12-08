@@ -1188,3 +1188,109 @@ main h3 {
         display: none;
     }
 }
+
+.activity-layout {
+    grid-template-columns: minmax(0, 2.6fr) minmax(235px, 1fr);
+    gap: 12px;
+}
+.activity-side {
+    display: grid;
+    gap: 8px;
+}
+.activity-side .card > strong {
+    display: block;
+    margin-top: 8px;
+    font: 500 clamp(17px, 2.2vw, 28px)/1.2 var(--font-display);
+}
+.activity-plot,
+.language-panel,
+.project-dossier {
+    background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 26px 26px;
+}
+.activity-plot .timeline-entry {
+    border: 0;
+    background: transparent;
+    padding: 8px 0;
+}
+.activity-plot .timeline-entry > div {
+    width: 100%;
+}
+.activity-plot .observation-meter {
+    height: 19px;
+}
+.language-observations > li {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+}
+.language-observations small {
+    color: var(--ok);
+    font-family: var(--font-mono);
+}
+.activity-source .card {
+    gap: 10px;
+}
+.activity-source .card > p {
+    font-size: var(--fs-sm);
+}
+.project-dossier {
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    gap: 10px;
+}
+.project-identity {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 14px;
+}
+.project-identity h3 {
+    font: 600 20px/1.2 var(--font);
+}
+.project-identity p {
+    color: var(--muted);
+    margin: 5px 0 0;
+}
+.project-date {
+    color: var(--muted);
+    font: 12px/1.5 var(--font-mono);
+    text-align: right;
+}
+.project-detail {
+    padding: 5px 0;
+    border: 0;
+}
+.project-detail summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: var(--fs-sm);
+}
+.project-detail > p {
+    margin-top: 8px;
+}
+.project-entry {
+    width: fit-content;
+    border-radius: var(--radius-md);
+}
+.project-entry summary {
+    color: var(--ink);
+    background: var(--primary);
+    width: fit-content;
+    border-radius: var(--radius-sm);
+}
+.project-entry[open] {
+    width: min(100%, 720px);
+}
+@media (max-width: 750px) {
+    .activity-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .project-date {
+        grid-column: 2;
+        text-align: left;
+    }
+}

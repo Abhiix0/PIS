@@ -392,6 +392,25 @@ function route(path: string, method: string): Response | Promise<Response> {
         description: "Broad software engineering across fundamentals and practices.",
       },
     ]);
+  if (path.startsWith("/api/v1/evidence?"))
+    return json(
+      empty
+        ? []
+        : [
+            {
+              id: "preview-inventory-language",
+              source: "github",
+              evidence_type: "repo_uses_language",
+              strength_class: "observed",
+              provenance: {},
+              payload: { repository: "ada-codes/inventory-api", language: "Python" },
+              availability: "available",
+              collected_at: integrations[0]?.last_success_at,
+              fresh_until: null,
+              skill_keys: [],
+            },
+          ],
+    );
   if (path === "/api/v1/me/profile") return json(profile);
   if (path === "/api/v1/me/onboarding/complete") return json({ onboarding_complete: true, profile });
   if (path === "/api/v1/me/privacy") return json({ research_consent: false });

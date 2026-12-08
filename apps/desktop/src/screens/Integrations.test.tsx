@@ -44,7 +44,7 @@ it("shows persisted GitHub sync history with observation counts and limitations"
 
   render(<Integrations />);
 
-  expect(await screen.findByRole("heading", { name: "Activity notebook" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Your coding rhythm." })).toBeInTheDocument();
   expect(await screen.findByText("octocat")).toBeInTheDocument();
   expect(await screen.findByText(/6 observations · 1 skipped/)).toBeInTheDocument();
   expect(

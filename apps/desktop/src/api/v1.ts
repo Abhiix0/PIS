@@ -162,6 +162,7 @@ export const completeOnboarding = () =>
   });
 export const getIntegrations = () => request<{ items: Integration[] }>("/api/v1/integrations");
 export const getSkills = () => request<Skill[]>("/api/v1/taxonomy/skills");
+export const getGitHubEvidence = () => request<Evidence[]>("/api/v1/evidence?source=github&limit=100");
 export const getDeclarations = () => request<Evidence[]>("/api/v1/me/declarations");
 export const putDeclarations = (items: { skill_key: string; level: DeclarationLevel }[]) =>
   request<Evidence[]>("/api/v1/me/declarations", { method: "PUT", body: { items } });
