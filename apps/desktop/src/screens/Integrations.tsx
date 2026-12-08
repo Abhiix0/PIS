@@ -338,6 +338,13 @@ export default function Integrations() {
                       {run.completed_at ? when(run.completed_at) : "Run in progress"} ·{" "}
                       {run.records_created ?? 0} observations · {run.records_rejected ?? 0} skipped
                     </p>
+                    {run.records_created !== null && run.records_created <= 40 && (
+                      <div className="observation-tiles" aria-hidden="true">
+                        {Array.from({ length: run.records_created }, (_, index) => (
+                          <span key={index} />
+                        ))}
+                      </div>
+                    )}
                     {run.records_created !== null && (
                       <meter
                         className="observation-meter"
@@ -358,8 +365,8 @@ export default function Integrations() {
             </div>
           )}
           <p className="muted">
-            Bars show observations imported during each sync, relative to the largest recorded collection.
-            Daily contribution history and coding time are unavailable.
+            Each square is one imported observation. Bars show totals relative to the largest recorded
+            collection. Daily contribution history and coding time are unavailable.
           </p>
         </section>
         <div className="activity-side">

@@ -134,9 +134,10 @@ function ObservatoryHero({
       <ObservatoryTerrain />
       <span className="field-note observatory-note" aria-hidden="true">
         Your current orbit.
-        <br />A view of the evidence
         <br />
-        and where to look next.
+        Read the evidence.
+        <br />
+        Find the next step.
       </span>
       {timestamp && (
         <div className="terrain-label terrain-label--activity">

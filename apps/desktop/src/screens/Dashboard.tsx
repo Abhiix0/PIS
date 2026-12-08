@@ -227,6 +227,9 @@ export default function Dashboard({ onProfileSaved }: { onProfileSaved?: (profil
                 </p>
               </div>
             </div>
+          </Card>
+          <Card className="stack profile-education">
+            <h2>Education</h2>
             <div className="profile-detail-grid">
               <div>
                 <span className="eyebrow">CAREER DIRECTION</span>
@@ -243,20 +246,6 @@ export default function Dashboard({ onProfileSaved }: { onProfileSaved?: (profil
             </div>
             <p className="muted">
               Education and CGPA are contextual profile details. They do not establish technical capability.
-            </p>
-          </Card>
-          <Card className="stack">
-            <span className="eyebrow">CONNECTED SOURCE</span>
-            <h2>Public GitHub</h2>
-            <p>
-              {context?.integrations.find((i) => i.provider === "github" && i.status !== "disconnected")
-                ?.external_username ?? "No public account connected"}
-            </p>
-            <p className="muted">
-              {context?.integrations.find((i) => i.provider === "github" && i.status !== "disconnected")
-                ?.last_success_at
-                ? `Last successful sync ${new Date(context.integrations.find((i) => i.provider === "github")!.last_success_at!).toLocaleString()}`
-                : "Connect an account to add public repository context."}
             </p>
           </Card>
           <Card className="stack declared-profile">
@@ -285,8 +274,25 @@ export default function Dashboard({ onProfileSaved }: { onProfileSaved?: (profil
             )}
           </Card>
           <Card className="stack">
+            <span className="eyebrow">CONNECTED SOURCE</span>
+            <h2>Public GitHub</h2>
+            <p>
+              {context?.integrations.find((i) => i.provider === "github" && i.status !== "disconnected")
+                ?.external_username ?? "No public account connected"}
+            </p>
+            <p className="muted">
+              {context?.integrations.find((i) => i.provider === "github" && i.status !== "disconnected")
+                ?.last_success_at
+                ? `Last successful sync ${new Date(context.integrations.find((i) => i.provider === "github")!.last_success_at!).toLocaleString()}`
+                : "Connect an account to add public repository context."}
+            </p>
+          </Card>
+          <Card className="stack">
             <span className="eyebrow">PROJECT EVIDENCE</span>
-            <h2>{context?.projects.length ?? "—"} submitted projects</h2>
+            <h2>
+              {context?.projects.length ?? "—"} submitted{" "}
+              {context?.projects.length === 1 ? "project" : "projects"}
+            </h2>
             <p>Claims stay unverified unless a defined public-repository check supports them.</p>
           </Card>
         </div>

@@ -273,79 +273,79 @@ export default function SkillsEvidence() {
               </option>
             ))}
           </Select>
-        </div>
-        <details className="project-entry" open={Boolean(editingId)}>
-          <summary>{editingId ? "Edit project evidence" : "Add project evidence"}</summary>
-          <form className="stack project-form" onSubmit={(e) => void submitProject(e)}>
-            <Input
-              label="Project title"
-              value={title}
-              maxLength={120}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-            <label>
-              Description
-              <textarea
-                required
-                maxLength={4000}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
+          <details className="project-entry" open={Boolean(editingId)}>
+            <summary>{editingId ? "Edit project evidence" : "Add project evidence"}</summary>
+            <form className="stack project-form" onSubmit={(e) => void submitProject(e)}>
+              <Input
+                label="Project title"
+                value={title}
+                maxLength={120}
+                onChange={(e) => setTitle(e.target.value)}
               />
-            </label>
-            <Input
-              label="Repository or artifact reference (optional)"
-              value={reference}
-              onChange={(e) => setReference(e.target.value)}
-            />
-            <label>
-              Your contributions
-              <textarea
-                required
-                maxLength={4000}
-                value={contributions}
-                onChange={(e) => setContributions(e.target.value)}
+              <label>
+                Description
+                <textarea
+                  required
+                  maxLength={4000}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+              </label>
+              <Input
+                label="Repository or artifact reference (optional)"
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
               />
-            </label>
-            <label>
-              Associated skills
-              <select
-                multiple
-                value={projectSkills}
-                onChange={(e) => setProjectSkills(Array.from(e.target.selectedOptions, (o) => o.value))}
-              >
-                {skills.map((skill) => (
-                  <option value={skill.key} key={skill.key}>
-                    {skill.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="row">
-              <Button
-                type="submit"
-                disabled={busy || !title.trim() || !description.trim() || !contributions.trim()}
-              >
-                {editingId ? "Update project" : "Save project"}
-              </Button>
-              {editingId && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => {
-                    setEditingId(null);
-                    setTitle("");
-                    setDescription("");
-                    setReference("");
-                    setContributions("");
-                    setProjectSkills([]);
-                  }}
+              <label>
+                Your contributions
+                <textarea
+                  required
+                  maxLength={4000}
+                  value={contributions}
+                  onChange={(e) => setContributions(e.target.value)}
+                />
+              </label>
+              <label>
+                Associated skills
+                <select
+                  multiple
+                  value={projectSkills}
+                  onChange={(e) => setProjectSkills(Array.from(e.target.selectedOptions, (o) => o.value))}
                 >
-                  Cancel edit
+                  {skills.map((skill) => (
+                    <option value={skill.key} key={skill.key}>
+                      {skill.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="row">
+                <Button
+                  type="submit"
+                  disabled={busy || !title.trim() || !description.trim() || !contributions.trim()}
+                >
+                  {editingId ? "Update project" : "Save project"}
                 </Button>
-              )}
-            </div>
-          </form>
-        </details>
+                {editingId && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      setEditingId(null);
+                      setTitle("");
+                      setDescription("");
+                      setReference("");
+                      setContributions("");
+                      setProjectSkills([]);
+                    }}
+                  >
+                    Cancel edit
+                  </Button>
+                )}
+              </div>
+            </form>
+          </details>
+        </div>
         {!projects.length ? (
           <p>No project evidence submitted yet.</p>
         ) : (
@@ -376,39 +376,51 @@ export default function SkillsEvidence() {
                   </time>
                 </div>
               </div>
-              <details className="project-detail">
-                <summary>Declared contributions</summary>
-                <p>{project.contributions}</p>
-              </details>
-              {publicReference(project.reference) && (
-                <a
-                  href={publicReference(project.reference)!}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="Supporting reference (opens in new window)"
-                >
-                  Supporting reference <span aria-hidden="true">&#8599;</span>
-                </a>
-              )}
-              {project.repository && <p className="muted">Repository: {project.repository}</p>}
-              {project.evaluated_at && (
-                <p className="muted">
-                  Verified on{" "}
-                  <time dateTime={project.evaluated_at}>
-                    {new Date(project.evaluated_at).toLocaleString()}
-                  </time>
-                </p>
-              )}
-              <div className="row" aria-label="Associated skills">
-                {project.skill_keys.map((key) => (
-                  <Badge key={key}>{key.replaceAll("_", " ")}</Badge>
-                ))}
+              <div className="project-support">
+                <div className="row" aria-label="Associated skills">
+                  {project.skill_keys.map((key) => (
+                    <Badge key={key}>{key.replaceAll("_", " ")}</Badge>
+                  ))}
+                </div>
+                <div className="project-meta">
+                  <details className="project-detail">
+                    <summary>Declared contributions</summary>
+                    <p>{project.contributions}</p>
+                  </details>
+                  {publicReference(project.reference) && (
+                    <a
+                      href={publicReference(project.reference)!}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label="Supporting reference (opens in new window)"
+                    >
+                      Supporting reference <span aria-hidden="true">&#8599;</span>
+                    </a>
+                  )}
+                  {project.repository && <p className="muted">Repository: {project.repository}</p>}
+                  {project.evaluated_at && (
+                    <p className="muted">
+                      Verified on{" "}
+                      <time dateTime={project.evaluated_at}>
+                        {new Date(project.evaluated_at).toLocaleString()}
+                      </time>
+                    </p>
+                  )}
+                </div>
               </div>
-              <Button variant="ghost" disabled={busy} onClick={() => void openVerification(project)}>
-                {selectedVerification === project.id
-                  ? "Refresh verification details"
-                  : "Verification details"}
-              </Button>
+              <div className="row project-controls">
+                <Button variant="ghost" disabled={busy} onClick={() => void openVerification(project)}>
+                  {selectedVerification === project.id
+                    ? "Refresh verification details"
+                    : "Verification details"}
+                </Button>
+                <Button variant="ghost" disabled={busy} onClick={() => editProject(project)}>
+                  Edit project
+                </Button>
+                <Button variant="ghost" disabled={busy} onClick={() => void removeProject(project.id)}>
+                  Remove project
+                </Button>
+              </div>
               {selectedVerification === project.id && rubric && (
                 <Card className="stack">
                   <h4>Public repository checks · rubric {evaluation?.rubric_version ?? "1.0"}</h4>
@@ -467,14 +479,6 @@ export default function SkillsEvidence() {
                   )}
                 </Card>
               )}
-              <div className="row">
-                <Button variant="ghost" disabled={busy} onClick={() => editProject(project)}>
-                  Edit project
-                </Button>
-                <Button variant="ghost" disabled={busy} onClick={() => void removeProject(project.id)}>
-                  Remove project
-                </Button>
-              </div>
             </article>
           ))
         )}

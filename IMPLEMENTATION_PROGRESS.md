@@ -49,3 +49,7 @@ External gates remain live Google login, production assessment approval, durable
 - Desktop verification passed 113 frontend and one Rust test, ESLint, Prettier, TypeScript, a production Vite build and the browser visual smoke. Backend verification passed 116 tests against disposable PostgreSQL, migration drift, Ruff, mypy and all three import contracts.
 - The fresh NSIS installer built, and its production executable opened the sign-in screen in an isolated native WebView2 profile. The production bundle passed mock-isolation checks.
 - External release gates remain live Google login, production assessment approval, durable hosting, signing and clean-machine release verification.
+
+## Observatory visual fidelity
+
+The desktop now follows the approved board's compact horizontal shell, editorial typography, technical illustrations and screen-specific compositions. Activity reads the existing GitHub evidence endpoint for repository languages. Profile renders individually declared skills. The constellation and snapshot history use categorical and historical API output. See `.artifacts/observatory-final/` for the local reference crops and visual review.

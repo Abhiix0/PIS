@@ -290,7 +290,7 @@ function SnapshotTimeline({ current }: { current: Snapshot }) {
   return (
     <Card className="stack snapshot-timeline">
       <h2>Snapshot history</h2>
-      <ol className="plain">
+      <ol className="plain" role="list">
         {entries.map((item) => (
           <li key={item.id}>
             <time dateTime={item.generated_at}>{when(item.generated_at)}</time>
@@ -514,7 +514,7 @@ function AttemptView({
         <progress value={answered} max={attempt.items.length} aria-label="Assessment progress" />
       </Card>
       {attempt.items.map((item) => (
-        <Card className="stack" key={item.id}>
+        <Card className="stack assessment-question" key={item.id}>
           <div className="row">
             <h3>Question {item.position}</h3>
             <Badge>
@@ -523,7 +523,7 @@ function AttemptView({
           </div>
           <p>{item.stem}</p>
           {item.kind === "exact" ? (
-            <label>
+            <label className="field">
               Your answer
               <input
                 aria-label={`Answer question ${item.position}`}
@@ -533,7 +533,7 @@ function AttemptView({
               />
             </label>
           ) : item.kind === "single" ? (
-            <fieldset disabled={submitted || savingId === item.id}>
+            <fieldset className="answer-options" disabled={submitted || savingId === item.id}>
               <legend>Choose one answer</legend>
               {item.options?.map((option) => (
                 <label className="choice" key={option.id}>
@@ -548,7 +548,7 @@ function AttemptView({
               ))}
             </fieldset>
           ) : (
-            <fieldset disabled={submitted || savingId === item.id}>
+            <fieldset className="answer-options" disabled={submitted || savingId === item.id}>
               <legend>Choose all that apply</legend>
               {item.options?.map((option) => {
                 const chosen = Array.isArray(item.response) ? item.response : [];

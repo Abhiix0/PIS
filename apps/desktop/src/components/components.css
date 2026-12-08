@@ -423,7 +423,7 @@ main h3 {
     align-content: start;
 }
 .page-head h1 {
-    font: 600 clamp(36px, 4vw, 57px)/1.05 var(--font-display);
+    font: 540 clamp(36px, 4vw, 56px)/1.05 var(--font-display);
     letter-spacing: -0.035em;
 }
 .page-head p {
@@ -571,7 +571,7 @@ main h3 {
         padding: 8px 4px 0;
     }
     .onboarding-intro h1 {
-        max-width: 16ch;
+        max-width: 19ch;
         font-size: 36px;
     }
 }
@@ -985,6 +985,7 @@ main h3 {
     transform: rotate(-7deg);
     padding: 4px 12px;
     margin-inline: auto 20px;
+    align-self: center;
 }
 .field-note::after {
     content: "";
@@ -1105,7 +1106,7 @@ main h3 {
     font-weight: 500;
 }
 .observatory-hero {
-    min-height: clamp(395px, 42vw, 600px);
+    min-height: clamp(380px, 39vw, 550px);
     border: none;
     border-bottom: 1px solid var(--border);
     background-color: transparent;
@@ -1120,7 +1121,7 @@ main h3 {
 }
 .terrain-art {
     width: 100%;
-    height: 88%;
+    height: 84%;
     bottom: 0;
 }
 .observatory-note {
@@ -1425,4 +1426,156 @@ main h3 {
     .findings-visuals {
         grid-template-columns: minmax(0, 1fr);
     }
+}
+
+/* Compact records and secondary workflow controls */
+.project-toolbar {
+    grid-template-columns: minmax(180px, 390px) minmax(130px, 210px) minmax(0, 1fr);
+    align-items: end;
+}
+.project-toolbar .project-entry {
+    grid-column: 3;
+    justify-self: end;
+}
+.project-toolbar .project-entry[open] {
+    grid-column: 1 / -1;
+    justify-self: start;
+}
+.project-support {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    padding-inline-start: 42px;
+}
+.project-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: var(--fs-sm);
+}
+.project-meta > .project-detail {
+    width: auto;
+}
+.project-meta > p {
+    margin: 0;
+}
+.project-controls {
+    padding-inline-start: 42px;
+}
+.project-controls .btn {
+    padding: 5px 10px;
+    font-size: var(--fs-sm);
+}
+.profile-education .profile-detail-grid {
+    border: 0;
+    padding: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.answer-options {
+    width: 100%;
+    max-width: 680px;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    display: grid;
+    gap: 7px;
+}
+.answer-options legend {
+    margin-bottom: 7px;
+    color: var(--muted);
+    font: 13px/1.5 var(--font-mono);
+}
+.answer-options .choice {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-dark);
+}
+.answer-options .choice:has(input:checked) {
+    border-color: var(--ok);
+    background: var(--ok-bg);
+}
+.answer-options input {
+    accent-color: var(--ok);
+}
+.assessment-question + .btn {
+    justify-self: start;
+}
+.observation-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 4px 0;
+}
+.observation-tiles span {
+    width: 14px;
+    height: 14px;
+    background: var(--ok-bg);
+    border: 1px solid var(--ok);
+    border-radius: 2px;
+}
+@media (max-width: 750px) {
+    .project-toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .project-toolbar .project-entry {
+        grid-column: 1 / -1;
+        justify-self: start;
+    }
+    .project-support,
+    .project-controls {
+        padding-inline-start: 0;
+    }
+}
+
+.onboarding-progress span + span {
+    position: relative;
+}
+.onboarding-progress span + span::after {
+    content: "";
+    position: absolute;
+    width: 21px;
+    left: -26px;
+    top: 0.65em;
+    border-top: 1px solid var(--border);
+}
+.skill-row select {
+    min-height: 34px;
+    padding: 3px 7px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+.activity-side .card > .eyebrow + strong {
+    font-variant-numeric: tabular-nums;
+}
+.constellation-panel,
+.snapshot-timeline {
+    background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+.strengths li,
+.growth-areas li {
+    border-inline-start: 1px solid currentColor;
+    padding-inline-start: 10px;
+}
+.strengths li {
+    color: var(--ok);
+}
+.growth-areas li {
+    color: var(--accent);
+}
+.settings-row {
+    transition:
+        background-color var(--motion-fast),
+        border-color var(--motion-fast);
+}
+.settings-row:hover {
+    border-color: var(--muted);
 }
