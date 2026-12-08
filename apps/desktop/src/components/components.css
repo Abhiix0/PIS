@@ -495,9 +495,6 @@ main h3 {
         gap: 8px;
         padding-inline: 10px;
     }
-    .shell-actions .badge {
-        display: none;
-    }
     .nav-link {
         padding-inline: 8px;
     }
@@ -526,7 +523,7 @@ main h3 {
     font: 600 clamp(34px, 4vw, 54px)/1.04 var(--font-display);
     letter-spacing: -0.03em;
 }
-.onboarding-intro > p:not(.onboarding-kicker, .onboarding-note) {
+.onboarding-intro > p:not(.onboarding-kicker) {
     max-width: 40ch;
     color: var(--muted-on-dark);
 }
@@ -535,25 +532,6 @@ main h3 {
     color: #c5b899;
     font: 10px/1.4 var(--font-mono);
     letter-spacing: 0.12em;
-}
-.onboarding-telescope {
-    display: block;
-    width: min(240px, 70%);
-    margin: 26px 0;
-    fill: none;
-    stroke: #b4b09d;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-.onboarding-telescope circle {
-    fill: var(--accent);
-    stroke: none;
-}
-.onboarding-note {
-    max-width: 28ch;
-    color: var(--accent);
-    font: italic 17px/1.4 var(--font-display);
 }
 .onboarding-card {
     max-width: 620px;
@@ -595,14 +573,6 @@ main h3 {
     .onboarding-intro h1 {
         max-width: 16ch;
         font-size: 36px;
-    }
-    .onboarding-telescope {
-        width: 96px;
-        height: 72px;
-        margin: 12px 0;
-    }
-    .onboarding-note {
-        margin-bottom: 0;
     }
 }
 
@@ -717,7 +687,7 @@ main h3 {
     margin-block: 16px 24px;
 }
 .overview-panels {
-    margin-top: 16px;
+    align-items: stretch;
 }
 .notebook-section .section-heading h2,
 .privacy-section > h2 {
@@ -956,6 +926,7 @@ main h3 {
     border-bottom: 1px solid var(--border);
 }
 .card .evidence-matrix {
+    width: 100%;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
 }
@@ -989,8 +960,4 @@ main h3 {
 .settings-list .card {
     justify-items: start;
     border-inline-start: 2px solid var(--accent);
-}
-
-.card .evidence-matrix {
-    width: 100%;
 }

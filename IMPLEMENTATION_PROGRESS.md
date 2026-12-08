@@ -41,3 +41,11 @@ The Windows NSIS build completed. The packaged app launched in WebView2 at `http
 Final desktop verification passed 113 Vitest tests, one Rust test, Playwright preview, production mock isolation, and the NSIS build. The packaged WebView reached the isolated API and received a 401 on an anonymous protected request. Docker startup, readiness, CORS, and schema drift passed. npm and Python audits reported no known vulnerabilities. RustSec reported six existing warnings and no vulnerabilities. Redacted Git scans found no leaks.
 
 External gates remain live Google login, production assessment approval, durable hosting, signing, and clean-machine release verification.
+
+## F04 Developer Observatory
+
+- F04A through F04D introduced the graphite design system and horizontal shell, illustrated sign-in and onboarding, a contour-based Overview, a sync notebook and project dossiers, and separate Findings, Assessments, Development Plan and History views. Profile and Settings use the same visual system.
+- F04E reviewed populated, empty, loading and failure captures at the standard desktop sizes and 800x560 minimum where applicable. The review artifacts are under the ignored `.artifacts/f04-review/` directory. Empty editor remnants and bytecode-only legacy directories were removed. The approved reference and existing database were preserved.
+- Desktop verification passed 113 frontend and one Rust test, ESLint, Prettier, TypeScript, a production Vite build and the browser visual smoke. Backend verification passed 116 tests against disposable PostgreSQL, migration drift, Ruff, mypy and all three import contracts.
+- The fresh NSIS installer built, and its production executable opened the sign-in screen in an isolated native WebView2 profile. The production bundle passed mock-isolation checks.
+- External release gates remain live Google login, production assessment approval, durable hosting, signing and clean-machine release verification.

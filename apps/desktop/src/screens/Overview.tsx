@@ -123,6 +123,7 @@ export default function Overview({ profile }: { profile?: Me["profile"] } = {}) 
   const [portfolio, setPortfolio] = useState<{
     projects: ProjectEvidence[];
     actions: CareerRecommendation[];
+    unavailable?: boolean;
   }>({ projects: [], actions: [] });
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -138,7 +139,7 @@ export default function Overview({ profile }: { profile?: Me["profile"] } = {}) 
             ? recommendations.items.filter((item) => item.active)
             : [],
         }),
-      () => live && setPortfolio({ projects: [], actions: [] }),
+      () => live && setPortfolio({ projects: [], actions: [], unavailable: true }),
     );
     return () => {
       live = false;
@@ -183,7 +184,11 @@ export default function Overview({ profile }: { profile?: Me["profile"] } = {}) 
       </>
     );
   const signals = [
-    ["ok", "Supported findings", a.findings.filter((finding) => finding.gap_status !== "unknown").length],
+    [
+      "ok",
+      "Evidence-supported findings",
+      a.findings.filter((finding) => finding.category === "evidence_supported").length,
+    ],
     [
       "warn",
       "Declarations to validate",
@@ -193,6 +198,11 @@ export default function Overview({ profile }: { profile?: Me["profile"] } = {}) 
       "info",
       "Contextual repository signals",
       a.findings.filter((finding) => finding.category === "contextual_signal").length,
+    ],
+    [
+      "warn",
+      "Capabilities with stale evidence",
+      a.findings.filter((finding) => finding.stale_evidence_count > 0).length,
     ],
   ] as const;
   return (
@@ -210,39 +220,45 @@ export default function Overview({ profile }: { profile?: Me["profile"] } = {}) 
           </li>
         ))}
       </ul>
-      <div className="grid two overview-panels">
-        <Card className="stack">
-          <span className="eyebrow">PROJECT NOTEBOOK</span>
-          <h2>
-            {portfolio.projects.length} submitted project{portfolio.projects.length === 1 ? "" : "s"}
-          </h2>
-          {portfolio.projects.length ? (
-            <p>
-              {portfolio.projects
-                .slice(0, 3)
-                .map((project) => project.title)
-                .join(" · ")}
-            </p>
-          ) : (
-            <p>No project claims have been submitted yet.</p>
-          )}
-          <Link className="button-link" to="/projects">
-            Open project dossiers
-          </Link>
+      {portfolio.unavailable ? (
+        <Card>
+          <p role="status">Project and action summaries are temporarily unavailable.</p>
         </Card>
-        <Card className="stack">
-          <span className="eyebrow">NEXT FIELD NOTES</span>
-          <h2>{portfolio.actions.length ? portfolio.actions[0]!.problem : "No active actions"}</h2>
-          {portfolio.actions.length ? (
-            <p>{portfolio.actions[0]!.action}</p>
-          ) : (
-            <p>Generate a fresh assessment after collecting evidence to see prioritized next steps.</p>
-          )}
-          <Link className="button-link" to="/insights">
-            Review insights and actions
-          </Link>
-        </Card>
-      </div>
+      ) : (
+        <div className="grid two overview-panels">
+          <Card className="stack">
+            <span className="eyebrow">PROJECT NOTEBOOK</span>
+            <h2>
+              {portfolio.projects.length} submitted project{portfolio.projects.length === 1 ? "" : "s"}
+            </h2>
+            {portfolio.projects.length ? (
+              <p>
+                {portfolio.projects
+                  .slice(0, 3)
+                  .map((project) => project.title)
+                  .join(" · ")}
+              </p>
+            ) : (
+              <p>No project claims have been submitted yet.</p>
+            )}
+            <Link className="button-link" to="/projects">
+              Open project dossiers
+            </Link>
+          </Card>
+          <Card className="stack">
+            <span className="eyebrow">NEXT FIELD NOTES</span>
+            <h2>{portfolio.actions.length ? portfolio.actions[0]!.problem : "No active actions"}</h2>
+            {portfolio.actions.length ? (
+              <p>{portfolio.actions[0]!.action}</p>
+            ) : (
+              <p>Generate a fresh assessment after collecting evidence to see prioritized next steps.</p>
+            )}
+            <Link className="button-link" to="/insights">
+              Review insights and actions
+            </Link>
+          </Card>
+        </div>
+      )}
       <Card className="stack">
         <div className="row between">
           <h2>Assessment snapshot</h2>

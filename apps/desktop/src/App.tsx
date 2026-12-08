@@ -4,7 +4,6 @@ import { ConnectionProvider, useConnection } from "./connection";
 import { AppShell, Badge, Button, Card, Loading, PageHeader } from "./components";
 import { SessionProvider, useSession } from "./auth/session";
 import type { Native } from "./auth/native";
-import { DEMO } from "./lib/assessment";
 import Assessment, { Findings } from "./screens/Assessment";
 import Dashboard from "./screens/Dashboard";
 import History from "./screens/History";
@@ -23,7 +22,6 @@ function Status() {
   const text = { checking: "… Checking API", online: "✓ API online", offline: "✕ API offline" }[status];
   return (
     <span className="row" aria-live="polite" aria-atomic="true">
-      {DEMO && <Badge tone="info">Sample data</Badge>}
       <Badge
         tone={{ checking: "neutral", online: "ok", offline: "danger" }[status] as "neutral" | "ok" | "danger"}
       >
