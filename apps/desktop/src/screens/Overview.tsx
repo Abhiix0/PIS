@@ -8,9 +8,11 @@ import {
   getRecommendations,
   type CareerRecommendation,
   type Integration,
+  type Me,
   type ProjectEvidence,
 } from "../api/v1";
-import { Badge, Button, Card, EmptyState, ErrorState, Loading, PageHeader } from "../components";
+import { Badge, Button, Card, EmptyState, ErrorState, Loading } from "../components";
+import { ObservatoryTerrain } from "../components/ObservatoryArt";
 import { friendly } from "./Dashboard";
 import { useLatest } from "./useLatest";
 
@@ -92,7 +94,31 @@ function GetStarted({ onGenerate, busy }: { onGenerate: () => void; busy: boolea
   );
 }
 
-export default function Overview() {
+function ObservatoryHero({ profile, timestamp }: { profile?: Me["profile"]; timestamp?: string }) {
+  return (
+    <section className="observatory-hero" aria-labelledby="overview-title">
+      <div className="observatory-copy">
+        <span className="eyebrow">Developer Observatory</span>
+        <h1 id="overview-title" aria-label="Overview">
+          {profile?.display_name ? `Welcome, ${profile.display_name}.` : "Your developer observatory."}
+        </h1>
+        <p>
+          {profile?.direction_key
+            ? `Career direction · ${profile.direction_key.replaceAll("_", " ")}`
+            : "Your workspace for project evidence and development findings."}
+        </p>
+        {timestamp && (
+          <p className="eyebrow">
+            Snapshot · <time dateTime={timestamp}>{new Date(timestamp).toLocaleString()}</time>
+          </p>
+        )}
+      </div>
+      <ObservatoryTerrain />
+    </section>
+  );
+}
+
+export default function Overview({ profile }: { profile?: Me["profile"] } = {}) {
   const [latest, reload] = useLatest();
   const [portfolio, setPortfolio] = useState<{
     projects: ProjectEvidence[];
@@ -135,7 +161,7 @@ export default function Overview() {
   if (latest.s === "empty")
     return (
       <>
-        <PageHeader title="Overview" />
+        <ObservatoryHero profile={profile} />
         <GetStarted onGenerate={() => void generate()} busy={busy} />
         <EmptyState
           title="No assessment snapshot yet"
@@ -152,59 +178,38 @@ export default function Overview() {
   if (a.assessment_status === "insufficient_profile")
     return (
       <>
-        <PageHeader title="Overview" />
+        <ObservatoryHero profile={profile} />
         <EmptyState title="Complete your profile" hint={a.limitations.join(" ")} />
       </>
     );
-  const known = a.findings.filter((finding) => finding.gap_status !== "unknown").length;
-  const declared = a.findings.filter((finding) => finding.category === "declared_unverified").length;
-  const contextual = a.findings.filter((finding) => finding.category === "contextual_signal").length;
+  const signals = [
+    ["ok", "Supported findings", a.findings.filter((finding) => finding.gap_status !== "unknown").length],
+    [
+      "warn",
+      "Declarations to validate",
+      a.findings.filter((finding) => finding.category === "declared_unverified").length,
+    ],
+    [
+      "info",
+      "Contextual repository signals",
+      a.findings.filter((finding) => finding.category === "contextual_signal").length,
+    ],
+  ] as const;
   return (
     <>
-      <PageHeader
-        title="Overview"
-        sub={`Latest snapshot: ${new Date(a.generated_at).toLocaleString()}`}
-        actions={
-          <Button onClick={() => void generate()} disabled={busy}>
-            {busy ? "Generating…" : "Generate new snapshot"}
-          </Button>
-        }
-      />
+      <ObservatoryHero profile={profile} timestamp={a.generated_at} />
       {failure && (
         <p role="alert" className="err">
           {failure}
         </p>
       )}
-      <div className="grid">
-        <Card>
-          <strong>{known}</strong>
-          <p>Findings that are not unknown</p>
-        </Card>
-        <Card>
-          <strong>{declared}</strong>
-          <p>Declared skills needing validation</p>
-        </Card>
-        <Card>
-          <strong>{contextual}</strong>
-          <p>Skills with contextual repository signals</p>
-        </Card>
-      </div>
-      <Card className="stack">
-        <h2>Assessment snapshot</h2>
-        <p>
-          Direction: {a.direction_key!.replaceAll("_", " ")} · engine {a.engine_version} · ruleset{" "}
-          {a.ruleset_version}
-        </p>
-        <p>Unknown findings indicate insufficient evidence; they are not confirmed skill deficiencies.</p>
-        <p>
-          <Badge>{a.findings.length} skill findings</Badge>
-        </p>
-        {a.limitations.map((item) => (
-          <p className="muted" key={item}>
-            {item}
-          </p>
+      <ul className="observatory-signals" aria-label="Latest evidence signals">
+        {signals.map(([tone, label, count]) => (
+          <li key={label}>
+            <Badge tone={tone}>{count}</Badge> {label}
+          </li>
         ))}
-      </Card>
+      </ul>
       <div className="grid two overview-panels">
         <Card className="stack">
           <span className="eyebrow">PROJECT NOTEBOOK</span>
@@ -238,6 +243,26 @@ export default function Overview() {
           </Link>
         </Card>
       </div>
+      <Card className="stack">
+        <div className="row between">
+          <h2>Assessment snapshot</h2>
+          <Button onClick={() => void generate()} disabled={busy}>
+            {busy ? "Generating…" : "Generate new snapshot"}
+          </Button>
+        </div>
+        <p className="eyebrow">
+          Engine {a.engine_version} / Ruleset {a.ruleset_version}
+        </p>
+        <p>Unknown findings indicate insufficient evidence; they are not confirmed skill deficiencies.</p>
+        <p>
+          <Badge>{a.findings.length} skill findings</Badge>
+        </p>
+        {a.limitations.map((item) => (
+          <p className="muted" key={item}>
+            {item}
+          </p>
+        ))}
+      </Card>
     </>
   );
 }

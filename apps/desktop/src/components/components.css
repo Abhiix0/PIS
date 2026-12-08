@@ -784,3 +784,105 @@ main h3 {
         width: 100%;
     }
 }
+
+/* Entry screens and signature observatory plate */
+.welcome-plate,
+.observatory-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-dark);
+    background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+.welcome-plate {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 18px;
+    align-items: center;
+    padding: clamp(24px, 5vw, 62px);
+}
+.welcome-copy {
+    display: grid;
+    justify-items: start;
+    gap: 16px;
+}
+.welcome-copy .brand {
+    margin-bottom: 18px;
+}
+.welcome-copy h1 {
+    margin: 0;
+    font-size: clamp(38px, 5vw, 62px);
+    line-height: 1;
+}
+.welcome-copy p {
+    margin: 0;
+    max-width: 42ch;
+}
+.telescope-art {
+    width: 100%;
+    color: var(--accent);
+}
+.onboarding-intro .telescope-art {
+    width: min(100%, 410px);
+}
+.onboarding-progress {
+    display: flex;
+    gap: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font: 12px/1.4 var(--font-mono);
+}
+.onboarding-progress [aria-current] {
+    color: var(--ok);
+}
+.observatory-hero {
+    min-height: clamp(335px, 34vw, 475px);
+}
+.observatory-copy {
+    position: relative;
+    z-index: 1;
+    padding: clamp(22px, 4vw, 54px);
+}
+.observatory-copy h1 {
+    max-width: 15ch;
+    margin: 12px 0;
+    font-size: clamp(40px, 6vw, 84px);
+    line-height: 0.98;
+    overflow-wrap: anywhere;
+}
+.observatory-copy p {
+    margin: 10px 0 0;
+    color: var(--muted);
+}
+.terrain-art {
+    position: absolute;
+    inset: auto 0 0 auto;
+    width: min(100%, 1040px);
+    pointer-events: none;
+}
+.observatory-signals {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    list-style: none;
+    padding: 12px 16px;
+    margin: 0;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: var(--fs-sm);
+}
+@media (max-width: 600px) {
+    .welcome-plate {
+        grid-template-columns: 1fr;
+    }
+    .welcome-plate .telescope-art {
+        max-height: 180px;
+    }
+}

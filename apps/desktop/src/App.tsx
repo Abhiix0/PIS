@@ -15,6 +15,7 @@ import Privacy from "./screens/Privacy";
 import Onboarding from "./screens/Onboarding";
 import SkillsEvidence from "./screens/SkillsEvidence";
 import { getMe, type Me } from "./api/v1";
+import { Telescope } from "./components/ObservatoryArt";
 import { friendly } from "./screens/Dashboard";
 
 function Status() {
@@ -96,31 +97,37 @@ function SignIn() {
   const { state, notice, signIn, cancel, canSignIn, preview } = useSession();
   return (
     <main className="signin">
-      <Card className="signin-card">
-        <h1>NexGauge</h1>
-        <p className="muted">
-          An evidence summary and development plan built from your public coding and GitHub activity.
-        </p>
-        {notice && (
-          <p role="alert" className="err">
-            ! {notice}
+      <div className="welcome-plate">
+        <section className="welcome-copy">
+          <div className="brand">NexGauge</div>
+          <span className="eyebrow">Developer career intelligence</span>
+          <h1>Bring your development into focus.</h1>
+          <p className="muted">
+            Keep a private record of your projects, learning and evidence. See what your work demonstrates and
+            decide what to build next.
           </p>
-        )}
-        {state === "signing-in" ? (
-          <>
-            <Loading label="Waiting for you to finish signing in in your browser…" />
-            <Button variant="ghost" onClick={cancel}>
-              Cancel
+          {notice && (
+            <p role="alert" className="err">
+              ! {notice}
+            </p>
+          )}
+          {state === "signing-in" ? (
+            <>
+              <Loading label="Waiting for you to finish signing in in your browser…" />
+              <Button variant="ghost" onClick={cancel}>
+                Cancel
+              </Button>
+            </>
+          ) : canSignIn ? (
+            <Button variant="accent" onClick={() => void signIn()}>
+              {preview ? "Open preview" : "Sign in with Google"}
             </Button>
-          </>
-        ) : canSignIn ? (
-          <Button variant="accent" onClick={() => void signIn()}>
-            {preview ? "Open preview" : "Sign in with Google"}
-          </Button>
-        ) : (
-          <p>Open the NexGauge desktop app to sign in with Google.</p>
-        )}
-      </Card>
+          ) : (
+            <p>Open the NexGauge desktop app to sign in with Google.</p>
+          )}
+        </section>
+        <Telescope />
+      </div>
     </main>
   );
 }
@@ -184,7 +191,7 @@ function AccountGate() {
   return (
     <AppShell title="NexGauge" nav={NAV} tools={TOOLS} status={<Status />}>
       <Routes>
-        <Route path="/overview" element={<Overview />} />
+        <Route path="/overview" element={<Overview profile={me.profile} />} />
         <Route path="/activity" element={<Integrations />} />
         <Route path="/projects" element={<SkillsEvidence />} />
         <Route path="/insights" element={<Assessment />} />
@@ -226,7 +233,7 @@ function Shell() {
   if (state === "loading")
     return (
       <main className="signin">
-        <Loading />
+        <Loading label="Restoring your session…" />
       </main>
     );
   if (state !== "signed-in") return <SignIn />;
