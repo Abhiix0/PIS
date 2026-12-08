@@ -1,6 +1,6 @@
 # NexGauge 2.0 — Engine specification
 
-Source of truth: `MVP_PLAN.md §16.4`, §17.4, §17.8, §18, §19.3. This document is
+Source of truth: `docs/PRODUCT_SPEC.md §16.4`, §17.4, §17.8, §18, §19.3. This document is
 the formal specification of the pure engine. The worked examples here become
 golden fixtures in `backend/tests/engine/golden/`. The engine imports **only**
 the standard library and its own dataclasses.

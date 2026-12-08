@@ -60,7 +60,7 @@ def test_partial_oidc_configuration_is_rejected():
 
 def test_production_requires_database_and_oidc_configuration():
     with pytest.raises((ValidationError, ValueError), match="DATABASE_URL"):
-        Settings(app_env="production")
+        Settings(app_env="production", database_url=None)
 
 
 def test_production_requires_oidc_settings_with_database():

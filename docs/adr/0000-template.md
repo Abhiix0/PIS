@@ -6,7 +6,7 @@ Status: Proposed | Accepted | Superseded by NNNNN
 ## Context
 
 What is the issue we face? What forces are at play? Reference the relevant
-sections of `MVP_PLAN.md`.
+sections of `docs/PRODUCT_SPEC.md`.
 
 ## Decision
 

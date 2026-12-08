@@ -1,7 +1,7 @@
 # NexGauge 2 identity
 
 The selected provider is Google OpenID Connect directly, as specified in
-`MVP_PLAN.md`. The desktop is a public OAuth client: it uses Authorization
+`docs/PRODUCT_SPEC.md`. The desktop is a public OAuth client: it uses Authorization
 Code with PKCE (S256), a system browser and a random-port `127.0.0.1` loopback
 callback. Google access tokens are not API credentials; NexGauge sends the
 signed ID token as its bearer token. The ID token stays in memory and the

@@ -19,7 +19,7 @@ from nexgauge.evidence.models import EvidenceItem, EvidenceSkill
 from nexgauge.identity import auth
 from nexgauge.profiles.models import Profile
 from nexgauge.snapshots.models import AssessmentSnapshot, Recommendation, RecommendationProgress
-from tests.db.conftest import TEST_DB_URL
+from tests.db.conftest import get_test_db_url
 from tests.db.test_identity_profiles import bearer
 
 
@@ -42,7 +42,7 @@ def identity_client(monkeypatch: pytest.MonkeyPatch, apply_migrations) -> Iterat
         auth_audience="nexgauge-desktop",
         auth_jwks_url="https://identity.example.test/.well-known/jwks.json",
     )
-    engine = create_engine(TEST_DB_URL, future=True)
+    engine = create_engine(get_test_db_url(), future=True)
     connection = engine.connect()
     outer = connection.begin()
     session = Session(bind=connection, join_transaction_mode="create_savepoint")

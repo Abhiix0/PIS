@@ -1,6 +1,6 @@
 # NexGauge 2.0 — Domain model
 
-Source of truth: `MVP_PLAN.md §16`, §24. This document makes the entities,
+Source of truth: `docs/PRODUCT_SPEC.md §16`, §24. This document makes the entities,
 relationships and invariants precise and implementation-ready. Where this
 document and the plan disagree, the plan wins; record the discrepancy in
 `consistency-review.md`.

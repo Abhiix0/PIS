@@ -1,6 +1,6 @@
 # NexGauge 2.0 — Content schemas
 
-Source of truth: `MVP_PLAN.md §15`, §17, §18, §24. These are the machine-readable
+Source of truth: `docs/PRODUCT_SPEC.md §15`, §17, §18, §24. These are the machine-readable
 shapes of the versioned YAML content under `content/`. The validating loaders
 are implemented in Prompt 4.1 (taxonomy) and 4.3 (bank); the sketches here are
 documentation form only (no code yet). Pydantic v2 model sketches are shown.

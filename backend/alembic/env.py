@@ -51,8 +51,9 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 settings = get_settings()
-db_url = settings.database_url or config.get_main_option("sqlalchemy.url") or ""
-config.set_main_option("sqlalchemy.url", db_url)
+db_url = config.attributes.get("database_url") or settings.database_url
+db_url = db_url or config.get_main_option("sqlalchemy.url") or ""
+config.set_main_option("sqlalchemy.url", db_url.replace("%", "%%"))
 
 target_metadata = Base.metadata
 

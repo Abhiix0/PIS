@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_serializer
 
 
 class DirectionRead(BaseModel):
@@ -47,6 +47,10 @@ class ProfileRead(BaseModel):
     onboarding_completed_at: datetime | None
     created_at: datetime
     updated_at: datetime | None
+
+    @field_serializer("onboarding_completed_at", "created_at", "updated_at")
+    def serialize_timestamp(self, value: datetime | None) -> datetime | None:
+        return value.astimezone(UTC) if value is not None else None
 
 
 class MeRead(BaseModel):

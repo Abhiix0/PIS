@@ -37,7 +37,7 @@ Collect: what they tried, what they expected, what happened, the `ref` code show
 Log each report with: date, participant code (not name), severity, status, link to the fix.
 
 ## 6. Stop criteria
-Stop and tell participants if any of: a Critical defect; a data exposure or suspected exposure (scale the backend to zero, rotate secrets, follow `docs/ops/runbook.md` §8); the host's free quota or terms change so that charges could occur; a participant asks to withdraw and deletion fails.
+Stop and tell participants if any of: a Critical defect; a data exposure or suspected exposure (scale the backend to zero, rotate secrets, preserve incident logs and notify the owner); the host's free quota or terms change so that charges could occur; a participant asks to withdraw and deletion fails.
 
 ## 7. Clean-machine matrix handoff
 `docs/ops/release/clean-machine-matrix.md` is filled in by the owner on real machines (install, launch, sign-in, upgrade, uninstall, SmartScreen). Results are intentionally blank in this repository. The pilot should not start until at least one clean-machine install has passed.

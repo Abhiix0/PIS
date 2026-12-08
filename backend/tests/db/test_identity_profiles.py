@@ -17,7 +17,7 @@ from nexgauge.app.main import create_app
 from nexgauge.core.db import get_session
 from nexgauge.core.settings import Settings, get_settings
 from nexgauge.identity import auth
-from tests.db.conftest import TEST_DB_URL
+from tests.db.conftest import get_test_db_url
 
 ISSUER = "https://identity.example.test"
 AUDIENCE = "nexgauge-desktop"
@@ -45,7 +45,7 @@ def identity_client(monkeypatch: pytest.MonkeyPatch, signing_keys) -> Iterator[T
         auth_audience=AUDIENCE,
         auth_jwks_url="https://identity.example.test/.well-known/jwks.json",
     )
-    engine = create_engine(TEST_DB_URL, future=True)
+    engine = create_engine(get_test_db_url(), future=True)
     connection = engine.connect()
     outer = connection.begin()
     session = Session(bind=connection, join_transaction_mode="create_savepoint")

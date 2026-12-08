@@ -10,14 +10,14 @@ from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, text
 
-from tests.db.conftest import TEST_DB_URL
+from tests.db.conftest import get_test_db_url
 
 pytestmark = pytest.mark.integration
 
 
 def _make_alembic_cfg() -> tuple[Config, ScriptDirectory]:
     cfg = Config(str(pathlib.Path(__file__).resolve().parents[2] / "alembic.ini"))
-    cfg.set_main_option("sqlalchemy.url", TEST_DB_URL)
+    cfg.attributes["database_url"] = get_test_db_url()
     scripts_dir = pathlib.Path(__file__).resolve().parents[2] / "alembic"
     cfg.set_main_option("script_location", str(scripts_dir))
     script = ScriptDirectory.from_config(cfg)
@@ -27,7 +27,7 @@ def _make_alembic_cfg() -> tuple[Config, ScriptDirectory]:
 def test_alembic_at_head():
     """Applied migration head equals the codebase head."""
     cfg, script = _make_alembic_cfg()
-    engine = create_engine(TEST_DB_URL, future=True)
+    engine = create_engine(get_test_db_url(), future=True)
     with engine.connect() as conn:
         ctx = MigrationContext.configure(conn)
         current = set(ctx.get_current_heads())

@@ -1,5 +1,5 @@
 {
-  "name": "pis-desktop",
+  "name": "nexgauge-desktop",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -11,7 +11,6 @@
     "format": "prettier --check src",
     "test": "vitest run",
     "design-review": "node scripts/design-review.mjs",
-    "screenshots": "node scripts/screenshots.mjs",
     "tauri": "tauri",
     "tauri:build": "node scripts/csp.mjs && tauri build --config src-tauri/tauri.csp.conf.json",
     "tauri:dev": "node scripts/csp.mjs && tauri dev --config src-tauri/tauri.csp.conf.json"
@@ -22,7 +21,7 @@
     "@tauri-apps/plugin-opener": "^2.7.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "react-router-dom": "^7.18.4"
+    "react-router-dom": "^7.18.5"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.12.2",

@@ -1,6 +1,6 @@
 # NexGauge 2.0 — API contract
 
-Source of truth: `MVP_PLAN.md §25`. Prefix `/api/v1`. JSON. Auth:
+Source of truth: `docs/PRODUCT_SPEC.md §25`. Prefix `/api/v1`. JSON. Auth:
 `Authorization: Bearer <token>` on everything except `/health*`.
 
 ## Errors

@@ -86,5 +86,5 @@ class Settings(BaseSettings):
 
 
 def get_settings() -> Settings:
-    """Return a cached Settings instance (test code may construct its own)."""
+    """Load settings from the environment and the working directory."""
     return Settings()

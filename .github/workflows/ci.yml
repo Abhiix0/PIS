@@ -50,6 +50,15 @@ jobs:
       - name: Tests and PostgreSQL migrations
         working-directory: backend
         run: pytest
+      - name: Check migration drift
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ env.DATABASE_URL_TEST }}
+        run: alembic check
+      - name: Validate Compose and build backend image
+        run: |
+          docker compose -f deploy/docker-compose.yml config --quiet
+          docker build -f backend/Dockerfile -t nexgauge-api:ci .
 
   docs-and-secrets:
     name: docs links & secret scan
@@ -62,10 +71,8 @@ jobs:
       - name: Markdown link check (docs)
         uses: lycheeverse/lychee-action@v2
         with:
-          # Check links inside docs (excluding legacy-reference) and top-level docs.
           args: >
             --no-progress
-            --exclude 'docs/legacy-reference'
             'docs/**/*.md'
             '*.md'
           fail: true

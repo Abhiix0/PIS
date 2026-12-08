@@ -5,7 +5,7 @@ Status: Accepted
 
 ## Context
 
-`MVP_PLAN.md` Prompt 1.1 says "uv or pip; pick ONE and justify". The workspace
+`docs/PRODUCT_SPEC.md` Prompt 1.1 says "uv or pip; pick ONE and justify". The workspace
 already has a Python 3.12 `venv` managed by pip (pip 25.0.1) and no `uv`
 installed. `uv` is faster and produces a lockfile, but introducing it would add a
 tool install step and risk conflicting with the existing pip venv.

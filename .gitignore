@@ -13,37 +13,17 @@ node_modules/
 dist/
 target/
 coverage/
-# generated at boot (entrypoint.sh) or by ml.train / features.compute
-models/*.pkl
-models/*.json
-models/staging/
-models/bundles/
-features/*.csv
-# experiments: keep only the baseline report linked from docs/ml/baseline-report.md
-experiments/*
-!experiments/baseline-synthetic-a7d069146a57.json
-!experiments/spikes/
-experiments/spikes/*
-!experiments/spikes/github_calendar_spike.py
+# Local data and outputs
+/models/
+/features/*.csv
+/experiments/
+.import_linter_cache/
 .coverage
-
-# --- NexGauge 2.0 ---
-# generated OpenAPI schema is committed; backend lockfile committed
-backend/.venv/
-backend/dist/
-backend/build/
-# generated types are committed for drift detection
-desktop/.vite/
-desktop/dist/
-desktop/src-tauri/target/
-desktop/.eslintcache
-# local env files (kept out of git)
-desktop/.env.local
+coverage.xml
+playwright-report/
+test-results/
+*.log
 *.local
-# e2e artifacts
-e2e/playwright-report/
-e2e/test-results/
-e2e/.cache/
-
-# Browser automation GPU diagnostics
-/apps/desktop/debug.log
+*.sqlite
+*.sqlite3
+.f01-pg/

@@ -1,11 +1,6 @@
-# NexGauge 2.0 — MVP Plan
+# NexGauge product specification
 
-**Status:** authoritative plan for the rebuild. **Date:** 2026-11-12.
-**Basis:** direct inspection of `PIS-main.zip` (280 files). Where something was not run or not read, this document says so. "Verified" means I executed it; "read" means I inspected source only; "claimed" means a document says it and I did not confirm.
-
-Conventions: **[V]** verified by running, **[R]** read in source, **[C]** claimed by docs only, **[D]** design decision made in this plan, **[O#]** open decision with a recommended default (see §12).
-
----
+The product and domain requirements below retain their original section numbers. See the architecture and release guides for current implementation and operational gates.
 
 ## 1. Executive summary
 
@@ -69,91 +64,6 @@ P8. **Privacy by default:** public GitHub data only, user-controlled deletion, C
 P9. **Smaller and complete beats larger and unfinished.**
 
 ---
-
-## 8. Previous implementation audit
-
-### 8.1 What was actually verified
-
-Environment: Python 3.12.3, PostgreSQL 16 (installed locally in my sandbox; the repo's CI pins Python 3.11 and PostgreSQL 15, so this is not the same environment).
-
-| Check | Result |
-|---|---|
-| Full backend suite, `pytest tests` (random ordering disabled) | **[V] 352 passed** against a real Postgres, using the repo's own throwaway-DB fixtures |
-| DB-free subset (`PIS_TESTS_NO_DB=1`) | **[V] 144 passed** |
-| `ruff check .` | **[V] clean** |
-| Desktop `npm ci`, `vitest run`, `tsc --noEmit` | **[V] 99 passed, 1 skipped; no type errors** |
-| `mypy`, coverage floor, `ruff format --check` | **Not run** |
-| Docker build/compose, `tauri build`, installer, live IdP, live GitHub, Terraform, remote CI, Playwright | **Not run / not verified** |
-
-Passing tests prove the old product behaves as its own tests describe. They say nothing about whether it is the right product.
-
-### 8.2 Not inspected in depth
-`docs/` (about 45 files; read the headline claims only), `ingest/validators.py`, `app/routers/admin.py` beyond its imports, `.github/workflows/release.yml`, most desktop screens, and the quality of individual test assertions.
-
-### 8.3 Component audit
-
-Classes: **1** implemented and functional · **2** implemented but incomplete · **3** architecturally unsuitable · **4** experimental/unverified · **5** documented not implemented · **6** unnecessary for the new MVP · **7** worth keeping as reference.
-
-| Component (path) | Class | Evidence and notes |
-|---|---|---|
-| API routes `app/routers/v1.py` (467 lines) | 1, 3 | Works per tests. But SQL and business logic live in the router, e.g. `_build_evidence` (line 199) and `create_assessment` (lines 320–346). Docs claim 31 routes; I did not recount. |
-| Auth `app/auth.py` | 1, 4, 7 | RS256 verify with required `exp/iat/sub`, issuer and audience checks, fail-closed when unconfigured, `sessions_valid_after` revocation. Tested with a mocked key seam; **never run against a live IdP**. `_load_user` does `INSERT … ON CONFLICT DO UPDATE` on **every authenticated request** (a write per request). Broad `except Exception` hides failure causes from logs. |
-| Schema/migrations `sql/migrations/000–009`, `ingest/migrate.py` | 1, 3, 7 | Custom migration runner and raw SQL. Two files share the prefix `001_`. `students`, `coding_activity`, `github_activity` legacy tables remain. `profiles.origin` (`real/demo/legacy_seed`) **mixes demo and real rows in one table**, which violates the new "demo fully separate" rule. The CHECK constraints for provenance/value_state are good and worth re-deriving. |
-| Immutability triggers (007, 008) | 1, 7 | `assessments` blocks UPDATE; `audit_events` blocks UPDATE/DELETE. Note `assessments` still permits DELETE (needed for account deletion). Good pattern. |
-| Sync lifecycle `services/sync.py` | 1, 7 | Commits the `sync_runs` row before calling the provider; append-only observations; partial unique index allows one running sync. Background execution plus stale-run handling is more machinery than the MVP needs. |
-| GitHub adapter `ingest/github_api.py` | 1, 7 | Timeouts, bounded retries, rate-limit mapping, username regex. Collects **activity** (repo count, commit counts via page-count trick, optional GraphQL calendar). Unauthenticated budget is 60 requests/hour **per server IP**, shared by all users. Calendar collection defaults off (`GITHUB_CALENDAR_ENABLED=false`), so by my reading D1 can never leave `no_evidence` in default config **[R]**. |
-| LeetCode adapter `ingest/leetcode_api.py` | 1, 6 | Disabled by default; unofficial source. Out of scope per decision. |
-| Assessment `services/assessment.py` (`rules-v1`) | 1, 7 | Pure function of snapshot and clock; states `no_evidence/stale/partial/sufficient/source_failed`; every threshold labelled "proposed, unvalidated". **Measures activity (GitHub consistency, repo footprint, LeetCode volume, CGPA context), not skills.** `STALE_DAYS = 7` is arbitrary. |
-| Recommendations `services/recommendations.py` | 1, 2, 7 | Eight fixed rules. Actions are generic ("Solve a few practice problems"). No skill, no completion criteria, no progress. `compare_results` correctly refuses to difference values across differing versions. |
-| ML `ml/`, `features/`, `models/`, `experiments/`, `ml/forecast/` | 6 | `ml/labels.py` generates labels from a weighted formula plus seeded Gaussian noise (σ=5) on about 8 seed students. The repo's own docs say it predicts nothing real. Decision 5 already forbids this. |
-| Admin retrain `app/routers/admin.py` | 6 | Operator retrain/approve/activate for the ML bundles. |
-| Seed data `sql/seed.sql` | 6 | Demo data in legacy tables. |
-| Privacy `services/privacy.py` | 1, 7 | Export, per-provider source deletion, account deletion by explicit DELETE sequence, audit. I did not trace whether the `users` row survives deletion. |
-| Desktop screens `apps/desktop/src/screens/*` | 1, 3 | 7 screens, 14 components. Renders **server** recommendations (`Plan.tsx`), so the in-repo roadmap's claim of client-side rules is stale. Built around the old product's dimensions. |
-| Desktop auth `src/auth/oidc.ts`, `native.ts`, `src-tauri/src/main.rs` | 1, 4, 7 | PKCE (S256), `state` check, RFC 8414 issuer check, loopback listener on `127.0.0.1:0`, refresh token in the OS keychain, access token in memory only (`session.tsx`). I found no `localStorage`/`sessionStorage` use in non-test source. **Windows-only:** `keyring` is built with `windows-native`. Never run live. |
-| Dev mock `src/api/mock.ts` (279 lines) | 3, 6 | Hand-written API mock that will drift from the server. Replace with generated types plus MSW. |
-| CSP `tauri.conf.json`, `scripts/csp.mjs` | 4 | `connect-src` hardcodes `localhost:8000/8080`. Production API origin handling exists only as a script; unverified. |
-| CI `.github/workflows/backend.yml`, `desktop.yml`, `release.yml` | 4 | Configured (ruff, mypy, pytest+coverage on PG15; docker job only builds). Remote runs never verified per the repo's own audit. |
-| Docker `Dockerfile`, `docker-compose.yml`, `entrypoint.sh` | 4 | Not run. `entrypoint.sh` trains an ML model at boot (local). |
-| AWS `deploy/aws/main.tf` (417 lines) | 5, 6 | Never applied. ALB, RDS, NAT, Secrets Manager are metered; conflicts with ₹0 and "no paid AWS". ADR 0004 itself says it is "under review". |
-| `/health/detailed` `app/main.py` ~line 175 | 3 | Counts the legacy `students` table. |
-| Docs accuracy | 3 | Stale in places: `CLAUDE.md` says the system scores "placement-readiness" with RandomForest and says SQLAlchemy is in `requirements.txt` (I found no SQLAlchemy or Alembic there); the FastAPI description string and `tauri.conf.json` still say "readiness proxy score"; `NexGauge_Roadmap_and_Claude_Code_Prompts.md` says `POST /assessments` is hard-coded to `insufficient_evidence`, which is no longer true. Docs lag code in both directions. Treat docs as leads, not facts. |
-| ADRs 0001–0005, `docs/data/provenance.md`, `docs/research/github-calendar-spike.md` | 7 | Useful reasoning to mine; not authoritative. |
-
-### 8.4 Problems that matter, and why
-
-1. **Wrong unit of assessment.** Activity is not skill. This is the root issue; everything else is secondary.
-2. **No real-user path to a meaningful result.** There is no skill taxonomy, no structured assessment, no project evidence. A real user's best outcome is a table of repo and commit counts.
-3. **Business logic in routers; raw SQL; hand-rolled migrations.** Hard to test in isolation; boundaries are unenforced.
-4. **Demo data shares tables with real data** (`profiles.origin`). One bad query leaks synthetic rows into real flows.
-5. **Synthetic ML** coupled into schema (`assessment_type = 'ml_readiness_proxy'`) and boot sequence.
-6. **Shared unauthenticated GitHub quota** makes sync unreliable for more than a few users.
-7. **Windows-only keychain**, unverified CSP, unverified Docker/Tauri/CI. The previous "done" status rests on mocks.
-8. **Write on every authenticated request** and swallowed exception detail.
-9. **Documentation drift**, which would mislead a reviewer or an AI agent reading the repo.
-
-## 9. What to preserve
-
-Preserve **concepts**, re-implemented against the new domain. Preserving code requires independent justification (noted).
-
-| Concept | Old home | New home | Code reuse? |
-|---|---|---|---|
-| Provenance + value state, with DB CHECKs | migration 005 | `source_observations`, `evidence_items` (§16, §24) | No; payload shapes differ |
-| Missing ≠ zero | ADR 0002, `assessment.py` | Capability states `not_assessed` vs `not_yet_demonstrated` | No |
-| Immutable snapshots + DB triggers | migration 007 | `assessment_snapshots` and children | Pattern only |
-| Versioned comparison refuses to difference across versions | `compare_results` | §19 | Idea only |
-| Pure-function evaluation with injected clock | `assessment.py` | `engine/` | Shape only |
-| Sync run recorded before provider call; append-only observations | `sync.py` | `integrations/` | Idea only; simplified to inline sync |
-| Owner-scoped SQL, per-user rate limit | `v1.py`, `auth.py` | Ownership dependency + tests (§26) | No |
-| Export / delete / audit | `privacy.py` | `privacy/` | No |
-| PKCE loopback, keychain refresh token, memory-only access token | `oidc.ts`, `main.rs` | `desktop/` auth (Prompt 3.2) | **Port with review** after changing keyring features to cross-platform |
-| Generic OIDC verification (iss/aud/exp/iat/sub, fail closed) | `auth.py` | `identity/` | Port the logic; rewrite the surrounding code |
-| Honesty vocabulary (limitations text, caveats per dimension) | `assessment.py` | Explanation templates (§17.7) | Wording only |
-| Design tokens and components | `components/`, `styles/` | Phase 6 | Optional selective port after visual review |
-
-## 10. What to discard
-
-`ml/`, `features/`, `models/`, `experiments/`, `ml/forecast/`, `/admin` retrain routes, `sql/seed.sql`, legacy tables, `profiles.origin`, LeetCode adapter, `deploy/aws/`, `entrypoint.sh` boot training, `src/api/mock.ts`, custom migration runner, the old roadmap file. All remain in the **archived legacy repository** (tag `legacy-final`); nothing is deleted.
 
 ## 11. Finalized product decisions
 
@@ -766,32 +676,6 @@ GitHub Actions on a public repo (free minutes: verify at setup).
 - Comments explain *why*; constants with proposed-unvalidated thresholds live in one module with a docstring saying so.
 - **`ENGINEERING_DECISIONS.md` strategy:** an ADR index at the root plus `docs/adr/NNNN-title.md` (Context, Decision, Alternatives, Consequences, Status). Add an ADR whenever a default in §12 changes, a plan assumption is found wrong, or Claude Code proposed something the owner rejected. Add a running **AI collaboration log** section: per prompt, record what Claude Code proposed, what you changed or rejected and why, bugs you found in review that tests missed, and failures you debugged. That log is the primary evidence of directing and reviewing an AI assistant (§39).
 
-## 34. Implementation roadmap
-
-43 prompts in 9 phases (`AI_AGENT_PROMPTS.md`). Sizes are relative (S ≈ one sitting, M ≈ a day, L ≈ several days of review-heavy work).
-
-| Phase | Outcome | Prompts | Size |
-|---|---|---|---|
-| 0 Foundation | New repo, legacy archived, conventions, frozen contracts and content schemas | 0.1–0.3 | M |
-| 1 Backend foundation | App skeleton, DB, migrations, errors, logging, test infra, CI | 1.1–1.3 | M |
-| 2 Desktop foundation | Tauri+React shell, router, typed client, test infra | 2.1–2.3 | M |
-| 3 Identity & profiles | Sign-in end-to-end, profile, export/delete | 3.1–3.3 | M |
-| 4 Skills & evidence | Taxonomy, evidence, assessments, bank, GitHub, projects | 4.1–4.8 | **L** (largest; includes the 72-item bank) |
-| 5 Intelligence | Engine, gaps, recommendations, snapshots, comparison, progress | 5.1–5.5 | L |
-| 6 Product experience | All screens and states | 6.1–6.8 | L |
-| 7 Quality | Integration, e2e, security, performance, docs audits | 7.1–7.5 | M |
-| 8 Deploy & submit | Containers, ₹0 verification, release, final audit, submission | 8.1–8.5 | M |
-
-## 35. Phase dependencies
-
-```
-0 → 1 → 3.1 ─┐
-0 → 2 → 3.2 ─┴→ 3.3 → 4.1 → 4.2 → 4.3 → 4.4 → 4.5(bank drafting, owner-gated)
-                         4.2 → 4.6 → 4.7 → 4.8
-4.4, 4.7, 4.8 → 5.1 → 5.2 → 5.3 → 5.4 → 5.5 → 6.x → 7.x → 8.x
-```
-Hard rules: 3.1 needs 1.x; 3.2 needs 2.x; 5.1 needs the evidence classes from 4.2 (it may start with fixtures before 4.4/4.7/4.8 are done, but integration in 5.4 needs all of them); 6.3 needs 4.5 (bank content); 7.2 needs all of Phase 6. Prompts are executed **one at a time**.
-
 ## 36. Acceptance criteria
 
 **Journey acceptance (all must pass in Playwright against fresh DB):**
@@ -827,22 +711,6 @@ Phase gates are defined as "definition of done" in `AI_AGENT_PROMPTS.md`.
 ## 38. MVP completion definition
 
 The MVP is complete when **all** hold: J1–J10 pass in CI; all 43 prompts' acceptance criteria are recorded as met in the tracking checklist; `docker compose up` yields a working API from a clean clone; the installer launches and completes a real Google sign-in and a real GitHub sync on the owner's machine (manual checklist, dated); at least modules PF, BE, DB and SE are fully authored and reviewed; the repo contains no secrets (gitleaks clean), no demo rows in app tables, no unverified claims in the README; `ENGINEERING_DECISIONS.md` and the AI collaboration log are up to date.
-
-## 39. Alignerr submission readiness
-
-**I do not know the exact requirements or rubric of Alignerr's "Software Engineer: Build Your Own Project with AI" program (O11).** Before Prompt 8.5, read the official listing and paste its requirements into that prompt. What follows is the evidence this project can produce regardless:
-
-- Architecture reasoning: this plan, ADRs, import boundaries, pure engine.
-- Database design: migrations, constraints, immutability triggers, tested.
-- API design: OpenAPI contract, problem+json, ownership matrix.
-- Security: §26 checklist with tests; threat model document (Prompt 7.3).
-- Testing: golden and property tests, integration, e2e, Rust tests; reported coverage and what was *not* tested.
-- Real integrations: GitHub sync against fixtures **and** a documented live run.
-- AI-assisted engineering judgment: the AI collaboration log, rejected suggestions, review findings, failure-debug stories, commit history showing plan → implement → test → fix.
-- Honesty: README "What this does not do" and `docs/LIMITATIONS.md`.
-- Deliverables: public repo, README with quickstart, 3–5 minute demo video, release assets with checksums, design documents.
-
-Do not pad with extra features or fabricated metrics; every number in the README must come from a command output recorded in the repo.
 
 ## 40. Known limitations
 

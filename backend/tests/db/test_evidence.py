@@ -19,7 +19,7 @@ from nexgauge.core import db as core_db
 from nexgauge.core.db import get_session
 from nexgauge.core.settings import Settings, get_settings
 from nexgauge.identity import auth
-from tests.db.conftest import TEST_DB_URL
+from tests.db.conftest import get_test_db_url
 from tests.db.test_identity_profiles import bearer
 
 ISSUER = "https://identity.example.test"
@@ -48,7 +48,7 @@ def identity_client(monkeypatch: pytest.MonkeyPatch, signing_keys) -> Iterator[T
         auth_audience=AUDIENCE,
         auth_jwks_url="https://identity.example.test/.well-known/jwks.json",
     )
-    engine = create_engine(TEST_DB_URL, future=True)
+    engine = create_engine(get_test_db_url(), future=True)
     connection = engine.connect()
     outer = connection.begin()
     session = Session(bind=connection, join_transaction_mode="create_savepoint")
@@ -96,7 +96,7 @@ def test_evidence_routes_require_auth(identity_client: TestClient):
 
 
 def test_health_liveness_and_database_readiness(identity_client: TestClient, monkeypatch):
-    engine = create_engine(TEST_DB_URL, future=True)
+    engine = create_engine(get_test_db_url(), future=True)
     monkeypatch.setattr(core_db, "_engine", engine)
     try:
         assert identity_client.get("/health").status_code == 200
