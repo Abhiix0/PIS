@@ -44,7 +44,10 @@ it("shows the sign-in screen, not app data, when there is no session", async () 
       <App />
     </MemoryRouter>,
   );
-  expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
+  expect(
+    await screen.findByText("Open the NexGauge desktop app to sign in with Google."),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /sign in/i })).not.toBeInTheDocument();
   expect(screen.queryByText("Dashboard")).toBeNull();
 });
 

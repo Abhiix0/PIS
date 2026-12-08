@@ -11,3 +11,21 @@ Desktop verification passed 112 tests, the browser preview, the native callback 
 The active dependency manifests are [backend pyproject](backend/pyproject.toml), [desktop package.json](apps/desktop/package.json), and [native Cargo.toml](apps/desktop/src-tauri/Cargo.toml). The supported runtime entry points are the FastAPI app, the React entry in `apps/desktop/src/main.tsx`, and the native Tauri entry in `apps/desktop/src-tauri/src/main.rs`.
 
 RustSec reported four vulnerabilities and nine warnings. The patched minimums are cookie 0.18.3, serde_json 1.0.157, and url 2.5.9. RustSec also flagged rustix below 1.1.6, the older glib dependency, unmaintained crates, and two yanked versions. These lockfile findings and the missing six reference images remain open.
+
+## F02 runtime and authentication
+
+The Windows [development guide](docs/DEVELOPMENT.md) now separates browser preview and Google-authenticated native development. Compose reads an explicit dotenv file, requires a local PostgreSQL password, and binds the API and database ports to loopback. The desktop CSP generator follows Vite's mode and environment precedence. On this workstation an older Compose project still owns ports 8000 and 5436 with wildcard bindings. Its containers and database were preserved; isolated F02 verification used 18089 and 15436.
+
+The native callback accepts only the pending state and a bounded request line. Interactive Google authorization asks for consent to obtain a refresh token. Logout and cancellation supersede late refreshes and callbacks. The backend continues to verify signed Google ID tokens and enforce issuer, audience, expiry, revocation, and ownership. Live Google sign-in remains unverified because the existing local configuration does not resolve to a matching Google Desktop client and issuer. Follow the [owner setup](docs/security/nexgauge-oidc.md).
+
+| Audit | Before | After |
+| --- | --- | --- |
+| npm | 11 development findings, 0 production | 0 in both. ESLint now resolves cross-spawn 7.1.2 and minimatch 11.0.11; typescript-eslint shares the patched minimatch, and jsdom resolves undici 7.30.5. These paths run in lint or test tooling. |
+| RustSec | 4 vulnerabilities and 9 warnings | 0 vulnerabilities and 6 warnings. Patched cookie 0.18.3 through Tauri/Wry, serde_json 1.0.157 through Tauri runtime and build tooling, url 2.5.9 through Tauri/reqwest, and rustix 1.1.6. Replaced yanked async-executor and pin-project-lite versions. |
+| Python | pip 25.0.1 had known advisories | Local pip 26.3; no known advisories among audited installed packages. The private editable NexGauge package has no PyPI advisory record. |
+
+RustSec's six remaining warnings cover unmaintained transitive crates chrono, proc-macro-error, zbus_names, zvariant, and zvariant_derive, plus unsound glib 0.18.5 in the Linux GTK dependency tree. The Windows NSIS target does not use GTK or D-Bus. Review GTK and D-Bus separately before distributing Linux builds; the current GTK dependency family does not admit glib 0.20.
+
+Verification passed 110 backend tests, 113 frontend tests, Rust callback tests, browser smoke, production mock-isolation, backend and desktop static checks, and health, readiness, authorization preflights, and schema drift on isolated services. PostgreSQL fixtures exercised authentication, provisioning, ownership, and revocation using signed test tokens.
+
+The Windows NSIS build completed. The packaged app launched in WebView2 at `http://tauri.localhost`, reached the isolated API (health 200, anonymous protected request 401), and displayed the expected Google configuration error. Production CORS accepted the explicit Tauri origin and rejected the development and unauthorized origins.

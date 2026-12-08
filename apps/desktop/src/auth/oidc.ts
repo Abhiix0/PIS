@@ -44,7 +44,11 @@ export async function makePkce() {
 }
 
 export async function discover(issuer: string): Promise<Meta> {
-  if (!issuer || !config().clientId)
+  if (
+    !issuer ||
+    !config().clientId ||
+    (isTauri() && (!isGoogle(issuer) || !config().clientId.endsWith(".apps.googleusercontent.com")))
+  )
     throw new AuthError(
       "config",
       "Google sign-in is not configured. Set VITE_AUTH_CLIENT_ID to a Google Desktop app client ID.",
@@ -87,14 +91,18 @@ export function buildAuthUrl(
     state: p.state,
   });
   if (p.nonce) q.set("nonce", p.nonce);
-  if (google) q.set("access_type", "offline");
+  if (google) {
+    q.set("access_type", "offline");
+    q.set("prompt", "consent");
+  }
   return `${m.authorization_endpoint}?${q}`;
 }
 
 /** `query` is the raw query string of the loopback redirect. Returns the code or throws. */
 export function parseCallback(query: string, state: string): string {
   const q = new URLSearchParams(query);
-  if (q.get("state") !== state) throw new AuthError("state", "Sign-in response did not match this request.");
+  if (q.getAll("state").length !== 1 || q.get("state") !== state)
+    throw new AuthError("state", "Sign-in response did not match this request.");
   if (q.get("error") === "redirect_uri_mismatch" || q.get("error") === "invalid_request")
     throw new AuthError(
       "config",
@@ -126,7 +134,7 @@ async function post(endpoint: string, form: Record<string, string>) {
         operation,
         form: values,
       });
-      res = new Response(response.body, { status: response.status });
+      res = new Response(response.status === 204 ? null : response.body, { status: response.status });
     } else {
       res = await fetch(endpoint, {
         method: "POST",

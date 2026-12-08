@@ -4,6 +4,7 @@
 // Env: VITE_API_BASE_URL, VITE_AUTH_ISSUER, optional CSP_EXTRA_ORIGINS (comma list, e.g. an IdP token host).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { loadEnv } from "vite";
 
 const LOCAL = new Set(["localhost", "127.0.0.1"]);
 
@@ -48,6 +49,6 @@ export function buildCsp(env) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = "src-tauri/tauri.csp.conf.json";
-  writeFileSync(out, JSON.stringify({ app: { security: { csp: buildCsp(loadLocalEnv()) } } }, null, 2));
+  writeFileSync(out, JSON.stringify({ app: { security: { csp: buildCsp({ ...loadEnv(process.argv[2] ?? "production", process.cwd(), ["VITE_", "CSP_"]), ...process.env }) } } }, null, 2));
   console.log(`wrote ${out}`);
 }

@@ -93,7 +93,7 @@ function Settings() {
 }
 
 function SignIn() {
-  const { state, notice, signIn, cancel } = useSession();
+  const { state, notice, signIn, cancel, canSignIn, preview } = useSession();
   return (
     <main className="signin">
       <Card className="signin-card">
@@ -113,10 +113,12 @@ function SignIn() {
               Cancel
             </Button>
           </>
-        ) : (
+        ) : canSignIn ? (
           <Button variant="accent" onClick={() => void signIn()}>
-            Sign in
+            {preview ? "Open preview" : "Sign in with Google"}
           </Button>
+        ) : (
+          <p>Open the NexGauge desktop app to sign in with Google.</p>
         )}
       </Card>
     </main>

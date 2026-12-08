@@ -56,6 +56,8 @@ jobs:
           DATABASE_URL: ${{ env.DATABASE_URL_TEST }}
         run: alembic check
       - name: Validate Compose and build backend image
+        env:
+          POSTGRES_PASSWORD: ci-compose-validation
         run: |
           docker compose -f deploy/docker-compose.yml config --quiet
           docker build -f backend/Dockerfile -t nexgauge-api:ci .

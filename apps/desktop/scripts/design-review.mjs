@@ -1,11 +1,11 @@
-// Isolated review of all six primary pages and onboarding. Start Vite with VITE_MOCK_API=1.
+// Isolated review of all six primary pages and onboarding. Run npm run dev:preview first.
 // The mock is development-only; captures and profile fixtures remain in the OS temp directory.
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const base = process.env.DESIGN_REVIEW_URL ?? "http://localhost:1420/";
+const base = process.env.DESIGN_REVIEW_URL ?? "http://127.0.0.1:1420/";
 const out = process.env.DESIGN_REVIEW_DIR ?? join(tmpdir(), "nexgauge-phase06b-review");
 mkdirSync(out, { recursive: true });
 const errors = [];
@@ -33,6 +33,7 @@ async function capture(name, url, heading, viewport, state = "populated") {
   );
   page.on("pageerror", (error) => errors.push(`${name}/${viewport.name}: ${error.message}`));
   await page.goto(url);
+  await page.getByText("Development preview ? Sample data").waitFor();
   const path = new URL(url).pathname;
   const pageName = pages.find(([, route]) => route === path)?.[0];
   if (pageName && pageName !== "overview") {

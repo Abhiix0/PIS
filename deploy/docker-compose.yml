@@ -1,6 +1,6 @@
 # NexGauge 2.0 local development via Docker Compose.
 # Start: docker compose -f deploy/docker-compose.yml up --build
-# Reset DB: docker compose -f deploy/docker-compose.yml down -v && up --build
+# Stop without deleting data: docker compose -f deploy/docker-compose.yml stop
 
 services:
   db:
@@ -8,7 +8,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: nexgauge
-      POSTGRES_PASSWORD: nexgauge
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the local Compose environment}"
       POSTGRES_DB: nexgauge_dev
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -18,7 +18,7 @@ services:
       timeout: 5s
       retries: 10
     ports:
-      - "${NEXGAUGE_DB_PORT:-5436}:5432"
+      - "127.0.0.1:${NEXGAUGE_DB_PORT:-5436}:5432"
 
   api:
     build:
@@ -27,8 +27,9 @@ services:
     restart: unless-stopped
     environment:
       APP_ENV: local
-      DATABASE_URL: "postgresql+psycopg://nexgauge:nexgauge@db:5432/nexgauge_dev"
-      CORS_ORIGINS: "http://localhost:1420,http://127.0.0.1:1420,http://localhost:5173,http://127.0.0.1:5173,tauri://localhost,http://tauri.localhost"
+      DATABASE_URL: "postgresql+psycopg://nexgauge@db:5432/nexgauge_dev"
+      DATABASE_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the local Compose environment}"
+      CORS_ORIGINS: "http://localhost:1420,http://127.0.0.1:1420,tauri://localhost,http://tauri.localhost"
       AUTH_ISSUER: "${AUTH_ISSUER:-}"
       AUTH_AUDIENCE: "${AUTH_AUDIENCE:-}"
       AUTH_JWKS_URL: "${AUTH_JWKS_URL:-}"
@@ -36,7 +37,7 @@ services:
       # GITHUB_TOKEN: ""
     command: ["sh", "-c", "alembic upgrade head && uvicorn nexgauge.app.main:app --host 0.0.0.0 --port 8000"]
     ports:
-      - "8000:8000"
+      - "127.0.0.1:${NEXGAUGE_API_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy

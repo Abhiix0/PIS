@@ -196,7 +196,7 @@ export const saveAssessmentResponse = (attemptId: string, itemId: string, respon
   });
 export const submitAssessmentAttempt = (id: string) =>
   request<AssessmentAttempt>(`/api/v1/attempts/${id}/submit`, { method: "POST" });
-export const logoutServer = () => request<void>("/auth/logout", { method: "POST" });
+export const logoutServer = (token?: string) => request<void>("/auth/logout", { method: "POST", token });
 
 export interface SkillFinding {
   skill_key: string;

@@ -29,15 +29,14 @@ loopback ports, so no fixed port or client secret is needed.
 Owner dashboard steps: in Google Cloud Console, select or create a project;
 complete Google Auth Platform branding and audience setup; choose **External**
 for general Google accounts, keep the app in **Testing** for this smoke test,
-and add the sign-in account as a test user if prompted. Under **Clients**, create
+and add the sign-in account under **Audience ? Test users** for the smoke test. Under **Clients**, create
 an OAuth client of type **Desktop app**. No API enablement, billing account,
 client secret, JavaScript origin, or fixed redirect URI is required for this
 OIDC-only flow. Keep scopes limited to `openid email`.
 
 In `apps/desktop/.env.local`, set `VITE_AUTH_ISSUER=https://accounts.google.com`,
 `VITE_AUTH_CLIENT_ID=<Desktop OAuth client ID>`, and
-`VITE_API_BASE_URL=http://localhost:8000`. For Compose, set in the repository
-root `.env`: `AUTH_ISSUER=https://accounts.google.com`,
+`VITE_API_BASE_URL=http://localhost:8000`. For Compose, set in `deploy/.env.local`: `AUTH_ISSUER=https://accounts.google.com`,
 `AUTH_AUDIENCE=<same Desktop OAuth client ID>`, and
 `AUTH_JWKS_URL=https://www.googleapis.com/oauth2/v3/certs`. For direct backend
 development, put those three `AUTH_*` values in `backend/.env` and use the
@@ -47,3 +46,19 @@ Google is a no-cost identity provider for this use; do not enable paid APIs or
 add billing. Dashboard setup and a real desktop login are still owner actions.
 Mocked tests do not establish that the actual OAuth client, loopback exchange,
 refresh token and JWT claims work together.
+
+Google?s seven-day refresh-token limit for External apps in Testing has an
+exception when the request only uses basic identity scopes. NexGauge requests
+`openid email`, which falls within that exception. Revocation, account changes,
+and administrator policies can still end a session. NexGauge requests consent
+during interactive sign-in to obtain a refresh token. Restoring a session uses
+the stored token and does not reopen the browser.
+
+After configuration, use the live mode commands in the
+[development guide](../DEVELOPMENT.md). Sign in, complete onboarding, restart
+to verify restoration, then log out and try a separate account. Do not paste
+OAuth credentials or tokens into chat.
+
+- [Google Desktop OAuth](https://developers.google.com/identity/protocols/oauth2/native-app)
+- [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
+- [Google refresh-token expiration](https://developers.google.com/identity/protocols/oauth2#expiration)

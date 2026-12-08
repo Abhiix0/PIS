@@ -38,4 +38,4 @@ export const needsAttention = (a: Assessment) =>
   );
 
 // Dev-only demo mode (src/api/mock.ts): every screen then labels its data as sample data.
-export const DEMO = import.meta.env.DEV && import.meta.env.VITE_MOCK_API === "1";
+export const DEMO = import.meta.env.DEV && import.meta.env.MODE === "preview";

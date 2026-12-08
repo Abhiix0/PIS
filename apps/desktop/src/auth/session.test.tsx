@@ -12,7 +12,7 @@ import {
   exchangeCode,
   refreshTokens,
 } from "./oidc";
-import { setAuthHooks } from "../api/client";
+import { request, setAuthHooks } from "../api/client";
 import type { Native } from "./native";
 import { native as realNative } from "./native";
 import { installMock, mockNative } from "../api/mock";
@@ -212,6 +212,7 @@ it("sign out revokes server-side and at the IdP, then clears the credential", as
 
 it("rejects a callback whose state does not match", async () => {
   expect(() => parseCallback("code=a&state=evil", "good")).toThrow();
+  expect(() => parseCallback("code=a&state=good&state=evil", "good")).toThrow();
   const p = await makePkce();
   expect(p.challenge).not.toBe(p.verifier);
 });
@@ -290,6 +291,7 @@ it("uses Google's desktop OIDC metadata, offline refresh and signed ID token for
   ).searchParams;
   expect(params.get("scope")).toBe("openid email");
   expect(params.get("access_type")).toBe("offline");
+  expect(params.get("prompt")).toBe("consent");
   expect(params.get("code_challenge_method")).toBe("S256");
   expect(params.get("nonce")).toBe("oauth-nonce");
   expect(params.get("redirect_uri")).toBe("http://127.0.0.1:4242");
@@ -320,4 +322,28 @@ it("claim diagnostic reports names and identifiers only", () => {
     iat: 1,
   });
   expect(JSON.stringify(d)).not.toContain("SECRET");
+});
+
+it("does not save a rotated credential when sign-out supersedes refresh", async () => {
+  let resolveRefresh!: (response: Response) => void;
+  const pending = new Promise<Response>((resolve) => {
+    resolveRefresh = resolve;
+  });
+  let count = 0;
+  idp(() =>
+    ++count === 1
+      ? Response.json({ access_token: "old-id", refresh_token: "stored", expires_in: 0 })
+      : pending,
+  );
+  const n = fakeNative("stored");
+  mount(n);
+  await waitFor(() => expect(screen.getByTestId("s")).toHaveTextContent("signed-in"));
+  const apiCall = request("/api/v1/me");
+  await waitFor(() => expect(count).toBe(2));
+  await userEvent.click(screen.getByText("out"));
+  resolveRefresh(ok("rotated-after-logout"));
+  await apiCall;
+  await waitFor(() => expect(screen.getByTestId("s")).toHaveTextContent("signed-out"));
+  expect(n.saved).not.toContain("rotated-after-logout");
+  expect(n.store.v).toBeNull();
 });

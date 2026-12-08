@@ -71,3 +71,25 @@ def test_production_requires_oidc_settings_with_database():
 def test_staging_requires_complete_auth_configuration():
     with pytest.raises((ValidationError, ValueError), match="OIDC verification"):
         Settings(app_env="staging", database_url="postgresql+psycopg://u:p@localhost/db")
+
+
+def test_production_requires_explicit_browser_origins():
+    settings = {
+        "database_url": "postgresql+psycopg://user@localhost/db",
+        "auth_issuer": "https://accounts.google.com",
+        "auth_audience": "desktop-test-client",
+        "auth_jwks_url": "https://www.googleapis.com/oauth2/v3/certs",
+    }
+    assert Settings(app_env="production", **settings).cors_origins == []
+    with pytest.raises(ValidationError, match="Production CORS origins"):
+        Settings(app_env="production", cors_origins=["http://127.0.0.1:1420"], **settings)
+
+
+def test_database_password_is_encoded_for_connection_and_hidden_from_repr(monkeypatch):
+    monkeypatch.setenv("DATABASE_PASSWORD", "password@with:separators")
+    settings = Settings(database_url="postgresql+psycopg://user@localhost/db")
+    assert (
+        settings.database_url
+        == "postgresql+psycopg://user:password%40with%3Aseparators@localhost/db"
+    )
+    assert "separators" not in repr(settings)

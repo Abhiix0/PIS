@@ -30,6 +30,8 @@ import { native as realNative, type Native } from "./native";
 export type SessionState = "loading" | "signed-out" | "signing-in" | "signed-in";
 interface Ctx {
   state: SessionState;
+  canSignIn: boolean;
+  preview: boolean;
   notice: string | null; // why we are signed out (expired, cancelled, error); null otherwise
   signIn(): Promise<void>;
   signOut(): Promise<void>;
@@ -45,11 +47,15 @@ const msg = (e: unknown) =>
     : "Desktop sign-in could not start. Restart NexGauge and retry; if this continues, check the local sign-in listener.";
 
 export function SessionProvider({ children, native = realNative }: { children: ReactNode; native?: Native }) {
-  const [state, setState] = useState<SessionState>("loading");
+  const [state, setState] = useState<SessionState>(() =>
+    native === realNative && !isTauri() ? "signed-out" : "loading",
+  );
   const [notice, setNotice] = useState<string | null>(null);
   const tokens = useRef<Tokens | null>(null); // access token: memory only
   const meta = useRef<Meta | null>(null);
   const inflight = useRef<Promise<boolean> | null>(null);
+  const signingOut = useRef(false);
+  const pendingSave = useRef<Promise<void> | null>(null);
   const attempt = useRef(0); // lets a newer sign-in/out supersede a pending one (cancellation)
 
   const getMeta = async () => (meta.current ??= await discover(config().issuer));
@@ -66,13 +72,17 @@ export function SessionProvider({ children, native = realNative }: { children: R
 
   // Single-flight so concurrent 401s share one refresh (refresh tokens may rotate).
   const refresh = useCallback(() => {
+    if (signingOut.current) return Promise.resolve(false);
+    const generation = attempt.current;
     inflight.current ??= (async () => {
       try {
         const rt = tokens.current?.refresh ?? (await native.loadRefresh());
         if (!rt) return false;
         const t = await refreshTokens(await getMeta(), rt);
+        if (generation !== attempt.current) return false;
+        if (t.refresh && t.refresh !== rt) await native.saveRefresh(t.refresh);
+        if (generation !== attempt.current) return false;
         tokens.current = t;
-        if (t.refresh) await native.saveRefresh(t.refresh);
         return true;
       } catch (e) {
         // Only a definitive invalid_grant ends the session; everything else keeps the stored token.
@@ -109,17 +119,19 @@ export function SessionProvider({ children, native = realNative }: { children: R
   // Restore on launch: a stored refresh token yields a session; an explicit rejection means expired.
   useEffect(() => {
     let live = true;
+    if (native === realNative && !isTauri()) return;
+    const generation = attempt.current;
     (async () => {
       const has = await native.loadRefresh().catch(() => null);
       if (!has) return live && setState("signed-out");
       try {
         const ok = await refresh();
-        if (!live) return;
+        if (!live || generation !== attempt.current) return;
         if (ok) setState("signed-in");
         else await lost(EXPIRED);
       } catch (e) {
         // IdP unreachable or rejecting config: keep the stored token, let the user retry.
-        if (live) {
+        if (live && generation === attempt.current) {
           setNotice(e instanceof ApiError ? e.message : "Cannot reach the sign-in service.");
           setState("signed-out");
         }
@@ -138,20 +150,34 @@ export function SessionProvider({ children, native = realNative }: { children: R
       setState("signed-out");
       return;
     }
+    if (signingOut.current) return;
     const me = ++attempt.current;
     setNotice(null);
     setState("signing-in");
     try {
       const m = await getMeta();
       const pkce = await makePkce();
-      const port = await native.listen();
+      const port = await native.listen(pkce.state);
+      if (me !== attempt.current) return;
       // Google Desktop OAuth clients accept a dynamic loopback port at the root path.
       const redirect = `http://127.0.0.1:${port}`;
       await native.openBrowser(buildAuthUrl(m, redirect, pkce));
       const code = parseCallback(await native.waitCallback(), pkce.state);
+      if (me !== attempt.current) return;
       const t = await exchangeCode(m, code, pkce.verifier, redirect, pkce.nonce);
       if (me !== attempt.current) return;
-      if (t.refresh) await native.saveRefresh(t.refresh);
+      if (t.refresh) {
+        await pendingSave.current?.catch(() => {});
+        if (me !== attempt.current) return;
+        const save = native.saveRefresh(t.refresh);
+        pendingSave.current = save;
+        try {
+          await save;
+        } finally {
+          pendingSave.current = null;
+        }
+      }
+      if (me !== attempt.current) return;
       tokens.current = t;
       if (import.meta.env.DEV) {
         try {
@@ -169,13 +195,27 @@ export function SessionProvider({ children, native = realNative }: { children: R
   }, [native]);
 
   const signOut = useCallback(async () => {
+    if (signingOut.current) return;
+    signingOut.current = true;
     attempt.current++;
     const t = tokens.current;
     // Best effort and in order: revoke server-side sessions while we still hold a token, then local state.
-    await logoutServer().catch(() => {});
-    if (t?.refresh && meta.current) await revoke(meta.current, t.refresh);
-    await lost(null);
-  }, [lost]);
+    try {
+      await inflight.current?.catch(() => {});
+      await pendingSave.current?.catch(() => {});
+      const stored = await native.loadRefresh().catch(() => null);
+      await logoutServer(t?.access ?? "").catch(() => {});
+      if (meta.current && (stored || t?.refresh)) await revoke(meta.current, (stored || t?.refresh)!);
+      tokens.current = null;
+      setState("signed-out");
+      setNotice(null);
+      await native.clearRefresh().catch(() => {
+        setNotice("Could not clear the saved session. Check Windows Credential Manager before restarting.");
+      });
+    } finally {
+      signingOut.current = false;
+    }
+  }, [native]);
 
   const cancel = useCallback(() => {
     attempt.current++;
@@ -184,8 +224,16 @@ export function SessionProvider({ children, native = realNative }: { children: R
   }, []);
 
   const value = useMemo(
-    () => ({ state, notice, signIn, signOut, cancel }),
-    [state, notice, signIn, signOut, cancel],
+    () => ({
+      state,
+      notice,
+      signIn,
+      signOut,
+      cancel,
+      canSignIn: native !== realNative || isTauri(),
+      preview: native !== realNative,
+    }),
+    [state, notice, signIn, signOut, cancel, native],
   );
   return <SessionCtx.Provider value={value}>{children}</SessionCtx.Provider>;
 }
