@@ -1,23 +1,23 @@
-version: 1.0-draft
+version: 1.1-draft
 module_key: SE
 items:
 - id: SE.version_control-L1-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.version_control
   level: 1
   kind: exact
-  stem: A developer wants an isolated line of work before merging a change. What Git
-    object should they create?
+  stem: Which Git reference lets a developer name a separate line of work before merging?
   options: null
   answer_key:
     accept:
     - branch
-  explanation: A branch provides a separate movable reference for a line of development.
+    - git branch
+  explanation: A branch is a movable reference that tracks the tip of a line of development.
   status: draft
   review: pending
 - id: SE.version_control-L1-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.version_control
   level: 1
@@ -32,7 +32,7 @@ items:
   status: draft
   review: pending
 - id: SE.version_control-L1-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.version_control
   level: 1
@@ -48,7 +48,7 @@ items:
   status: draft
   review: pending
 - id: SE.version_control-L2-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.version_control
   level: 2
@@ -64,7 +64,7 @@ items:
   status: draft
   review: pending
 - id: SE.version_control-L2-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.version_control
   level: 2
@@ -80,23 +80,24 @@ items:
   status: draft
   review: pending
 - id: SE.version_control-L2-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.version_control
   level: 2
   kind: exact
-  stem: A branch was created from an outdated base and has unrelated commits. What
-    should be compared before merging?
+  stem: What is Git's term for the best common ancestor used when comparing two diverged
+    branches?
   options: null
   answer_key:
     accept:
     - merge base
-  explanation: The merge base reveals which changes are unique to each side of the
-    merge.
+    - merge-base
+  explanation: Comparing each branch to the merge base helps isolate changes introduced
+    on that side.
   status: draft
   review: pending
 - id: SE.testing-L1-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.testing
   level: 1
@@ -112,7 +113,7 @@ items:
   status: draft
   review: pending
 - id: SE.testing-L1-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.testing
   level: 1
@@ -127,7 +128,7 @@ items:
   status: draft
   review: pending
 - id: SE.testing-L1-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.testing
   level: 1
@@ -143,7 +144,7 @@ items:
   status: draft
   review: pending
 - id: SE.testing-L2-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.testing
   level: 2
@@ -159,7 +160,7 @@ items:
   status: draft
   review: pending
 - id: SE.testing-L2-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.testing
   level: 2
@@ -174,7 +175,7 @@ items:
   status: draft
   review: pending
 - id: SE.testing-L2-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.testing
   level: 2
@@ -190,7 +191,7 @@ items:
   status: draft
   review: pending
 - id: SE.delivery-L1-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.delivery
   level: 1
@@ -206,7 +207,7 @@ items:
   status: draft
   review: pending
 - id: SE.delivery-L1-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.delivery
   level: 1
@@ -222,22 +223,23 @@ items:
   status: draft
   review: pending
 - id: SE.delivery-L1-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.delivery
   level: 1
   kind: exact
-  stem: A container image should start the web API process. What Dockerfile instruction
-    defines its default startup command?
+  stem: In a Dockerfile without an ENTRYPOINT, which instruction specifies the default
+    command when the container starts?
   options: null
   answer_key:
     accept:
-    - CMD
-  explanation: CMD supplies the default command when a container is started.
+    - cmd
+  explanation: CMD supplies the default command without an ENTRYPOINT. If ENTRYPOINT
+    is defined, CMD can supply default arguments.
   status: draft
   review: pending
 - id: SE.delivery-L2-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.delivery
   level: 2
@@ -253,7 +255,7 @@ items:
   status: draft
   review: pending
 - id: SE.delivery-L2-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.delivery
   level: 2
@@ -269,7 +271,7 @@ items:
   status: draft
   review: pending
 - id: SE.delivery-L2-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: SE
   skill_key: SE.delivery
   level: 2

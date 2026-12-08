@@ -1,4 +1,4 @@
-# PF question bank review (1.0 draft)
+# PF question bank review (1.1 draft)
 
 Owner review is required before any item can be activated or imported.
 All items remain `status: draft`, `review: pending`.
@@ -9,7 +9,7 @@ All items remain `status: draft`, `review: pending`.
 | `PF.core_constructs-L1-002` | In Python, what does bool([]) return? | `False` | An empty list is falsey; nonempty containers are truthy. | Review required | No known dependency | Possible; owner should assess |
 | `PF.core_constructs-L1-003` | A function executes return x + 1 with x equal to 4. What value is returned? | `5` | The expression adds one before returning; printing and returning are distinct. | Review required | No known dependency | Possible; owner should assess |
 | `PF.core_constructs-L2-001` | A loop processes records and one record has an optional missing field. Which control-flow construct should skip only that record and continue? | `continue` | continue advances the loop; break would stop processing later records. | Review required | No known dependency | Possible; owner should assess |
-| `PF.core_constructs-L2-002` | A Python function assigns to a parameter name. Which scope does that assignment change by default? | `local` | Parameter assignment is local to the call unless the function mutates a referenced object. | Review required | No known dependency | Possible; owner should assess |
+| `PF.core_constructs-L2-002` | A Python function reassigns a parameter name to a new object. Which scope contains that binding? | `local`, `local scope`, `function scope` | Rebinding a parameter changes the local binding. Mutating the original object would be a separate operation. | Review required | No known dependency | Possible; owner should assess |
 | `PF.core_constructs-L2-003` | A function must distinguish an absent value from numeric zero. Which Python sentinel is appropriate for absence? | `None` | None represents absence; zero is a valid numeric value and should remain distinct. | Review required | No known dependency | Possible; owner should assess |
 | `PF.reading_debugging-L1-001` | After x = 2 followed by x += 3, what is x? | `5` | The augmented assignment adds three to the original value. | Review required | No known dependency | Possible; owner should assess |
 | `PF.reading_debugging-L1-002` | A Python loop uses for i in range(1, 4). What is the final value assigned to i? | `3` | The range stop is exclusive, so the loop visits 1, 2, and 3. | Review required | No known dependency | Possible; owner should assess |

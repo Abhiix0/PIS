@@ -74,6 +74,38 @@ def list_attempts(db: Session, user_id: uuid.UUID, limit: int = 50) -> list[Asse
     )
 
 
+def _reviewed_groups(
+    db: Session, module: str
+) -> tuple[str, dict[tuple[str, int], list[AssessmentItem]]]:
+    items = db.scalars(
+        select(AssessmentItem).where(
+            AssessmentItem.module_key == module,
+            AssessmentItem.status == "active",
+            AssessmentItem.review == "reviewed",
+        )
+    ).all()
+    version = max((item.bank_version for item in items), key=_version_key, default="")
+    groups: dict[tuple[str, int], list[AssessmentItem]] = defaultdict(list)
+    for item in items:
+        if item.bank_version == version:
+            groups[(item.skill_key, item.level)].append(item)
+    return version, groups
+
+
+def _complete_bank(module: str, groups: dict[tuple[str, int], list[AssessmentItem]]) -> bool:
+    expected = {
+        (row["key"], level)
+        for row in get_skills()
+        if row["dimension_key"] == module and row["assessable"]
+        for level in (1, 2)
+    }
+    return (
+        bool(expected)
+        and groups.keys() == expected
+        and all(len(group) >= 3 for group in groups.values())
+    )
+
+
 def module_status(db: Session, user_id: uuid.UUID) -> list[dict[str, Any]]:
     thresholds = get_assessment_thresholds()
     labels = {
@@ -84,15 +116,7 @@ def module_status(db: Session, user_id: uuid.UUID) -> list[dict[str, Any]]:
     }
     rows: list[dict[str, Any]] = []
     for module in ("PF", "BE", "DB", "SE"):
-        bank = db.scalars(
-            select(AssessmentItem).where(
-                AssessmentItem.module_key == module,
-                AssessmentItem.status == "active",
-                AssessmentItem.review == "reviewed",
-            )
-        ).all()
-        latest_version = max((row.bank_version for row in bank), key=_version_key, default="")
-        active = [row for row in bank if row.bank_version == latest_version]
+        _, groups = _reviewed_groups(db, module)
         in_progress = db.scalar(
             select(AssessmentAttempt).where(
                 AssessmentAttempt.user_id == user_id,
@@ -119,8 +143,8 @@ def module_status(db: Session, user_id: uuid.UUID) -> list[dict[str, Any]]:
             {
                 "key": module,
                 "label": labels[module],
-                "item_count": len(active),
-                "available": len(active) == 18,
+                "item_count": sum(len(group) for group in groups.values()),
+                "available": _complete_bank(module, groups),
                 "in_progress_id": in_progress.id if in_progress else None,
                 "last_submitted_at": latest.submitted_at if latest else None,
                 "cooldown_until": cooldown_until,
@@ -162,27 +186,10 @@ def create_or_resume(
         if now < available_at:
             raise ConflictError(f"This module can be retaken after {available_at.isoformat()}.")
 
-    all_items = db.scalars(
-        select(AssessmentItem)
-        .where(
-            AssessmentItem.module_key == module,
-            AssessmentItem.status == "active",
-            AssessmentItem.review == "reviewed",
-        )
-        .order_by(AssessmentItem.item_key)
-    ).all()
-    if not all_items:
+    bank_version, groups = _reviewed_groups(db, module)
+    if not groups:
         raise ConflictError("Reviewed assessment content is not available for this module yet.")
-    bank_version = max((row.bank_version for row in all_items), key=_version_key)
-    bank = [item for item in all_items if item.bank_version == bank_version]
-    groups: dict[tuple[str, int], list[AssessmentItem]] = defaultdict(list)
-    for item in bank:
-        groups[(item.skill_key, item.level)].append(item)
-    module_skills = sorted(
-        row["key"] for row in get_skills() if row["dimension_key"] == module and row["assessable"]
-    )
-    expected = {(key, level) for key in module_skills for level in (1, 2)}
-    if set(groups) != expected or any(len(group) < 3 for group in groups.values()):
+    if not _complete_bank(module, groups):
         raise ConflictError("Reviewed assessment content is incomplete for this module.")
 
     seen = set(

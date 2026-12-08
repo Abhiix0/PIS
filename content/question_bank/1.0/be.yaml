@@ -1,8 +1,8 @@
-version: 1.0-draft
+version: 1.1-draft
 module_key: BE
 items:
 - id: BE.api_design-L1-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.api_design
   level: 1
@@ -17,7 +17,7 @@ items:
   status: draft
   review: pending
 - id: BE.api_design-L1-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.api_design
   level: 1
@@ -33,38 +33,41 @@ items:
   status: draft
   review: pending
 - id: BE.api_design-L1-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.api_design
   level: 1
   kind: exact
-  stem: A GET request reads a resource without changing server state. What property
-    should that method have?
+  stem: What property describes the defined semantics of HTTP GET, where the client
+    requests a read?
   options: null
   answer_key:
     accept:
     - safe
-  explanation: Safe methods are intended not to change application state.
+    - safety
+  explanation: A safe method has read-only requested semantics. Incidental side effects
+    such as request logging are allowed.
   status: draft
   review: pending
 - id: BE.api_design-L2-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.api_design
   level: 2
   kind: exact
-  stem: A client retries a request after a timeout and must not create a duplicate
-    payment. What request property is needed?
+  stem: What property makes repeated identical requests have the same intended server
+    effect as one request?
   options: null
   answer_key:
     accept:
     - idempotent
-  explanation: An idempotent operation can be repeated without applying the effect
-    more than once.
+    - idempotency
+  explanation: Idempotency lets a server handle a repeated request without duplicating
+    the intended effect.
   status: draft
   review: pending
 - id: BE.api_design-L2-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.api_design
   level: 2
@@ -79,7 +82,7 @@ items:
   status: draft
   review: pending
 - id: BE.api_design-L2-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.api_design
   level: 2
@@ -95,7 +98,7 @@ items:
   status: draft
   review: pending
 - id: BE.auth_access-L1-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.auth_access
   level: 1
@@ -111,23 +114,26 @@ items:
   status: draft
   review: pending
 - id: BE.auth_access-L1-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.auth_access
   level: 1
   kind: exact
-  stem: An endpoint accepts a record ID from a request. What must it verify before
+  stem: An endpoint receives a record ID. What check must the server perform before
     returning the record?
   options: null
   answer_key:
     accept:
+    - authorization
+    - access control
+    - ownership check
     - ownership
-  explanation: A syntactically valid identifier does not establish that the caller
-    owns the resource.
+  explanation: The server must check whether the caller may access this record. Depending
+    on policy, ownership or a permission can grant access.
   status: draft
   review: pending
 - id: BE.auth_access-L1-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.auth_access
   level: 1
@@ -143,7 +149,7 @@ items:
   status: draft
   review: pending
 - id: BE.auth_access-L2-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.auth_access
   level: 2
@@ -159,7 +165,7 @@ items:
   status: draft
   review: pending
 - id: BE.auth_access-L2-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.auth_access
   level: 2
@@ -175,7 +181,7 @@ items:
   status: draft
   review: pending
 - id: BE.auth_access-L2-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.auth_access
   level: 2
@@ -191,7 +197,7 @@ items:
   status: draft
   review: pending
 - id: BE.reliability-L1-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.reliability
   level: 1
@@ -207,7 +213,7 @@ items:
   status: draft
   review: pending
 - id: BE.reliability-L1-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.reliability
   level: 1
@@ -223,23 +229,26 @@ items:
   status: draft
   review: pending
 - id: BE.reliability-L1-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.reliability
   level: 1
   kind: exact
-  stem: A service receives the same idempotency key twice. What should the second
-    request return?
+  stem: A create request already succeeded. A retry uses the same idempotency key
+    and payload. Which outcome should the service return?
   options: null
   answer_key:
     accept:
     - the original result
-  explanation: Returning the recorded outcome prevents duplicate effects while keeping
-    retries useful.
+    - original result
+    - recorded result
+    - cached result
+  explanation: Replay the recorded result of the successful request without creating
+    a second resource.
   status: draft
   review: pending
 - id: BE.reliability-L2-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.reliability
   level: 2
@@ -254,7 +263,7 @@ items:
   status: draft
   review: pending
 - id: BE.reliability-L2-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.reliability
   level: 2
@@ -270,7 +279,7 @@ items:
   status: draft
   review: pending
 - id: BE.reliability-L2-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: BE
   skill_key: BE.reliability
   level: 2

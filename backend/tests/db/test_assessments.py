@@ -71,7 +71,13 @@ def token(client: TestClient, subject: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {value}"}
 
 
-def add_pf_bank(client: TestClient, *, review: str = "reviewed", version: str = "1.0") -> None:
+def add_pf_bank(
+    client: TestClient,
+    *,
+    review: str = "reviewed",
+    version: str = "1.0",
+    misallocated: bool = False,
+) -> None:
     skills = ["PF.core_constructs", "PF.reading_debugging", "PF.modularity"]
     for skill in skills:
         for level in (1, 2):
@@ -82,7 +88,9 @@ def add_pf_bank(client: TestClient, *, review: str = "reviewed", version: str = 
                         bank_version=version,
                         module_key="PF",
                         skill_key=skill,
-                        level=level,
+                        level=2
+                        if misallocated and skill == skills[0] and level == 1 and index == 0
+                        else level,
                         kind="single",
                         stem=f"Fixture item {skill} level {level} number {index}",
                         options=[
@@ -218,3 +226,16 @@ def test_pending_bank_is_disabled_and_incomplete_answer_set_stays_insufficient(a
         for row in result.json()["results"]
     )
     assert client_evidence_count(assessment_client) == 0
+
+
+def test_module_with_misallocated_reviewed_items_is_unavailable(assessment_client):
+    owner = token(assessment_client, "incomplete-bank")
+    add_pf_bank(assessment_client, misallocated=True)
+    modules = assessment_client.get("/api/v1/assessment-modules", headers=owner).json()
+    pf = next(row for row in modules if row["key"] == "PF")
+    assert pf["item_count"] == 18
+    assert pf["available"] is False
+    assert (
+        assessment_client.post("/api/v1/assessment-modules/PF/attempts", headers=owner).status_code
+        == 409
+    )

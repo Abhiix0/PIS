@@ -1,8 +1,8 @@
-version: 1.0-draft
+version: 1.1-draft
 module_key: DB
 items:
 - id: DB.modeling-L1-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.modeling
   level: 1
@@ -17,7 +17,7 @@ items:
   status: draft
   review: pending
 - id: DB.modeling-L1-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.modeling
   level: 1
@@ -32,7 +32,7 @@ items:
   status: draft
   review: pending
 - id: DB.modeling-L1-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.modeling
   level: 1
@@ -48,7 +48,7 @@ items:
   status: draft
   review: pending
 - id: DB.modeling-L2-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.modeling
   level: 2
@@ -64,22 +64,23 @@ items:
   status: draft
   review: pending
 - id: DB.modeling-L2-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.modeling
   level: 2
   kind: exact
-  stem: A nullable column stores graduation_year. What should a missing value mean?
+  stem: graduation_year is nullable and the value was never provided. Which SQL marker
+    represents the missing value?
   options: null
   answer_key:
     accept:
-    - unknown or not provided
-  explanation: NULL represents missing information; it should not be replaced with
-    a fabricated year or zero.
+    - 'null'
+  explanation: NULL records that the value is unavailable. The schema and application
+    define why it is missing.
   status: draft
   review: pending
 - id: DB.modeling-L2-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.modeling
   level: 2
@@ -94,7 +95,7 @@ items:
   status: draft
   review: pending
 - id: DB.querying-L1-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.querying
   level: 1
@@ -110,22 +111,24 @@ items:
   status: draft
   review: pending
 - id: DB.querying-L1-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.querying
   level: 1
   kind: exact
-  stem: A query needs the number of rows in each category. Which aggregate function
-    counts rows?
+  stem: Which SQL aggregate expression counts every input row in a group, including
+    rows with null column values?
   options: null
   answer_key:
     accept:
-    - count
-  explanation: COUNT aggregates the number of rows in each group.
+    - count(*)
+    - count (*)
+  explanation: COUNT(*) counts input rows. COUNT(column) counts only rows with a non-null
+    value for that expression.
   status: draft
   review: pending
 - id: DB.querying-L1-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.querying
   level: 1
@@ -140,7 +143,7 @@ items:
   status: draft
   review: pending
 - id: DB.querying-L2-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.querying
   level: 2
@@ -156,7 +159,7 @@ items:
   status: draft
   review: pending
 - id: DB.querying-L2-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.querying
   level: 2
@@ -172,7 +175,7 @@ items:
   status: draft
   review: pending
 - id: DB.querying-L2-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.querying
   level: 2
@@ -188,7 +191,7 @@ items:
   status: draft
   review: pending
 - id: DB.transactions_integrity-L1-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.transactions_integrity
   level: 1
@@ -203,7 +206,7 @@ items:
   status: draft
   review: pending
 - id: DB.transactions_integrity-L1-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.transactions_integrity
   level: 1
@@ -219,23 +222,24 @@ items:
   status: draft
   review: pending
 - id: DB.transactions_integrity-L1-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.transactions_integrity
   level: 1
   kind: exact
-  stem: A transaction reads a row then updates based on that value while another transaction
-    may write it. What issue should the design address?
+  stem: Two transactions read the same counter and each overwrites it with its own
+    incremented value. What anomaly can discard one increment?
   options: null
   answer_key:
     accept:
-    - concurrency
-  explanation: Concurrent changes can invalidate the value read earlier; locking or
-    a conditional update may be needed.
+    - lost update
+    - lost update anomaly
+  explanation: Both transactions compute from the same old value. The last write can
+    overwrite the other increment.
   status: draft
   review: pending
 - id: DB.transactions_integrity-L2-001
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.transactions_integrity
   level: 2
@@ -250,7 +254,7 @@ items:
   status: draft
   review: pending
 - id: DB.transactions_integrity-L2-002
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.transactions_integrity
   level: 2
@@ -266,7 +270,7 @@ items:
   status: draft
   review: pending
 - id: DB.transactions_integrity-L2-003
-  bank_version: 1.0-draft
+  bank_version: 1.1-draft
   module_key: DB
   skill_key: DB.transactions_integrity
   level: 2
