@@ -94,13 +94,31 @@ function GetStarted({ onGenerate, busy }: { onGenerate: () => void; busy: boolea
   );
 }
 
-function ObservatoryHero({ profile, timestamp }: { profile?: Me["profile"]; timestamp?: string }) {
+function ObservatoryHero({
+  profile,
+  timestamp,
+  projects,
+  findings,
+}: {
+  profile?: Me["profile"];
+  timestamp?: string;
+  projects?: number;
+  findings?: number;
+}) {
   return (
     <section className="observatory-hero" aria-labelledby="overview-title">
       <div className="observatory-copy">
-        <span className="eyebrow">Developer Observatory</span>
+        <span className="eyebrow">// Career Observatory</span>
         <h1 id="overview-title" aria-label="Overview">
-          {profile?.display_name ? `Welcome, ${profile.display_name}.` : "Your developer observatory."}
+          {profile?.display_name ? (
+            <>
+              Welcome,
+              <br />
+              {profile.display_name}.
+            </>
+          ) : (
+            "Your developer observatory."
+          )}
         </h1>
         <p>
           {profile?.direction_key
@@ -114,6 +132,30 @@ function ObservatoryHero({ profile, timestamp }: { profile?: Me["profile"]; time
         )}
       </div>
       <ObservatoryTerrain />
+      <span className="field-note observatory-note" aria-hidden="true">
+        Your current orbit.
+        <br />A view of the evidence
+        <br />
+        and where to look next.
+      </span>
+      {timestamp && (
+        <div className="terrain-label terrain-label--activity">
+          <strong>Snapshot</strong>
+          <small>Evidence collected</small>
+        </div>
+      )}
+      {projects !== undefined && (
+        <div className="terrain-label terrain-label--projects">
+          <strong>Projects</strong>
+          <small>{projects} submitted</small>
+        </div>
+      )}
+      {findings !== undefined && (
+        <div className="terrain-label terrain-label--skills">
+          <strong>Skills</strong>
+          <small>{findings} findings</small>
+        </div>
+      )}
     </section>
   );
 }
@@ -207,13 +249,21 @@ export default function Overview({ profile }: { profile?: Me["profile"] } = {}) 
   ] as const;
   return (
     <>
-      <ObservatoryHero profile={profile} timestamp={a.generated_at} />
+      <ObservatoryHero
+        profile={profile}
+        timestamp={a.generated_at}
+        projects={portfolio.unavailable ? undefined : portfolio.projects.length}
+        findings={a.findings.length}
+      />
       {failure && (
         <p role="alert" className="err">
           {failure}
         </p>
       )}
       <ul className="observatory-signals" aria-label="Latest evidence signals">
+        <li className="takeaways-title">
+          <strong>Key takeaways</strong>
+        </li>
         {signals.map(([tone, label, count]) => (
           <li key={label}>
             <Badge tone={tone}>{count}</Badge> {label}

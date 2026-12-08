@@ -99,9 +99,11 @@ function SignIn() {
   const { state, notice, signIn, cancel, canSignIn, preview } = useSession();
   return (
     <main className="signin">
+      <header className="entry-header">
+        <strong className="brand">NexGauge</strong>
+      </header>
       <div className="welcome-plate">
         <section className="welcome-copy">
-          <div className="brand">NexGauge</div>
           <span className="eyebrow">Developer career intelligence</span>
           <h1>Bring your development into focus.</h1>
           <p className="muted">
@@ -128,7 +130,14 @@ function SignIn() {
             <p>Open the NexGauge desktop app to sign in with Google.</p>
           )}
         </section>
-        <Telescope />
+        <div className="welcome-art">
+          <Telescope />
+          <span className="field-note" aria-hidden="true">
+            A developer's
+            <br />
+            career, in focus.
+          </span>
+        </div>
       </div>
     </main>
   );

@@ -91,17 +91,29 @@ export default function Onboarding({ initial, onComplete }: { initial: Me; onCom
 
   return (
     <main className="onboarding-layout">
-      <section className="onboarding-intro" aria-labelledby="onboarding-title">
-        <p className="onboarding-kicker">01 / YOUR CAREER DOSSIER</p>
-        <h1 id="onboarding-title">Let’s build your developer dossier.</h1>
-        <p>A few details help NexGauge organize evidence around the direction you choose.</p>
-        <Telescope />
-      </section>
-      <Card className="signin-card onboarding-card">
+      <header className="entry-header">
+        <strong className="brand">NexGauge</strong>
         <div className="onboarding-progress" aria-label="Onboarding progress">
           <span aria-current="step">01 Profile</span>
           <span>02 Observatory</span>
         </div>
+      </header>
+      <section className="onboarding-intro" aria-labelledby="onboarding-title">
+        <p className="onboarding-kicker">01 / YOUR CAREER DOSSIER</p>
+        <h1 id="onboarding-title">Let’s build your career dossier.</h1>
+        <p>A few details help NexGauge organize evidence around the direction you choose.</p>
+        <div className="onboarding-art">
+          <Telescope />
+          <span className="field-note" aria-hidden="true">
+            Observe
+            <br />
+            Analyze
+            <br />
+            Build again
+          </span>
+        </div>
+      </section>
+      <Card className="signin-card onboarding-card">
         <h2>Set up your profile</h2>
         <p className="muted">You can update these details later and connect GitHub whenever you are ready.</p>
         <form className="stack" onSubmit={(event) => void submit(event)} noValidate>
