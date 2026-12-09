@@ -100,7 +100,7 @@ function PrivacyTools() {
           Permanently erases your profile, connections, imported data and assessments, and signs you out
           everywhere.
         </p>
-        <label>
+        <label className="field">
           Type DELETE to permanently remove your NexGauge data
           <input value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
         </label>

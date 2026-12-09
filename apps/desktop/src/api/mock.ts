@@ -1,8 +1,7 @@
-// Dev-only fetch stub (VITE_MOCK_API=1). Imported dynamically behind import.meta.env.DEV, so prod bundles drop it.
-// URL flags: #signed-out (sign-in screen), ?mock=empty|error|slow (state sets).
+// Browser-only fixtures for Vite preview mode. Mutations live for one page session.
 import type { Native } from "../auth/native";
 import { API_BASE_URL } from "./client";
-import type { DimensionValue } from "./v1";
+import type { DimensionValue, ProjectEvidence, Evidence, ProjectCriterionClaim } from "./v1";
 
 const day = 864e5;
 const ago = (d: number) => new Date(Date.now() - d * day).toISOString();
@@ -10,7 +9,8 @@ const flag = new URLSearchParams(location.search).get("mock");
 
 const profile = {
   user_id: "review-user",
-  display_name: "Jordan Chen",
+  display_name:
+    flag === "long" ? "Alexandria Mariam Chandra-Williams Fernández de Oliveira van den Berg" : "Jordan Chen",
   institution: "Northstar Institute",
   degree_field: "Computer Science",
   branch: "Computer Science",
@@ -214,7 +214,7 @@ const skills = (
   dimension_label,
   description: `Evidence for ${label.toLowerCase()} is reviewed with its source and limits.`,
 }));
-const projectEvidence = [
+const projectEvidence: ProjectEvidence[] = [
   {
     id: "project-1",
     title: "Inventory API",
@@ -233,7 +233,85 @@ const projectEvidence = [
     updated_at: ago(4),
   },
 ];
-const declarationEvidence: unknown[] = [];
+const notebooks = [
+  [
+    "Schema Atlas",
+    "schema-atlas",
+    "A migration notebook that checks schema changes against a local test database.",
+    "data_modeling",
+    "sql",
+    "SQL",
+  ],
+  [
+    "Queue Lens",
+    "queue-lens",
+    "A queue inspector with structured retry logs and an operator view.",
+    "observability",
+    "error_handling",
+    "TypeScript",
+  ],
+  [
+    "Patch Notes",
+    "patch-notes",
+    "A release-note tool that groups repository changes into a searchable index.",
+    "version_control",
+    "documentation",
+    "Go",
+  ],
+] as const;
+for (const [index, [title, repo, description, first, second]] of notebooks.entries()) {
+  projectEvidence.push({
+    ...projectEvidence[0]!,
+    id: "project-" + (index + 2),
+    title,
+    description,
+    contributions: "Built the initial prototype and documented its test cases.",
+    repository: "ada-codes/" + repo,
+    reference: "https://github.com/ada-codes/" + repo,
+    skill_keys: [first, second],
+    updated_at: ago(index + 5),
+  });
+}
+if (flag === "long") {
+  projectEvidence[0]!.title = "Engineering observability instrumentation for distributed research workspaces";
+  projectEvidence[0]!.description =
+    "Collection adapters capture structured observations for later inspection. ".repeat(40);
+  projectEvidence[0]!.repository = "ada-codes/" + "telemetry-instrumentation".repeat(4);
+}
+const runs = [
+  run,
+  {
+    ...run,
+    id: "r2",
+    completed_at: ago(5),
+    records_created: 8,
+    status: "partial",
+    records_rejected: 2,
+    safe_error_code: "partial_result",
+  },
+  { ...run, id: "r3", completed_at: ago(9), records_created: 11 },
+];
+function declaration(skill_key: string, level: string): Evidence {
+  return {
+    id: "decl-" + skill_key,
+    source: "user",
+    evidence_type: "declared_skill_level",
+    strength_class: "declared",
+    provenance: {},
+    payload: { skill_key, level },
+    availability: "available",
+    collected_at: ago(2),
+    fresh_until: null,
+    skill_keys: [skill_key],
+  };
+}
+let declarationEvidence = [
+  declaration("api_design", "intermediate"),
+  declaration("testing", "beginner"),
+  declaration("sql", "beginner"),
+];
+const claims = new Map<string, ProjectCriterionClaim[]>();
+let research = false;
 const finding = {
   skill_key: "api_design",
   skill_label: "API design",
@@ -357,7 +435,7 @@ function compareMock(x: string, y: string) {
   };
 }
 
-function route(path: string, method: string): Response | Promise<Response> {
+function route(path: string, method: string, body: Record<string, unknown>): Response | Promise<Response> {
   if (path === "/health") return json({ status: "ok", version: "mock" });
   if (flag === "error" && path.startsWith("/api/v1"))
     return json(
@@ -370,6 +448,8 @@ function route(path: string, method: string): Response | Promise<Response> {
       },
       500,
     );
+  if (flag === "partial" && ["/api/v1/taxonomy/skills", "/api/v1/recommendations"].includes(path))
+    return json({ error: { code: "unavailable", message: "Sample response unavailable." } }, 503);
   const empty = flag === "empty";
   const onboarding = flag === "onboarding";
   if (path === "/api/v1/me")
@@ -396,46 +476,93 @@ function route(path: string, method: string): Response | Promise<Response> {
     return json(
       empty
         ? []
-        : [
-            {
-              id: "preview-inventory-language",
-              source: "github",
-              evidence_type: "repo_uses_language",
-              strength_class: "observed",
-              provenance: {},
-              payload: { repository: "ada-codes/inventory-api", language: "Python" },
-              availability: "available",
-              collected_at: integrations[0]?.last_success_at,
-              fresh_until: null,
-              skill_keys: [],
-            },
-          ],
+        : projectEvidence.slice(0, 4).map((project, i) => ({
+            id: "language-" + project.id,
+            source: "github",
+            evidence_type: "repo_uses_language",
+            strength_class: "observed",
+            provenance: {},
+            payload: { repository: project.repository, language: i === 0 ? "Python" : notebooks[i - 1]?.[5] },
+            availability: "available",
+            collected_at: integrations[0]?.last_success_at,
+            fresh_until: null,
+            skill_keys: [],
+          })),
     );
-  if (path === "/api/v1/me/profile") return json(profile);
+  if (path === "/api/v1/me/profile") return json(Object.assign(profile, body));
   if (path === "/api/v1/me/onboarding/complete") return json({ onboarding_complete: true, profile });
-  if (path === "/api/v1/me/privacy") return json({ research_consent: false });
+  if (path === "/api/v1/me/privacy") {
+    if (method === "PUT") research = body.research === true;
+    return json({ research_consent: research });
+  }
   if (path === "/api/v1/me/export") return json({ profile, integrations });
   if (path.startsWith("/api/v1/me/data-requests/deletion") && method === "POST")
     return new Response(null, { status: 204 });
   if (path === "/auth/logout" && method === "POST") return new Response(null, { status: 204 });
   if (path === "/api/v1/integrations") return json({ items: empty ? [] : integrations });
-  if (path.startsWith("/api/v1/sync-runs")) return json({ items: empty ? [] : [run] });
+  if (path === "/api/v1/integrations/github" && method === "PUT") {
+    const item = {
+      ...integrations[0]!,
+      provider: "github",
+      external_username: String(body.username),
+      status: "connected",
+    };
+    integrations.splice(0, integrations.length, item);
+    return json(item);
+  }
+  if (path.startsWith("/api/v1/integrations/github") && method === "DELETE") {
+    integrations.splice(0);
+    return new Response(null, { status: 204 });
+  }
+  if (path.startsWith("/api/v1/sync-runs/")) return json(run);
+  if (path.startsWith("/api/v1/sync-runs?")) return json({ items: empty ? [] : runs });
   if (path === "/api/v1/taxonomy/skills") return json(skills);
-  if (path === "/api/v1/me/declarations") return json(empty ? [] : declarationEvidence);
-  if (path === "/api/v1/projects" && method === "GET") return json(empty ? [] : projectEvidence);
-  if (path === "/api/v1/projects" && method === "POST") return json(projectEvidence[0], 201);
+  if (path === "/api/v1/me/declarations") {
+    if (method === "PUT" && Array.isArray(body.items))
+      declarationEvidence = body.items.map((item) => declaration(item.skill_key, item.level));
+    return json(declarationEvidence);
+  }
+  if (path === "/api/v1/projects" && method === "GET") return json(projectEvidence);
+  if (path === "/api/v1/projects" && method === "POST") {
+    const item = {
+      ...projectEvidence[0],
+      ...body,
+      id: crypto.randomUUID(),
+      source: "user_submission",
+      verification_status: "unverified",
+      submitted_at: ago(0),
+      updated_at: ago(0),
+      repository: null,
+    } as ProjectEvidence;
+    projectEvidence.unshift(item);
+    return json(item, 201);
+  }
   if (path === "/api/v1/rubrics/project") return json({ version: "project-1.0", criteria: [] });
-  if (/\/api\/v1\/projects\/[^/]+\/claims$/.test(path)) return json([]);
+  if (path.endsWith("/claims")) {
+    if (method === "PUT" && Array.isArray(body.items)) claims.set(path, body.items);
+    return json(claims.get(path) ?? []);
+  }
   if (/\/api\/v1\/projects\/[^/]+\/verification\/latest$/.test(path))
     return json(
       { error: { code: "not_found", message: "No verification exists yet.", request_id: "mock" } },
       404,
     );
-  if (/\/api\/v1\/projects\/[^/]+$/.test(path) && method === "DELETE")
-    return new Response(null, { status: 204 });
-  if (/\/api\/v1\/projects\/[^/]+$/.test(path) && method === "PUT") return json(projectEvidence[0]);
+  if (/^\/api\/v1\/projects\/[^/]+$/.test(path)) {
+    const index = projectEvidence.findIndex((item) => item.id === path.split("/").at(-1));
+    if (index >= 0 && method === "DELETE") {
+      projectEvidence.splice(index, 1);
+      return new Response(null, { status: 204 });
+    }
+    if (index >= 0 && method === "PUT")
+      return json(Object.assign(projectEvidence[index]!, body, { updated_at: ago(0) }));
+  }
   if (path === "/api/v1/assessment-modules") return json(moduleList);
   if (path === "/api/v1/attempts") return json({ items: [] });
+  if (path.endsWith("/progress") && method === "POST") {
+    const item = recommendationList.items[0]!;
+    item.status = body.event === "reopened" ? "pending" : String(body.event);
+    return json(item);
+  }
   if (path.startsWith("/api/v1/recommendations")) return json(recommendationList);
   if (path === "/api/v1/snapshots/latest")
     return empty
@@ -443,11 +570,22 @@ function route(path: string, method: string): Response | Promise<Response> {
       : json(latestSnapshot);
   if (path === "/api/v1/snapshots" && method === "POST") return json(latestSnapshot, 201);
   if (path.startsWith("/api/v1/snapshots?") || path === "/api/v1/snapshots")
-    return json({ items: empty ? [] : [latestSnapshot], next_cursor: null });
+    return json({
+      items: empty
+        ? []
+        : [latestSnapshot, { ...latestSnapshot, id: "snapshot-previous", generated_at: ago(8) }],
+      next_cursor: null,
+    });
+  if (path.startsWith("/api/v1/snapshots/compare?"))
+    return json({
+      comparable: true,
+      disclosures: ["The preview snapshots contain the same findings."],
+      skills: [],
+      completed_recommendations: [],
+    });
   if (path.startsWith("/api/v1/snapshots/")) return json(latestSnapshot);
   if (path.endsWith("/sync")) return json({ id: "r1" }, 202);
-  if (path.startsWith("/api/v1/sync-runs/")) return json(run);
-  if (path.startsWith("/api/v1/sync-runs")) return json({ items: [run] });
+
   if (path.startsWith("/api/v1/assessments")) {
     if (method === "POST") return json(assessments[0]!, 201);
     const m = /assessments\/(\w+)\/compare\/(\w+)/.exec(path);
@@ -458,6 +596,10 @@ function route(path: string, method: string): Response | Promise<Response> {
 }
 
 export function installMock() {
+  if (flag === "empty") {
+    projectEvidence.length = 0;
+    declarationEvidence = [];
+  }
   const real = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const u = new URL(
@@ -475,7 +617,22 @@ export function installMock() {
         : json({ access_token: "mock", expires_in: 3600, refresh_token: "mock" });
     if (u.origin !== new URL(API_BASE_URL).origin) return real(input, init);
     if (flag === "slow") await new Promise((r) => setTimeout(r, 60_000));
-    return route(u.pathname + u.search, (init?.method ?? "GET").toUpperCase());
+    if (
+      flag === "pending" &&
+      [
+        "/api/v1/projects",
+        "/api/v1/taxonomy/skills",
+        "/api/v1/me/declarations",
+        "/api/v1/recommendations",
+        "/api/v1/integrations",
+      ].includes(u.pathname)
+    )
+      await new Promise((r) => setTimeout(r, 4500));
+    return route(
+      u.pathname + u.search,
+      (init?.method ?? "GET").toUpperCase(),
+      typeof init?.body === "string" ? JSON.parse(init.body) : {},
+    );
   };
 }
 

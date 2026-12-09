@@ -48,6 +48,7 @@ export default function SkillsEvidence() {
   }, [adding]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedVerification, setSelectedVerification] = useState<string | null>(null);
+  const [rubricVersion, setRubricVersion] = useState("");
   const [rubric, setRubric] = useState<ProjectCriterion[] | null>(null);
   const [pointers, setPointers] = useState<Record<string, string>>({});
   const [evaluation, setEvaluation] = useState<ProjectEvaluation | null>(null);
@@ -142,6 +143,7 @@ export default function SkillsEvidence() {
     try {
       const [definitions, claims] = await Promise.all([getProjectRubric(), getProjectClaims(project.id)]);
       setRubric(definitions.criteria);
+      setRubricVersion(definitions.version);
       setPointers(Object.fromEntries(claims.map((claim) => [claim.criterion_key, claim.pointer_path ?? ""])));
       setClaimsSaved(true);
       try {
@@ -443,7 +445,7 @@ export default function SkillsEvidence() {
                 </div>
                 {selectedVerification === project.id && rubric && (
                   <Card className="stack">
-                    <h4>Public repository checks · rubric {evaluation?.rubric_version ?? "1.0"}</h4>
+                    <h4>Public repository checks · rubric {evaluation?.rubric_version ?? rubricVersion}</h4>
                     <p className="muted">
                       Checks read public files at a pinned commit. File-shape checks do not assess quality or
                       prove authorship.

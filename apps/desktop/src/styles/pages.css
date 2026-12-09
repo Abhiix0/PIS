@@ -257,16 +257,11 @@
     font: 600 26px/1.15 var(--font-display);
 }
 .project-detail {
-    display: grid;
-    gap: 6px;
+    width: 100%;
     padding-block: 12px;
     border-block: 1px solid var(--border);
     padding: 5px 0;
     border: 0;
-}
-.project-dossier > .row.between,
-.project-detail {
-    width: 100%;
 }
 .project-dossier h4 {
     margin: 0;
@@ -459,6 +454,7 @@
     font-family: var(--font-mono);
 }
 .constellation-legend li {
+    gap: 8px;
     display: grid;
     grid-template-columns: 18px minmax(0, 1fr);
     align-items: start;
@@ -555,6 +551,7 @@
 }
 .project-controls {
     padding-inline-start: 42px;
+    justify-content: space-between;
 }
 .project-controls .btn {
     padding: 5px 10px;
@@ -598,8 +595,8 @@
     margin: 4px 0;
 }
 .observation-tiles span {
-    width: 14px;
-    height: 14px;
+    width: 10px;
+    height: 10px;
     background: var(--ok-bg);
     border: 1px solid var(--ok);
     border-radius: 2px;
@@ -705,9 +702,6 @@
 .language-panel {
     grid-column: 1/-1;
 }
-.language-observations {
-    width: 100%;
-}
 .profile-record {
     background: var(--surface-dark);
     border-block: 1px solid var(--border);
@@ -779,9 +773,6 @@
     -webkit-line-clamp: 2;
     overflow: hidden;
 }
-.project-controls {
-    justify-content: space-between;
-}
 .project-options[open] .row {
     margin-top: 8px;
 }
@@ -840,8 +831,66 @@
     border-radius: 50%;
     text-align: center;
 }
-.constellation-legend li {
-    gap: 8px;
+.run-summary {
+    display: flex;
+    align-items: center;
+    gap: 6px 14px;
+    flex-wrap: wrap;
+}
+.run-summary time {
+    color: var(--text);
+}
+.run-summary > span:not(.badge) {
+    color: var(--muted);
+    font-size: 13px;
+}
+.run-summary .badge {
+    margin-left: auto;
+}
+.language-observations {
+    width: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+    column-gap: 24px;
+}
+.extended-greeting {
+    display: grid;
+    align-content: start;
+}
+.extended-greeting .observatory-copy {
+    width: min(78%, 80ch);
+    padding-bottom: 0;
+}
+.extended-greeting h1 {
+    font-size: clamp(36px, 4vw, 54px);
+    max-width: none;
+}
+.extended-greeting .terrain-plate {
+    position: relative;
+    width: 100%;
+    height: clamp(210px, 27vh, 270px);
+}
+.project-dossier:not(.project-summary) .project-support {
+    display: grid;
+    gap: 10px;
+    padding: 10px 0;
+    border-block: 1px solid var(--border);
+}
+.project-dossier:not(.project-summary) .project-meta {
+    display: grid;
+    justify-content: start;
+}
+.project-dossier:not(.project-summary) .project-controls {
+    padding-left: 0;
+    justify-content: start;
+}
+.project-detail p {
+    line-height: 1.5;
+}
+.history-record + .history-record {
+    margin-top: -8px;
+}
+.stack > .btn {
+    justify-self: start;
 }
 @media (max-width: 650px) {
     .profile-context {
@@ -878,10 +927,6 @@
     .project-toolbar {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .project-toolbar .project-entry {
-        grid-column: 1 / -1;
-        justify-self: start;
-    }
     .project-support,
     .project-controls {
         padding-inline-start: 0;
@@ -900,16 +945,8 @@
         max-width: 19ch;
         font-size: 36px;
     }
-    .profile-layout,
-    .assessment-modules,
-    .profile-detail-grid {
+    .assessment-modules {
         grid-template-columns: minmax(0, 1fr);
-    }
-    .profile-dossier {
-        grid-column: auto;
-    }
-    .profile-dossier h2 {
-        font-size: 30px;
     }
     .skill-row {
         align-items: start;

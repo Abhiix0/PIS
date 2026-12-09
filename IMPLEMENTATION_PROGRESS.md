@@ -53,3 +53,5 @@ External gates remain live Google login, production assessment approval, durable
 ## Observatory visual fidelity
 
 The desktop now follows the approved board's compact horizontal shell, editorial typography, technical illustrations and screen-specific compositions. Activity reads the existing GitHub evidence endpoint for repository languages. Profile renders individually declared skills. The constellation and snapshot history use categorical and historical API output. See `.artifacts/observatory-final/` for the local reference crops and visual review.
+
+The final desktop pass keeps the navigation visible, condenses the Observatory and collection log, and moves skill editing into Profile. Project and recommendation summaries and the four Profile context requests now expose independent loading and retry states. The rendered comparisons and responsive captures are under `.artifacts/ui-final/`.

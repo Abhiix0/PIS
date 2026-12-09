@@ -105,3 +105,33 @@ it("offers retry when the backend is unreachable", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent(/cannot reach the server/i);
   expect(screen.getByText("Retry")).toBeInTheDocument();
 });
+
+it("keeps independent profile evidence visible and retries only the failed catalogue", async () => {
+  let attempts = 0;
+  const requests = vi.fn(async (url: string) => {
+    if (url.endsWith("/me")) return json({ profile: { display_name: "Ada", direction_key: "backend" } });
+    if (url.endsWith("/declarations"))
+      return json([
+        { id: "d1", payload: { skill_key: "api_design", level: "beginner" }, skill_keys: ["api_design"] },
+      ]);
+    if (url.endsWith("/taxonomy/skills"))
+      return ++attempts === 1
+        ? err(503, "unavailable", "Catalogue offline")
+        : json([{ key: "api_design", label: "API design" }]);
+    if (url.endsWith("/projects")) return err(503, "unavailable", "Project request failed");
+    return json({ items: [{ provider: "github", status: "connected", external_username: "ada-records" }] });
+  });
+  vi.stubGlobal("fetch", requests);
+  render(
+    <MemoryRouter>
+      <Dashboard />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByText("ada-records")).toBeVisible();
+  expect(await screen.findByText("beginner")).toBeVisible();
+  expect(screen.queryByText("No projects submitted yet.")).not.toBeInTheDocument();
+  await userEvent.click(await screen.findByRole("button", { name: "Retry skill catalogue" }));
+  expect(await screen.findByText("API design")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Retry project context" })).toBeVisible();
+  expect(requests.mock.calls.filter(([url]) => url.endsWith("/projects"))).toHaveLength(1);
+});

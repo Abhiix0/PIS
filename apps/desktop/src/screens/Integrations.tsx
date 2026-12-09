@@ -336,17 +336,16 @@ export default function Integrations() {
                 <div className="timeline-entry" key={run.id}>
                   <span className="timeline-mark" aria-hidden="true" />
                   <div className="stack tight">
-                    <div className="row between">
-                      <strong>{run.provider} collection</strong>
-                      <StatusBadge status={run.status} />
-                    </div>
-                    <p className="muted">
+                    <div className="run-summary">
                       <time dateTime={run.completed_at ?? undefined}>
                         {run.completed_at ? when(run.completed_at) : "Run in progress"}
-                      </time>{" "}
-                      · {run.records_created ?? "Unreported"} observations ·{" "}
-                      {run.records_rejected ?? "unreported"} skipped
-                    </p>
+                      </time>
+                      <span>
+                        {run.records_created ?? "Unreported"} observations ·{" "}
+                        {run.records_rejected ?? "unreported"} skipped
+                      </span>
+                      <StatusBadge status={run.status} />
+                    </div>
                     {run.records_created !== null && run.records_created <= 40 && (
                       <div className="observation-tiles" aria-hidden="true">
                         {Array.from({ length: run.records_created }, (_, index) => (

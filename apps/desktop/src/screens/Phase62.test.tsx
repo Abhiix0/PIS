@@ -167,3 +167,34 @@ it("status and error messages are announced", async () => {
   );
   expect(await screen.findByRole("alert")).toBeInTheDocument();
 });
+
+it("does not turn pending or failed projects into a zero count or discard the next action", async () => {
+  let rejectProjects: (error: Error) => void = () => {};
+  const pending = new Promise<Response>((_, reject) => {
+    rejectProjects = reject;
+  });
+  let attempts = 0;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (url.endsWith("/projects")) return ++attempts === 1 ? pending : Response.json([]);
+      if (url.includes("/recommendations"))
+        return Response.json({
+          items: [{ active: true, problem: "Review query plans", action: "Record the execution plan." }],
+        });
+      return Response.json(snapshot);
+    }),
+  );
+  render(
+    <MemoryRouter>
+      <Overview />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByText("Review query plans")).toBeVisible();
+  expect(screen.getByText("Loading projects…")).toBeVisible();
+  expect(screen.queryByText("0 submitted projects")).not.toBeInTheDocument();
+  rejectProjects(new TypeError("offline"));
+  await userEvent.click(await screen.findByRole("button", { name: "Retry projects" }));
+  expect(await screen.findByRole("heading", { name: "0 submitted projects" })).toBeVisible();
+  expect(screen.getByText("Review query plans")).toBeVisible();
+});

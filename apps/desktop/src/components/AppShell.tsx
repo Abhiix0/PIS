@@ -74,7 +74,20 @@ export const AppShell = ({ title, nav, tools = [], status, account, children }: 
                 }
               }}
             >
-              <summary>Workspace tools</summary>
+              <summary title="Workspace tools">
+                <svg
+                  aria-hidden="true"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  <path d="M2 5h16M2 10h16M2 15h16" />
+                  <path d="M7 2v6m6-1v6m-6-1v6" strokeWidth="2.5" />
+                </svg>
+                <span>Workspace tools</span>
+              </summary>
               <nav aria-label="Workspace tools">
                 {status}
                 {tools.map((item) => (

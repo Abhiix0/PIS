@@ -106,7 +106,14 @@ function ObservatoryHero({
   findings?: number;
 }) {
   return (
-    <section className="observatory-hero" aria-labelledby="overview-title">
+    <section
+      className={
+        profile?.display_name && profile.display_name.length > 30
+          ? "observatory-hero extended-greeting"
+          : "observatory-hero"
+      }
+      aria-labelledby="overview-title"
+    >
       <div className="observatory-copy">
         <span className="eyebrow">// Career Observatory</span>
         <h1 id="overview-title" aria-label="Overview">
