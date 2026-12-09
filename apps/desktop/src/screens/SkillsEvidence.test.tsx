@@ -1,6 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import SkillDeclarations from "./SkillDeclarations";
 import SkillsEvidence from "./SkillsEvidence";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -25,7 +27,11 @@ it("loads declarations, saves them, and submits project claims as unverified", a
     return Response.json([]);
   });
   vi.stubGlobal("fetch", fetchMock);
-  render(<SkillsEvidence />);
+  const { unmount } = render(
+    <MemoryRouter>
+      <SkillDeclarations />
+    </MemoryRouter>,
+  );
   const selfAssessment = await screen.findByLabelText("Testing self-assessment");
   await userEvent.selectOptions(selfAssessment, "intermediate");
   await userEvent.click(screen.getByRole("button", { name: "Save skill declarations" }));
@@ -37,7 +43,9 @@ it("loads declarations, saves them, and submits project claims as unverified", a
     items: [{ skill_key: "SE.testing", level: "intermediate" }],
   });
 
-  await userEvent.click(screen.getByText("Add project evidence"));
+  unmount();
+  render(<SkillsEvidence />);
+  await userEvent.click(await screen.findByText("Add project evidence"));
   await userEvent.type(screen.getByLabelText("Project title"), "Project");
   await userEvent.type(screen.getByLabelText("Description"), "A small project.");
   await userEvent.type(screen.getByLabelText("Your contributions"), "I wrote the tests.");
@@ -116,7 +124,7 @@ it("saves bounded rubric pointers and displays the pinned verification result", 
   vi.stubGlobal("fetch", fetchMock);
   render(<SkillsEvidence />);
 
-  await userEvent.click(await screen.findByRole("button", { name: "Verification details" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Open dossier" }));
   await userEvent.type(await screen.findByLabelText(/PRJ-API-2/), "src/routes.py");
   await userEvent.click(screen.getByRole("button", { name: "Save check pointers" }));
   await waitFor(() =>

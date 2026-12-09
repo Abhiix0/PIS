@@ -96,7 +96,7 @@ function RecommendationCard({
   onUpdate: (item: CareerRecommendation, event: "started" | "marked_done" | "dismissed" | "reopened") => void;
 }) {
   return (
-    <Card className="stack">
+    <Card className="stack plan-action">
       <p className="eyebrow">
         Priority {item.priority} · {item.type.replaceAll("_", " ")} · {item.skill_key}
       </p>

@@ -69,7 +69,7 @@ const projectPage = await capture(
   "Your build log.",
   primary,
 );
-await projectPage.getByRole("button", { name: "Verification details" }).first().click();
+await projectPage.getByRole("button", { name: "Open dossier" }).first().click();
 await projectPage.getByRole("heading", { name: /Public repository checks/ }).scrollIntoViewIfNeeded();
 await projectPage.screenshot({ path: join(out, "project-dossier-1440x900.png") });
 await projectPage.close();

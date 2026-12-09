@@ -86,35 +86,6 @@
     border-radius: 50%;
     background: var(--accent);
 }
-.profile-layout {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-bottom: 24px;
-    gap: 10px;
-}
-.profile-dossier {
-    grid-column: 1 / -1;
-    padding: 18px 22px;
-    background: transparent;
-}
-.profile-dossier h2 {
-    margin: 2px 0 0;
-    font: 500 36px/1.1 var(--font-display);
-}
-.profile-detail-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-    padding-block: 16px;
-    border-block: 1px solid var(--border);
-}
-.profile-detail-grid > div {
-    display: grid;
-    gap: 6px;
-}
-.profile-detail-grid strong {
-    text-transform: capitalize;
-}
 .skill-row {
     padding-block: 10px;
     border-bottom: 1px solid var(--border);
@@ -135,24 +106,6 @@
 .notebook-section .section-heading h2,
 .privacy-section > h2 {
     color: var(--text);
-}
-.project-entry {
-    border: 1px solid var(--border);
-    background: var(--surface-dark);
-    width: fit-content;
-    border-radius: var(--radius-md);
-}
-.project-entry summary {
-    padding: 12px 14px;
-    font-weight: 600;
-    cursor: pointer;
-    color: var(--ink);
-    background: var(--primary);
-    width: fit-content;
-    border-radius: var(--radius-sm);
-}
-.project-entry[open] summary {
-    border-bottom: 1px solid var(--border);
 }
 .project-form {
     padding: 14px;
@@ -294,7 +247,7 @@
 }
 .project-dossier {
     background: var(--surface-dark);
-    border-inline-start: 2px solid var(--accent);
+    overflow-wrap: anywhere;
     padding: 16px;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
@@ -330,10 +283,10 @@
 .profile-monogram {
     display: grid;
     place-items: center;
-    inline-size: clamp(64px, 12vw, 124px);
+    inline-size: clamp(64px, 7vw, 88px);
     aspect-ratio: 1;
     flex-shrink: 0;
-    font: 600 clamp(24px, 4vw, 52px)/1 var(--font-display);
+    font: 600 clamp(24px, 3vw, 40px)/1 var(--font-display);
     text-transform: uppercase;
     border: 6px solid var(--primary);
     color: var(--ink);
@@ -476,9 +429,6 @@
 .project-detail > p {
     margin-top: 8px;
 }
-.project-entry[open] {
-    width: min(100%, 720px);
-}
 .findings-pair,
 .findings-visuals {
     display: grid;
@@ -505,7 +455,7 @@
 }
 .constellation-layout svg {
     width: 100%;
-    max-height: 240px;
+    max-height: 185px;
     font-family: var(--font-mono);
 }
 .constellation-legend li {
@@ -535,15 +485,7 @@
     color: var(--muted);
 }
 .profile-identity h2 {
-    font: 600 34px/1.2 var(--font);
-}
-.profile-layout > .card {
-    align-content: start;
-    gap: 10px;
-}
-.declared-profile li {
-    border-bottom: 1px solid var(--border);
-    padding: 5px 0;
+    font: 540 clamp(24px, 2.6vw, 36px)/1.2 var(--font-display);
 }
 .system-gear {
     width: clamp(86px, 13vw, 175px);
@@ -556,7 +498,7 @@
     grid-template-columns: 28px minmax(0, 1fr) 12px;
     align-items: center;
     gap: 16px;
-    padding: 14px 18px;
+    padding: 11px 16px;
     color: var(--text);
     text-decoration: none;
     background: var(--surface);
@@ -591,14 +533,6 @@
 .settings-disclosure .privacy-section {
     padding: 16px;
 }
-.project-toolbar .project-entry {
-    grid-column: 3;
-    justify-self: end;
-}
-.project-toolbar .project-entry[open] {
-    grid-column: 1 / -1;
-    justify-self: start;
-}
 .project-support {
     display: flex;
     justify-content: space-between;
@@ -625,11 +559,6 @@
 .project-controls .btn {
     padding: 5px 10px;
     font-size: var(--fs-sm);
-}
-.profile-education .profile-detail-grid {
-    border: 0;
-    padding: 0;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .answer-options {
     width: 100%;
@@ -778,6 +707,149 @@
 }
 .language-observations {
     width: 100%;
+}
+.profile-record {
+    background: var(--surface-dark);
+    border-block: 1px solid var(--border);
+}
+.profile-identity {
+    padding: 18px 22px;
+    gap: 20px;
+}
+.profile-record h3 {
+    font: 600 18px/1.3 var(--font-display);
+}
+.profile-record p {
+    margin: 5px 0;
+}
+.profile-context {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.profile-context section {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+}
+.profile-context section:nth-child(even) {
+    border-left: 1px solid var(--border);
+}
+.academic-data {
+    display: grid;
+    grid-template-columns: max-content auto;
+    gap: 4px 16px;
+    margin: 8px 0 0;
+}
+.academic-data dt,
+.profile-context small {
+    color: var(--muted);
+    font: 12px/1.5 var(--font-mono);
+}
+.academic-data dd {
+    margin: 0;
+    font-size: 14px;
+}
+.skill-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    list-style: none;
+    padding: 0;
+}
+.skill-tags li {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    border: 1px solid var(--border);
+    padding: 3px 6px;
+    font-size: 13px;
+}
+.project-toolbar > .btn {
+    justify-self: end;
+}
+.project-dossier > .btn {
+    justify-self: start;
+}
+.project-identity svg {
+    color: var(--accent);
+    width: 24px;
+}
+.project-teaser {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+.project-controls {
+    justify-content: space-between;
+}
+.project-options[open] .row {
+    margin-top: 8px;
+}
+.project-editor {
+    border: 1px solid var(--border);
+    padding: 16px;
+    max-width: 760px;
+}
+.finding-record {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+}
+.finding-record summary .badge {
+    margin-left: 12px;
+}
+.finding-record .stack {
+    padding: 12px 0 4px;
+}
+.finding-record p,
+.plan-action p {
+    margin: 0;
+}
+.history-record h2 {
+    font: 500 16px/1.4 var(--font-mono);
+}
+.history-record,
+.plan-action {
+    border-left: 2px solid var(--accent);
+}
+.settings-disclosure[open] {
+    border-bottom: 1px solid var(--border);
+}
+.settings-disclosure[open] > .settings-row {
+    background: var(--surface-raised);
+}
+.project-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 16px;
+    align-items: end;
+}
+.project-summary .project-identity {
+    grid-column: 1/-1;
+}
+.project-summary .project-support {
+    align-items: center;
+    justify-content: start;
+}
+.project-summary .project-controls {
+    padding: 0;
+}
+.node-index {
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    text-align: center;
+}
+.constellation-legend li {
+    gap: 8px;
+}
+@media (max-width: 650px) {
+    .profile-context {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .profile-context section:nth-child(even) {
+        border-left: 0;
+    }
 }
 @media (max-width: 760px) {
     .onboarding-layout {

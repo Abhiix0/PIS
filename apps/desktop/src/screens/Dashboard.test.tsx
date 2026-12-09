@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import Dashboard, { validate } from "./Dashboard";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -16,7 +17,7 @@ function serve(me: unknown, put?: () => Response) {
         { key: "backend", label: "Backend engineering", description: "Server-side software." },
         { key: "general_software", label: "General software engineering", description: "Broad software." },
       ]);
-    return url.endsWith("/me") ? json(me) : json({ items: [] });
+    return url.endsWith("/me") ? json(me) : url.endsWith("/integrations") ? json({ items: [] }) : json([]);
   });
   vi.stubGlobal("fetch", f);
   return f;
@@ -46,7 +47,11 @@ it("shows an empty state, saves a new profile, and shows it", async () => {
     updated_at: "2026-01-01T00:00:00Z",
   };
   const f = serve({ user_id: "u", profile: null }, () => json(p, 201));
-  render(<Dashboard />);
+  render(
+    <MemoryRouter>
+      <Dashboard />
+    </MemoryRouter>,
+  );
   expect(await screen.findByText(/No profile yet/)).toBeInTheDocument();
   await userEvent.type(screen.getByLabelText("Name"), "Ada");
   await userEvent.type(screen.getByLabelText("CGPA"), "8.5");
@@ -65,7 +70,11 @@ it("shows an empty state, saves a new profile, and shows it", async () => {
 
 it("blocks invalid input client-side without calling the API", async () => {
   const f = serve({ user_id: "u", profile: null });
-  render(<Dashboard />);
+  render(
+    <MemoryRouter>
+      <Dashboard />
+    </MemoryRouter>,
+  );
   await userEvent.click(await screen.findByText("Save profile"));
   expect(screen.getByText(/Enter a name/)).toBeInTheDocument();
   expect(f.mock.calls.every((c) => c[1]?.method !== "PUT")).toBe(true);
@@ -73,7 +82,11 @@ it("blocks invalid input client-side without calling the API", async () => {
 
 it("keeps the input and shows the server's message on a failed save", async () => {
   serve({ user_id: "u", profile: null }, () => err(409, "conflict", "Profile changed elsewhere"));
-  render(<Dashboard />);
+  render(
+    <MemoryRouter>
+      <Dashboard />
+    </MemoryRouter>,
+  );
   await userEvent.type(await screen.findByLabelText("Name"), "Ada");
   await userEvent.click(screen.getByText("Save profile"));
   await waitFor(() =>
@@ -84,7 +97,11 @@ it("keeps the input and shows the server's message on a failed save", async () =
 
 it("offers retry when the backend is unreachable", async () => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("down")));
-  render(<Dashboard />);
+  render(
+    <MemoryRouter>
+      <Dashboard />
+    </MemoryRouter>,
+  );
   expect(await screen.findByRole("alert")).toHaveTextContent(/cannot reach the server/i);
   expect(screen.getByText("Retry")).toBeInTheDocument();
 });

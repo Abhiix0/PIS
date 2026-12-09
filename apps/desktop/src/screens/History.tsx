@@ -121,8 +121,10 @@ export default function History() {
         </Card>
       )}
       {items.map((item) => (
-        <Card key={item.id} className="stack">
-          <h2>{new Date(item.generated_at).toLocaleString()}</h2>
+        <Card key={item.id} className="stack history-record">
+          <h2>
+            <time dateTime={item.generated_at}>{new Date(item.generated_at).toLocaleString()}</time>
+          </h2>
           <p>
             {item.direction_key?.replaceAll("_", " ") ?? "Direction not selected"} ·{" "}
             {item.assessment_status.replaceAll("_", " ")} · engine {item.engine_version} · ruleset{" "}

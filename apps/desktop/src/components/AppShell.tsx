@@ -25,7 +25,8 @@ export const AppShell = ({ title, nav, tools = [], status, account, children }: 
   }, []);
   const aliases: Record<string, string> = {
     "/integrations": "/activity",
-    "/skills": "/projects",
+    "/skills": "/profile",
+    "/profile/skills": "/profile",
     "/assessment": "/insights",
     "/plan": "/insights",
     "/history": "/insights",

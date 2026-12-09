@@ -248,7 +248,7 @@ function Constellation({ findings }: { findings: SkillFinding[] }) {
                 dominantBaseline="central"
                 textAnchor="middle"
                 fill="var(--text)"
-                fontSize="10"
+                fontSize="13"
               >
                 {index + 1}
               </text>
@@ -258,7 +258,9 @@ function Constellation({ findings }: { findings: SkillFinding[] }) {
         <ol className="plain constellation-legend">
           {findings.map((finding, index) => (
             <li key={finding.skill_key}>
-              <span>{index + 1}</span>
+              <span className="node-index" style={{ color: colors[findingLabels[finding.category].tone] }}>
+                {index + 1}
+              </span>
               <div>
                 <strong>{finding.skill_label}</strong>
                 <small>{findingLabels[finding.category].label}</small>
@@ -301,7 +303,9 @@ function SnapshotTimeline({ current }: { current: Snapshot }) {
           </li>
         ))}
       </ol>
-      <Link to="/history">Open history and comparisons</Link>
+      <Link className="inline-action" to="/history">
+        Open history and comparisons
+      </Link>
     </Card>
   );
 }
@@ -403,14 +407,16 @@ export function Findings() {
                   constellation.
                 </p>
               )}
-              <Link to="/plan">Review development actions</Link>
+              <Link className="inline-action" to="/plan">
+                Review development actions
+              </Link>
             </Card>
           </div>
           <div className="findings-visuals">
             <Constellation findings={a.findings} />
             <SnapshotTimeline current={a} />
           </div>
-          <div className="section-heading">
+          <div className="row between">
             <h2>Evidence details</h2>
             <p className="muted">
               Ruleset {a.ruleset_version} / taxonomy {a.taxonomy_version} / digest{" "}
@@ -418,58 +424,60 @@ export function Findings() {
             </p>
           </div>
           {a.findings.map((finding) => (
-            <Card className="stack" key={finding.skill_key}>
-              <div className="row">
-                <h3>{finding.skill_label}</h3>
-                <Badge tone={finding.gap_status === "gap" ? "warn" : "neutral"}>
+            <details className="finding-record" key={finding.skill_key}>
+              <summary>
+                <strong>{finding.skill_label}</strong>
+                <Badge tone={findingLabels[finding.category].tone}>
                   {finding.category.replaceAll("_", " ")}
                 </Badge>
-              </div>
-              <p>
-                <strong>Capability:</strong> {finding.capability.replaceAll("_", " ")} ·{" "}
-                <strong>Evidence:</strong> {finding.evidence_status.replaceAll("_", " ")} ·{" "}
-                <strong>Confidence:</strong> {finding.confidence}
-              </p>
-              <p>
-                <strong>Career target:</strong> level {finding.target_level} ({finding.criticality}); status{" "}
-                {finding.gap_status.replaceAll("_", " ")}
-                {finding.gap_size !== null ? `, difference ${finding.gap_size}` : ""}.
-              </p>
-              {finding.target_exceeds_ceiling && (
-                <p>The career reference target exceeds the supported evidence ceiling for this skill.</p>
-              )}
-              <p>{finding.explanation}</p>
-              <p>
-                <strong>Rules:</strong> {finding.rule_ids.join(", ")}
-              </p>
-              {finding.assessment_repeated && (
-                <p>Repeated assessment items are disclosed; they cannot support an improvement claim.</p>
-              )}
-              <p>
-                <strong>Available information:</strong>{" "}
-                {finding.declared_level !== null
-                  ? `declared level ${["", "beginner", "intermediate", "advanced"][finding.declared_level]}`
-                  : "no self-declared level"}
-                {` · declaration ${finding.declaration_status}`}
-                {` · ${finding.observed_signal_count} current contextual signals · ${finding.stale_evidence_count} stale records`}
-              </p>
-              {finding.evidence_refs.length > 0 && (
-                <ul>
-                  {finding.evidence_refs.map((reference) => (
-                    <li key={reference.id}>
-                      {reference.source} · {reference.evidence_type} · {reference.strength_class} ·{" "}
-                      {reference.freshness} · collected {when(reference.collected_at)} ·{" "}
-                      {reference.provenance} · ref {reference.id}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {finding.limitations.map((limitation) => (
-                <p className="muted" key={limitation}>
-                  {limitation}
+              </summary>
+              <div className="stack">
+                <p>
+                  <strong>Capability:</strong> {finding.capability.replaceAll("_", " ")} ·{" "}
+                  <strong>Evidence:</strong> {finding.evidence_status.replaceAll("_", " ")} ·{" "}
+                  <strong>Confidence:</strong> {finding.confidence}
                 </p>
-              ))}
-            </Card>
+                <p>
+                  <strong>Career target:</strong> level {finding.target_level} ({finding.criticality}); status{" "}
+                  {finding.gap_status.replaceAll("_", " ")}
+                  {finding.gap_size !== null ? `, difference ${finding.gap_size}` : ""}.
+                </p>
+                {finding.target_exceeds_ceiling && (
+                  <p>The career reference target exceeds the supported evidence ceiling for this skill.</p>
+                )}
+                <p>{finding.explanation}</p>
+                <p>
+                  <strong>Rules:</strong> {finding.rule_ids.join(", ")}
+                </p>
+                {finding.assessment_repeated && (
+                  <p>Repeated assessment items are disclosed; they cannot support an improvement claim.</p>
+                )}
+                <p>
+                  <strong>Available information:</strong>{" "}
+                  {finding.declared_level !== null
+                    ? `declared level ${["", "beginner", "intermediate", "advanced"][finding.declared_level]}`
+                    : "no self-declared level"}
+                  {` · declaration ${finding.declaration_status}`}
+                  {` · ${finding.observed_signal_count} current contextual signals · ${finding.stale_evidence_count} stale records`}
+                </p>
+                {finding.evidence_refs.length > 0 && (
+                  <ul>
+                    {finding.evidence_refs.map((reference) => (
+                      <li key={reference.id}>
+                        {reference.source} · {reference.evidence_type} · {reference.strength_class} ·{" "}
+                        {reference.freshness} · collected {when(reference.collected_at)} ·{" "}
+                        {reference.provenance} · ref {reference.id}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {finding.limitations.map((limitation) => (
+                  <p className="muted" key={limitation}>
+                    {limitation}
+                  </p>
+                ))}
+              </div>
+            </details>
           ))}
           <Card className="stack">
             <h3>Snapshot limitations</h3>

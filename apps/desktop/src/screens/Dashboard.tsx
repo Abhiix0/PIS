@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { Resource, useResource } from "./Resource";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { friendly } from "../api/friendly";
 import {
@@ -7,13 +9,9 @@ import {
   getMe,
   getProjects,
   getSkills,
-  type Skill,
   putProfile,
   type Direction,
-  type Evidence,
-  type Integration,
   type Profile,
-  type ProjectEvidence,
 } from "../api/v1";
 import { Badge, Button, Card, ErrorState, Input, Loading, PageHeader, Select } from "../components";
 
@@ -121,12 +119,6 @@ function ProfileForm({ initial, onSaved }: { initial: Profile | null; onSaved: (
 
 export default function Dashboard({ onProfileSaved }: { onProfileSaved?: (profile: Profile) => void } = {}) {
   const [data, setData] = useState<{ profile: Profile | null } | null>(null);
-  const [context, setContext] = useState<{
-    declarations: Evidence[];
-    projects: ProjectEvidence[];
-    integrations: Integration[];
-  } | null>(null);
-  const [catalogue, setCatalogue] = useState<Skill[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
 
@@ -137,24 +129,6 @@ export default function Dashboard({ onProfileSaved }: { onProfileSaved?: (profil
     );
   }, []);
   useEffect(load, [load]);
-  useEffect(() => {
-    let live = true;
-    getSkills().then(
-      (skills) => {
-        if (live && Array.isArray(skills)) setCatalogue(skills);
-      },
-      () => {},
-    );
-    Promise.all([getDeclarations(), getProjects(), getIntegrations()]).then(
-      ([declarations, projects, integrations]) =>
-        live && setContext({ declarations, projects, integrations: integrations.items }),
-      () => live && setContext({ declarations: [], projects: [], integrations: [] }),
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
-
   if (error)
     return (
       <ErrorState
@@ -196,96 +170,124 @@ export default function Dashboard({ onProfileSaved }: { onProfileSaved?: (profil
           />
         </Card>
       ) : (
-        <div className="profile-layout">
-          <Card className="profile-dossier stack">
-            <div className="profile-identity">
-              <span className="profile-monogram" aria-hidden="true">
-                {profile.display_name
-                  .trim()
-                  .split(/\s+/)
-                  .slice(0, 2)
-                  .map((part) => Array.from(part)[0])
-                  .join("")}
-              </span>
-              <div className="stack tight">
-                <span className="eyebrow">STUDENT DOSSIER · SELF-REPORTED</span>
-                <h2>{profile.display_name}</h2>
-                <p>
-                  {profile.degree_field ?? profile.branch ?? "Field of study not provided"}
-                  {profile.institution ? ` · ${profile.institution}` : ""}
-                </p>
-              </div>
-            </div>
-          </Card>
-          <Card className="stack profile-education">
-            <h2>Education</h2>
-            <div className="profile-detail-grid">
-              <div>
-                <span className="eyebrow">CAREER DIRECTION</span>
-                <strong>{profile.direction_key?.replaceAll("_", " ") ?? "Not selected"}</strong>
-              </div>
-              <div>
-                <span className="eyebrow">GRADUATION YEAR</span>
-                <strong>{profile.graduation_year ?? "Not provided"}</strong>
-              </div>
-              <div>
-                <span className="eyebrow">CGPA · CONTEXT ONLY</span>
-                <strong>{profile.cgpa ?? "Not provided"}</strong>
-              </div>
-            </div>
-            <p className="muted">
-              Education and CGPA are contextual profile details. They do not establish technical capability.
-            </p>
-          </Card>
-          <Card className="stack declared-profile">
-            <h2>Core skills</h2>
-            {context?.declarations.length ? (
-              <ul className="plain">
-                {context.declarations.map((entry) => {
-                  const key =
-                    typeof entry.payload.skill_key === "string"
-                      ? entry.payload.skill_key
-                      : entry.skill_keys[0];
-                  const label =
-                    catalogue.find((skill) => skill.key === key)?.label ?? key?.replaceAll("_", " ");
-                  return (
-                    label && (
-                      <li key={entry.id} className="row between">
-                        <strong>{label}</strong>
-                        {typeof entry.payload.level === "string" && <Badge>{entry.payload.level}</Badge>}
-                      </li>
-                    )
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="muted">No skills declared yet.</p>
-            )}
-          </Card>
-          <Card className="stack">
-            <span className="eyebrow">CONNECTED SOURCE</span>
-            <h2>Public GitHub</h2>
-            <p>
-              {context?.integrations.find((i) => i.provider === "github" && i.status !== "disconnected")
-                ?.external_username ?? "No public account connected"}
-            </p>
-            <p className="muted">
-              {context?.integrations.find((i) => i.provider === "github" && i.status !== "disconnected")
-                ?.last_success_at
-                ? `Last successful sync ${new Date(context.integrations.find((i) => i.provider === "github")!.last_success_at!).toLocaleString()}`
-                : "Connect an account to add public repository context."}
-            </p>
-          </Card>
-          <Card className="stack">
-            <span className="eyebrow">PROJECT EVIDENCE</span>
-            <h2>
-              {context?.projects.length ?? "—"} submitted{" "}
-              {context?.projects.length === 1 ? "project" : "projects"}
-            </h2>
-            <p>Claims stay unverified unless a defined public-repository check supports them.</p>
-          </Card>
-        </div>
+        <ProfileRecord profile={profile} />
       )}
     </>
+  );
+}
+function ProfileRecord({ profile }: { profile: Profile }) {
+  const declarations = useResource(getDeclarations);
+  const catalogue = useResource(getSkills);
+  const projects = useResource(getProjects);
+  const integrations = useResource(getIntegrations);
+  return (
+    <article className="profile-record">
+      <header className="profile-identity">
+        <span className="profile-monogram" aria-hidden="true">
+          {profile.display_name
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((part) => Array.from(part)[0])
+            .join("")}
+        </span>
+        <div>
+          <span className="eyebrow">Developer dossier</span>
+          <h2>{profile.display_name}</h2>
+          <p>{profile.direction_key?.replaceAll("_", " ") ?? "Career direction not selected"}</p>
+        </div>
+      </header>
+      <div className="profile-context">
+        <section>
+          <h3>Academic context</h3>
+          <p>
+            {[profile.degree_field ?? profile.branch, profile.institution].filter(Boolean).join(" · ") ||
+              "Academic details not provided."}
+          </p>
+          <dl className="academic-data">
+            <dt>Graduation</dt>
+            <dd>{profile.graduation_year ?? "Not provided"}</dd>
+            <dt>CGPA · self-reported</dt>
+            <dd>{profile.cgpa ?? "Not provided"}</dd>
+          </dl>
+        </section>
+        <section>
+          <div className="row between">
+            <h3>Core skills</h3>
+            <Link className="inline-action" to="/profile/skills">
+              Edit skills
+            </Link>
+          </div>
+          <Resource source={declarations} label="declarations">
+            {(entries) =>
+              entries.length ? (
+                <ul className="skill-tags">
+                  {entries.map((entry) => {
+                    const key = String(entry.payload.skill_key ?? entry.skill_keys[0] ?? "");
+                    const name =
+                      (catalogue.result.status === "ready" &&
+                        catalogue.result.data.find((s) => s.key === key)?.label) ||
+                      key.replaceAll("_", " ");
+                    return (
+                      <li key={entry.id}>
+                        <strong>{name}</strong>{" "}
+                        {typeof entry.payload.level === "string" && <Badge>{entry.payload.level}</Badge>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p>No skills declared yet.</p>
+              )
+            }
+          </Resource>
+          <Resource source={catalogue} label="skill catalogue">
+            {() => null}
+          </Resource>
+        </section>
+        <section>
+          <h3>Public GitHub</h3>
+          <Resource source={integrations} label="GitHub connection">
+            {({ items }) => {
+              const account = items.find(
+                (item) => item.provider === "github" && item.status !== "disconnected",
+              );
+              return account ? (
+                <>
+                  <p>{account.external_username}</p>
+                  <small>
+                    {account.last_success_at
+                      ? "Last collected " + new Date(account.last_success_at).toLocaleString()
+                      : "Awaiting first collection"}
+                  </small>
+                </>
+              ) : (
+                <p>No public account connected.</p>
+              );
+            }}
+          </Resource>
+        </section>
+        <section>
+          <div className="row between">
+            <h3>Project evidence</h3>
+            <Link className="inline-action" to="/projects">
+              Build log
+            </Link>
+          </div>
+          <Resource source={projects} label="project context">
+            {(items) => (
+              <p>
+                {items.length
+                  ? items
+                      .slice(0, 3)
+                      .map((p) => p.title)
+                      .join(" · ")
+                  : "No projects submitted yet."}
+              </p>
+            )}
+          </Resource>
+        </section>
+      </div>
+    </article>
   );
 }

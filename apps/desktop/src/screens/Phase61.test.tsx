@@ -73,7 +73,11 @@ describe("career intelligence report", () => {
   it("renders an explainable declaration and keeps the gap unknown", async () => {
     serveLatest(snapshot());
     renderRoute(<Findings />);
-    expect(await screen.findByRole("heading", { name: "API design" })).toBeInTheDocument();
+    const disclosure = (await screen.findByText("API design", { selector: "summary strong" })).closest(
+      "summary",
+    )!;
+    await userEvent.click(disclosure);
+    expect(disclosure.parentElement).toHaveAttribute("open");
     expect(screen.getByText(/declared only/)).toBeInTheDocument();
     expect(
       screen.getByText(

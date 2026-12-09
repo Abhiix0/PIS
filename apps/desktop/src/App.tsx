@@ -12,6 +12,7 @@ import Overview from "./screens/Overview";
 import Plan from "./screens/Plan";
 import Privacy from "./screens/Privacy";
 import Onboarding from "./screens/Onboarding";
+import SkillDeclarations from "./screens/SkillDeclarations";
 import SkillsEvidence from "./screens/SkillsEvidence";
 import { getMe, type Me } from "./api/v1";
 import { SettingsIcon, SystemGear, Telescope } from "./components/ObservatoryArt";
@@ -46,7 +47,7 @@ function Settings() {
       <PageHeader
         title="System configuration"
         eyebrow="Settings"
-        sub="Integrations, preferences and your data."
+        sub="Connections, privacy and account controls."
         artwork={<SystemGear />}
       />
       <div className="settings-list">
@@ -227,7 +228,8 @@ function AccountGate() {
         <Route path="/insights" element={<Findings />} />
         <Route path="/profile" element={<Dashboard onProfileSaved={updateProfile} />} />
         <Route path="/integrations" element={<Integrations />} />
-        <Route path="/skills" element={<SkillsEvidence />} />
+        <Route path="/skills" element={<Navigate to="/profile/skills" replace />} />
+        <Route path="/profile/skills" element={<SkillDeclarations />} />
         <Route path="/assessment" element={<Assessment />} />
         <Route path="/plan" element={<Plan />} />
         <Route path="/history" element={<History />} />
@@ -251,7 +253,7 @@ const NAV = [
 
 const TOOLS = [
   { to: "/integrations", label: "GitHub integration" },
-  { to: "/skills", label: "Skills and project evidence" },
+  { to: "/profile/skills", label: "Edit declared skills" },
   { to: "/assessment", label: "Assessment details" },
   { to: "/plan", label: "Development plan" },
   { to: "/history", label: "Snapshot history" },
