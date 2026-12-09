@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "../api/client";
 import { getLatestSnapshot, type Snapshot } from "../api/v1";
-import { friendly } from "./Dashboard";
+import { friendly } from "../api/friendly";
 
 export type Latest =
   { s: "loading" } | { s: "error"; message: string } | { s: "empty" } | { s: "ready"; a: Snapshot };

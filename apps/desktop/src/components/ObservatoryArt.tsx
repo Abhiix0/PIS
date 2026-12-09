@@ -26,55 +26,80 @@ const meridians = Array.from({ length: 67 }, (_, i) =>
   trace(Array.from({ length: 77 }, (_, j) => project((i - 33) / 29, j / 76))),
 );
 
-export function ObservatoryTerrain() {
+export function ObservatoryTerrain({
+  snapshot,
+  projects,
+  findings,
+}: {
+  snapshot: boolean;
+  projects?: number;
+  findings?: number;
+}) {
   return (
-    <svg
-      className="terrain-art"
-      viewBox="0 0 1200 500"
-      aria-hidden="true"
-      preserveAspectRatio="xMidYMax slice"
-    >
-      <defs>
-        <linearGradient id="terrain-ink" x2="0" y2="1">
-          <stop stopColor="#a0c1aa" stopOpacity=".64" />
-          <stop offset=".45" stopColor="#678e7f" stopOpacity=".48" />
-          <stop offset=".78" stopColor="#b28a57" stopOpacity=".5" />
-          <stop offset="1" stopColor="#666151" stopOpacity="0" />
-        </linearGradient>
-        <radialGradient id="beacon-halo">
-          <stop stopColor="#ffd197" stopOpacity=".73" />
-          <stop offset="1" stopColor="#da9957" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <g fill="none" stroke="url(#terrain-ink)" strokeWidth=".8">
-        {crossSections.map((path, index) => (
-          <path key={path} d={path} opacity={index % 5 ? ".58" : ".91"} />
-        ))}
-        {meridians.map((path, index) => (
-          <path key={path} d={path} opacity={index % 6 ? ".25" : ".44"} />
-        ))}
-      </g>
-      <g fill="none" stroke="var(--accent)">
-        <ellipse cx="630" cy="347" rx="240" ry="77" transform="rotate(-9 630 347)" opacity=".82" />
-        <ellipse cx="630" cy="347" rx="253" ry="85" transform="rotate(-9 630 347)" opacity=".25" />
-        <ellipse
-          cx="630"
-          cy="347"
-          rx="271"
-          ry="93"
-          transform="rotate(-9 630 347)"
-          opacity=".37"
-          strokeDasharray="2 7"
-        />
-        <path d="M658 270 703 146h109m-392 226-63-81H237m603 41 69-91h100m-350 29v172" opacity=".5" />
-      </g>
-      <circle cx="658" cy="270" r="44" fill="url(#beacon-halo)" />
-      <circle cx="658" cy="270" r="6" fill="#ffe1b8" />
-      <g fill="var(--accent)">
-        <circle cx="420" cy="372" r="3" />
-        <circle cx="840" cy="332" r="3" />
-      </g>
-    </svg>
+    <div className="terrain-plate">
+      <svg className="terrain-art" viewBox="0 0 1200 500" aria-hidden="true" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="terrain-ink" x2="0" y2="1">
+            <stop stopColor="#a0c1aa" stopOpacity=".64" />
+            <stop offset=".45" stopColor="#678e7f" stopOpacity=".48" />
+            <stop offset=".78" stopColor="#b28a57" stopOpacity=".5" />
+            <stop offset="1" stopColor="#666151" stopOpacity="0" />
+          </linearGradient>
+          <radialGradient id="beacon-halo">
+            <stop stopColor="#ffd197" stopOpacity=".73" />
+            <stop offset="1" stopColor="#da9957" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <g fill="none" stroke="url(#terrain-ink)" strokeWidth=".8">
+          {crossSections.map((path, index) => (
+            <path key={path} d={path} opacity={index % 5 ? ".58" : ".91"} />
+          ))}
+          {meridians.map((path, index) => (
+            <path key={path} d={path} opacity={index % 6 ? ".25" : ".44"} />
+          ))}
+        </g>
+        <g fill="none" stroke="var(--accent)">
+          <ellipse cx="630" cy="347" rx="240" ry="77" transform="rotate(-9 630 347)" opacity=".82" />
+          <ellipse cx="630" cy="347" rx="253" ry="85" transform="rotate(-9 630 347)" opacity=".25" />
+          <ellipse
+            cx="630"
+            cy="347"
+            rx="271"
+            ry="93"
+            transform="rotate(-9 630 347)"
+            opacity=".37"
+            strokeDasharray="2 7"
+          />
+          {snapshot && <path d="M420 372 357 291H237" opacity=".65" />}
+          {projects !== undefined && <path d="M658 270 703 146H812" opacity=".65" />}
+          {findings !== undefined && <path d="M840 332 909 241H1009" opacity=".65" />}
+          <path d="M658 270v172" opacity=".4" />
+        </g>
+        <circle cx="658" cy="270" r="44" fill="url(#beacon-halo)" />
+        <circle cx="658" cy="270" r="6" fill="#ffe1b8" />
+        <g fill="var(--accent)">
+          <circle cx="420" cy="372" r="3" />
+          <circle cx="840" cy="332" r="3" />
+        </g>
+      </svg>
+      {[
+        [237, 291, "Snapshot", snapshot ? "Collected" : undefined],
+        [812, 146, "Projects", projects === undefined ? undefined : projects + " submitted"],
+        [1009, 241, "Skills", findings === undefined ? undefined : findings + " findings"],
+      ].map(
+        ([x, y, label, value]) =>
+          value !== undefined && (
+            <span
+              key={label}
+              className="terrain-label"
+              style={{ left: Number(x) / 12 + "%", top: Number(y) / 5 + "%" }}
+            >
+              <strong>{label}</strong>
+              <small>{value}</small>
+            </span>
+          ),
+      )}
+    </div>
   );
 }
 

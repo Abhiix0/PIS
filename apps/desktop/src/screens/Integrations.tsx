@@ -22,7 +22,7 @@ import {
   Select,
   StatusBadge,
 } from "../components";
-import { friendly } from "./Dashboard";
+import { friendly } from "../api/friendly";
 
 const PROVIDERS = [
   {
@@ -126,60 +126,65 @@ function Provider({
         <h2 id={`h-${p.id}`}>{p.name}</h2>
         {conn && <StatusBadge status={conn.status} />}
       </div>
-      <p>Collects: {p.collects}</p>
-      {conn ? (
-        <>
-          <p>
-            Account <strong>{conn.external_username}</strong>
-          </p>
-          <p>
-            Last attempt: {when(conn.last_attempt_at)} · Last successful sync: {when(conn.last_success_at)}
-          </p>
-          <div className="row">
-            <Button onClick={() => void sync()} disabled={busy}>
-              Sync now
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  await disconnectProvider(p.id, wipe);
-                  reload();
-                })
-              }
-            >
-              Disconnect
-            </Button>
-          </div>
-          <label className="check">
-            <input type="checkbox" checked={wipe} onChange={(e) => setWipe(e.target.checked)} />
-            Also delete data imported from {p.name}
-          </label>
-          <p className="muted">
-            Disconnecting stops syncing; no {p.name} credentials are stored, so none need revoking. Imported
-            data is kept unless you tick the box. Past assessments keep the snapshot they were built from
-            either way.
-          </p>
-        </>
-      ) : (
-        <form onSubmit={connect} noValidate className="stack">
-          <Input
-            label={`${p.name} username`}
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-          <label className="check">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />I agree
-            NexGauge may read the public data listed above for this account.
-          </label>
-          <div>
-            <Button type="submit" disabled={busy || !consent || !username.trim()}>
-              Connect
-            </Button>
-          </div>
-        </form>
+      {conn && (
+        <div className="row between">
+          <strong>{conn.external_username}</strong>
+          <Button onClick={() => void sync()} disabled={busy}>
+            Sync now
+          </Button>
+        </div>
       )}
+      <details open={!conn} className="connection-config">
+        <summary>Integration configuration</summary>
+        <p>Collects: {p.collects}</p>
+        {conn ? (
+          <>
+            <p>
+              Last attempt: {when(conn.last_attempt_at)} · Last successful sync: {when(conn.last_success_at)}
+            </p>
+            <div className="row">
+              <Button
+                variant="ghost"
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    await disconnectProvider(p.id, wipe);
+                    reload();
+                  })
+                }
+              >
+                Disconnect
+              </Button>
+            </div>
+            <label className="check">
+              <input type="checkbox" checked={wipe} onChange={(e) => setWipe(e.target.checked)} />
+              Also delete data imported from {p.name}
+            </label>
+            <p className="muted">
+              Disconnecting stops syncing; no {p.name} credentials are stored, so none need revoking. Imported
+              data is kept unless you tick the box. Past assessments keep the snapshot they were built from
+              either way.
+            </p>
+          </>
+        ) : (
+          <form onSubmit={connect} noValidate className="stack">
+            <Input
+              label={`${p.name} username`}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+            />
+            <label className="check">
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />I
+              agree NexGauge may read the public data listed above for this account.
+            </label>
+            <div>
+              <Button type="submit" disabled={busy || !consent || !username.trim()}>
+                Connect
+              </Button>
+            </div>
+          </form>
+        )}
+      </details>
       {msg && <p role="status">{msg}</p>}
     </Card>
   );
@@ -284,7 +289,6 @@ export default function Integrations() {
     );
   if (!items) return <Loading />;
   const visibleRuns = runs.filter((run) => !runStatus || run.status === runStatus);
-  const maxObservations = Math.max(1, ...runs.map((run) => run.records_created ?? 0));
   return (
     <>
       <PageHeader
@@ -302,8 +306,10 @@ export default function Integrations() {
       <div className="activity-layout">
         <section className="card stack notebook-section activity-plot" aria-labelledby="activity-log-title">
           <div className="section-heading">
-            <span className="eyebrow">COLLECTION LOG</span>
-            <h2 id="activity-log-title">Recent sync runs</h2>
+            <div>
+              <span className="eyebrow">Collection log</span>
+              <h2 id="activity-log-title">Recent sync runs</h2>
+            </div>
             {runs.length > 0 && (
               <Select
                 label="Sync status"
@@ -327,7 +333,7 @@ export default function Integrations() {
           ) : (
             <div className="timeline-list">
               {visibleRuns.map((run) => (
-                <Card className="timeline-entry" key={run.id}>
+                <div className="timeline-entry" key={run.id}>
                   <span className="timeline-mark" aria-hidden="true" />
                   <div className="stack tight">
                     <div className="row between">
@@ -335,8 +341,11 @@ export default function Integrations() {
                       <StatusBadge status={run.status} />
                     </div>
                     <p className="muted">
-                      {run.completed_at ? when(run.completed_at) : "Run in progress"} ·{" "}
-                      {run.records_created ?? 0} observations · {run.records_rejected ?? 0} skipped
+                      <time dateTime={run.completed_at ?? undefined}>
+                        {run.completed_at ? when(run.completed_at) : "Run in progress"}
+                      </time>{" "}
+                      · {run.records_created ?? "Unreported"} observations ·{" "}
+                      {run.records_rejected ?? "unreported"} skipped
                     </p>
                     {run.records_created !== null && run.records_created <= 40 && (
                       <div className="observation-tiles" aria-hidden="true">
@@ -345,43 +354,29 @@ export default function Integrations() {
                         ))}
                       </div>
                     )}
-                    {run.records_created !== null && (
-                      <meter
-                        className="observation-meter"
-                        min={0}
-                        max={maxObservations}
-                        value={run.records_created}
-                        aria-label={`${run.records_created} observations imported during this run`}
-                      />
-                    )}
+
                     {run.safe_error_code && (
                       <p className="muted">
                         {OUTCOME[run.safe_error_code] ?? "Some records were unavailable."}
                       </p>
                     )}
                   </div>
-                </Card>
+                </div>
               ))}
             </div>
           )}
           <p className="muted">
-            Each square is one imported observation. Bars show totals relative to the largest recorded
-            collection. Daily contribution history and coding time are unavailable.
+            For runs of up to 40 observations, each square marks one imported record. Daily contribution
+            history and coding time are unavailable.
           </p>
         </section>
         <div className="activity-side">
-          <Card>
-            <span className="eyebrow">Collection runs</span>
+          <div className="collection-meta">
+            <span>Collection runs</span>
             <strong>{runs.length}</strong>
-            <p className="muted">Runs in the current log</p>
-          </Card>
-          <Card>
-            <span className="eyebrow">Latest successful sync</span>
-            <strong>{when(items.find((item) => item.provider === "github")?.last_success_at ?? null)}</strong>
-          </Card>
-        </div>
-        <RepositoryLanguages evidence={evidence} unavailable={evidenceUnavailable} />
-        <div className="activity-source">
+            <span>Latest successful sync</span>
+            <time>{when(items.find((i) => i.provider === "github")?.last_success_at ?? null)}</time>
+          </div>
           {PROVIDERS.map((p) => (
             <Provider
               key={p.id}
@@ -391,6 +386,7 @@ export default function Integrations() {
             />
           ))}
         </div>
+        <RepositoryLanguages evidence={evidence} unavailable={evidenceUnavailable} />
       </div>
     </>
   );

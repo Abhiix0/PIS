@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { compareSnapshots, listSnapshots, type Snapshot, type SnapshotComparison } from "../api/v1";
 import { Button, Card, EmptyState, ErrorState, Loading, PageHeader } from "../components";
-import { friendly } from "./Dashboard";
+import { friendly } from "../api/friendly";
 
 export default function History() {
   const [items, setItems] = useState<Snapshot[] | null>(null);

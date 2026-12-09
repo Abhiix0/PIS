@@ -6,14 +6,14 @@ import {
   getMe,
   getProjects,
   getRecommendations,
-  type CareerRecommendation,
+  type Snapshot,
   type Integration,
   type Me,
-  type ProjectEvidence,
 } from "../api/v1";
 import { Badge, Button, Card, EmptyState, ErrorState, Loading } from "../components";
 import { ObservatoryTerrain } from "../components/ObservatoryArt";
-import { friendly } from "./Dashboard";
+import { friendly } from "../api/friendly";
+import { Resource, useResource } from "./Resource";
 import { useLatest } from "./useLatest";
 
 function GetStarted({ onGenerate, busy }: { onGenerate: () => void; busy: boolean }) {
@@ -131,7 +131,7 @@ function ObservatoryHero({
           </p>
         )}
       </div>
-      <ObservatoryTerrain />
+      <ObservatoryTerrain snapshot={Boolean(timestamp)} projects={projects} findings={findings} />
       <span className="field-note observatory-note" aria-hidden="true">
         Your current orbit.
         <br />
@@ -139,55 +139,14 @@ function ObservatoryHero({
         <br />
         Find the next step.
       </span>
-      {timestamp && (
-        <div className="terrain-label terrain-label--activity">
-          <strong>Snapshot</strong>
-          <small>Evidence collected</small>
-        </div>
-      )}
-      {projects !== undefined && (
-        <div className="terrain-label terrain-label--projects">
-          <strong>Projects</strong>
-          <small>{projects} submitted</small>
-        </div>
-      )}
-      {findings !== undefined && (
-        <div className="terrain-label terrain-label--skills">
-          <strong>Skills</strong>
-          <small>{findings} findings</small>
-        </div>
-      )}
     </section>
   );
 }
 
 export default function Overview({ profile }: { profile?: Me["profile"] } = {}) {
   const [latest, reload] = useLatest();
-  const [portfolio, setPortfolio] = useState<{
-    projects: ProjectEvidence[];
-    actions: CareerRecommendation[];
-    unavailable?: boolean;
-  }>({ projects: [], actions: [] });
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const portfolioKey = latest.s === "ready" ? latest.a.id : latest.s;
-  useEffect(() => {
-    let live = true;
-    Promise.all([getProjects(), getRecommendations()]).then(
-      ([projects, recommendations]) =>
-        live &&
-        setPortfolio({
-          projects: Array.isArray(projects) ? projects : [],
-          actions: Array.isArray(recommendations?.items)
-            ? recommendations.items.filter((item) => item.active)
-            : [],
-        }),
-      () => live && setPortfolio({ projects: [], actions: [], unavailable: true }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [portfolioKey]);
   async function generate() {
     setBusy(true);
     setFailure(null);
@@ -226,6 +185,26 @@ export default function Overview({ profile }: { profile?: Me["profile"] } = {}) 
         <EmptyState title="Complete your profile" hint={a.limitations.join(" ")} />
       </>
     );
+  return (
+    <SnapshotOverview key={a.id} a={a} profile={profile} busy={busy} failure={failure} generate={generate} />
+  );
+}
+
+function SnapshotOverview({
+  a,
+  profile,
+  busy,
+  failure,
+  generate,
+}: {
+  a: Snapshot;
+  profile?: Me["profile"];
+  busy: boolean;
+  failure: string | null;
+  generate: () => Promise<void>;
+}) {
+  const projects = useResource(getProjects);
+  const actions = useResource(getRecommendations);
   const signals = [
     [
       "ok",
@@ -253,7 +232,7 @@ export default function Overview({ profile }: { profile?: Me["profile"] } = {}) 
       <ObservatoryHero
         profile={profile}
         timestamp={a.generated_at}
-        projects={portfolio.unavailable ? undefined : portfolio.projects.length}
+        projects={projects.result.status === "ready" ? projects.result.data.length : undefined}
         findings={a.findings.length}
       />
       {failure && (
@@ -271,65 +250,67 @@ export default function Overview({ profile }: { profile?: Me["profile"] } = {}) 
           </li>
         ))}
       </ul>
-      {portfolio.unavailable ? (
-        <Card>
-          <p role="status">Project and action summaries are temporarily unavailable.</p>
+      <div className="grid two overview-panels">
+        <Card className="stack">
+          <span className="eyebrow">Project notebook</span>
+          <Resource source={projects} label="projects">
+            {(items) => (
+              <>
+                <h2>
+                  {items.length} submitted {items.length === 1 ? "project" : "projects"}
+                </h2>
+                <p>
+                  {items
+                    .slice(0, 3)
+                    .map((item) => item.title)
+                    .join(" · ") || "No project claims have been submitted yet."}
+                </p>
+              </>
+            )}
+          </Resource>
+          <Link className="inline-action" to="/projects">
+            Open project dossiers
+          </Link>
         </Card>
-      ) : (
-        <div className="grid two overview-panels">
-          <Card className="stack">
-            <span className="eyebrow">PROJECT NOTEBOOK</span>
-            <h2>
-              {portfolio.projects.length} submitted project{portfolio.projects.length === 1 ? "" : "s"}
-            </h2>
-            {portfolio.projects.length ? (
-              <p>
-                {portfolio.projects
-                  .slice(0, 3)
-                  .map((project) => project.title)
-                  .join(" · ")}
-              </p>
-            ) : (
-              <p>No project claims have been submitted yet.</p>
-            )}
-            <Link className="button-link" to="/projects">
-              Open project dossiers
-            </Link>
-          </Card>
-          <Card className="stack">
-            <span className="eyebrow">NEXT FIELD NOTES</span>
-            <h2>{portfolio.actions.length ? portfolio.actions[0]!.problem : "No active actions"}</h2>
-            {portfolio.actions.length ? (
-              <p>{portfolio.actions[0]!.action}</p>
-            ) : (
-              <p>Generate a fresh assessment after collecting evidence to see prioritized next steps.</p>
-            )}
-            <Link className="button-link" to="/insights">
-              Review insights and actions
-            </Link>
-          </Card>
-        </div>
-      )}
-      <Card className="stack">
-        <div className="row between">
-          <h2>Assessment snapshot</h2>
-          <Button onClick={() => void generate()} disabled={busy}>
-            {busy ? "Generating…" : "Generate new snapshot"}
-          </Button>
-        </div>
-        <p className="eyebrow">
-          Engine {a.engine_version} / Ruleset {a.ruleset_version}
-        </p>
-        <p>Unknown findings indicate insufficient evidence; they are not confirmed skill deficiencies.</p>
-        <p>
-          <Badge>{a.findings.length} skill findings</Badge>
-        </p>
-        {a.limitations.map((item) => (
-          <p className="muted" key={item}>
-            {item}
+        <Card className="stack">
+          <span className="eyebrow">Next action</span>
+          <Resource source={actions} label="recommendations">
+            {({ items }) => {
+              const first = items.find((item) => item.active);
+              return (
+                <>
+                  <h2>{first?.problem ?? "No active actions"}</h2>
+                  <p>
+                    {first?.action ??
+                      "Generate a fresh assessment after collecting evidence to see prioritized next steps."}
+                  </p>
+                </>
+              );
+            }}
+          </Resource>
+          <Link className="button-link" to="/plan">
+            Review insights and actions
+          </Link>
+        </Card>
+      </div>
+      <section className="snapshot-strip" aria-label="Assessment snapshot">
+        <div>
+          <strong>Assessment snapshot</strong>
+          <p className="muted">
+            Engine {a.engine_version} · Ruleset {a.ruleset_version} · {a.findings.length} skill findings
           </p>
-        ))}
-      </Card>
+        </div>
+        <Button variant="ghost" onClick={() => void generate()} disabled={busy}>
+          {busy ? "Generating…" : "Generate new snapshot"}
+        </Button>
+        <details>
+          <summary>Evidence limitations</summary>
+          <p>Unknown findings indicate insufficient evidence.</p>
+          {a.limitations.map((item) => (
+            <p key={item}>{item}</p>
+          ))}
+        </details>
+      </section>
     </>
   );
 }

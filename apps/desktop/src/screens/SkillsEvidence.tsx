@@ -20,7 +20,7 @@ import {
   type Skill,
 } from "../api/v1";
 import { Badge, Button, Card, ErrorState, Input, Loading, PageHeader, Select } from "../components";
-import { friendly } from "./Dashboard";
+import { friendly } from "../api/friendly";
 
 function publicReference(value: string | null) {
   try {

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { completeOnboarding, getDirections, putProfile, type Direction, type Me } from "../api/v1";
 import { Button, Card, Input, Loading, Select } from "../components";
 import { Telescope } from "../components/ObservatoryArt";
-import { friendly, validate } from "./Dashboard";
+import { friendly } from "../api/friendly";
+import { validate } from "./Dashboard";
 
 export default function Onboarding({ initial, onComplete }: { initial: Me; onComplete: (me: Me) => void }) {
   const [directions, setDirections] = useState<Direction[] | null>(null);

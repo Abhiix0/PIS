@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ApiError } from "../api/client";
+import { friendly } from "../api/friendly";
 import {
   getDeclarations,
   getDirections,
@@ -16,17 +16,6 @@ import {
   type ProjectEvidence,
 } from "../api/v1";
 import { Badge, Button, Card, ErrorState, Input, Loading, PageHeader, Select } from "../components";
-
-export const friendly = (e: unknown) =>
-  e instanceof ApiError
-    ? e.kind === "network" || e.kind === "timeout"
-      ? "Cannot reach the server. Check your connection and try again."
-      : e.status === 403
-        ? "You don't have permission to do that. Contact support if this is unexpected."
-        : e.status === 429
-          ? "Too many requests. Wait a moment and try again."
-          : `${e.message}${e.requestId ? ` (ref ${e.requestId})` : ""}`
-    : "Something went wrong.";
 
 // Mirrors the server's limits; the server remains the authority.
 export function validate(f: { display_name: string; graduation_year: string; cgpa: string }) {

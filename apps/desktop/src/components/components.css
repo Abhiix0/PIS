@@ -384,3 +384,15 @@ main h3 {
         display: none;
     }
 }
+summary {
+    cursor: pointer;
+}
+.inline-action {
+    color: var(--primary);
+    text-decoration-color: var(--border);
+    text-underline-offset: 4px;
+    font-weight: 500;
+}
+.inline-action:hover {
+    text-decoration-color: currentColor;
+}

@@ -15,7 +15,7 @@ import Onboarding from "./screens/Onboarding";
 import SkillsEvidence from "./screens/SkillsEvidence";
 import { getMe, type Me } from "./api/v1";
 import { SettingsIcon, SystemGear, Telescope } from "./components/ObservatoryArt";
-import { friendly } from "./screens/Dashboard";
+import { friendly } from "./api/friendly";
 
 function Status() {
   const { status } = useConnection();

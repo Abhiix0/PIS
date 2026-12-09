@@ -235,7 +235,7 @@
     color: var(--ok);
 }
 .observatory-hero {
-    min-height: clamp(380px, 39vw, 550px);
+    min-height: clamp(380px, 47vh, 460px);
     border: none;
     border-bottom: 1px solid var(--border);
     background-color: transparent;
@@ -243,27 +243,23 @@
 .observatory-copy {
     position: relative;
     z-index: 1;
-    padding: 10px clamp(8px, 2vw, 26px);
+    width: min(44%, 53ch);
+    padding: 8px 16px 90px;
 }
 .observatory-copy h1 {
-    max-width: 15ch;
-    margin: 12px 0;
+    margin: 8px 0;
+    font: 500 clamp(48px, 4.4vw, 64px)/1.01 var(--font-display);
     overflow-wrap: anywhere;
-    font-size: clamp(42px, 5.35vw, 76px);
-    font-weight: 500;
-    line-height: 1.01;
 }
 .observatory-copy p {
     margin: 10px 0 0;
     color: var(--muted);
 }
 .terrain-art {
-    position: absolute;
-    inset: auto 0 0 auto;
-    pointer-events: none;
+    display: block;
     width: 100%;
-    height: 84%;
-    bottom: 0;
+    height: 100%;
+    pointer-events: none;
 }
 .observatory-signals {
     display: flex;
@@ -289,17 +285,6 @@
 }
 .activity-layout .section-heading .field {
     max-width: 200px;
-}
-.observation-meter {
-    width: 100%;
-    height: 12px;
-}
-.observation-meter::-webkit-meter-bar {
-    background: var(--surface-raised);
-    border: 0;
-}
-.observation-meter::-webkit-meter-optimum-value {
-    background: var(--ok);
 }
 .project-toolbar {
     display: grid;
@@ -410,28 +395,16 @@
 .terrain-label {
     position: absolute;
     display: grid;
-    min-width: 118px;
-    color: var(--text);
-    background: #161615;
+    transform: translate(-50%, -100%);
+    padding: 4px 9px;
+    line-height: 1.25;
+    background: var(--surface-dark);
     border: 1px solid #746856;
-    padding: 6px 10px;
     font-size: 13px;
 }
 .terrain-label small {
     color: var(--ok);
     font: 12px/1.4 var(--font-mono);
-}
-.terrain-label--activity {
-    left: 15%;
-    top: 53%;
-}
-.terrain-label--projects {
-    left: 62%;
-    top: 34%;
-}
-.terrain-label--skills {
-    right: 10%;
-    top: 55%;
 }
 .observatory-signals li {
     display: flex;
@@ -452,11 +425,6 @@
     display: grid;
     gap: 8px;
 }
-.activity-side .card > strong {
-    display: block;
-    margin-top: 8px;
-    font: 500 clamp(17px, 2.2vw, 28px)/1.2 var(--font-display);
-}
 .activity-plot,
 .language-panel,
 .project-dossier {
@@ -473,9 +441,6 @@
 .activity-plot .timeline-entry > div {
     width: 100%;
 }
-.activity-plot .observation-meter {
-    height: 19px;
-}
 .language-observations > li {
     padding: 8px 0;
     border-bottom: 1px solid var(--border);
@@ -483,12 +448,6 @@
 .language-observations small {
     color: var(--ok);
     font-family: var(--font-mono);
-}
-.activity-source .card {
-    gap: 10px;
-}
-.activity-source .card > p {
-    font-size: var(--fs-sm);
 }
 .project-identity {
     width: 100%;
@@ -735,9 +694,6 @@
     border-radius: var(--radius-sm);
     color: var(--text);
 }
-.activity-side .card > .eyebrow + strong {
-    font-variant-numeric: tabular-nums;
-}
 .constellation-panel,
 .snapshot-timeline {
     background-image:
@@ -755,6 +711,73 @@
 }
 .growth-areas li {
     color: var(--accent);
+}
+.terrain-plate {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 88%;
+    height: 80%;
+}
+.overview-panels .card {
+    align-content: start;
+    justify-items: start;
+    gap: 8px;
+}
+.snapshot-strip {
+    display: flex;
+    align-items: center;
+    gap: 12px 24px;
+    flex-wrap: wrap;
+    padding-block: 12px;
+    border-block: 1px solid var(--border);
+}
+.snapshot-strip p {
+    margin: 2px 0;
+    font: 12px/1.6 var(--font-mono);
+}
+.snapshot-strip details {
+    margin-left: auto;
+    max-width: 65ch;
+}
+.activity-plot .section-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 12px;
+}
+.activity-plot .timeline-entry {
+    border-bottom: 1px solid var(--border);
+}
+.activity-plot time,
+.language-observations time,
+.collection-meta {
+    font: 12px/1.5 var(--font-mono);
+}
+.collection-meta {
+    display: grid;
+    grid-template-columns: minmax(95px, 1fr) auto;
+    gap: 7px 12px;
+    padding: 14px;
+    background: var(--surface-dark);
+    border-block: 1px solid var(--border);
+}
+.collection-meta span {
+    color: var(--muted);
+}
+.connection-config {
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+    font-size: 14px;
+}
+.connection-config[open] > * + * {
+    margin-top: 10px;
+}
+.language-panel {
+    grid-column: 1/-1;
+}
+.language-observations {
+    width: 100%;
 }
 @media (max-width: 760px) {
     .onboarding-layout {

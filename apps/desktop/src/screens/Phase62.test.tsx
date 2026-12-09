@@ -111,7 +111,15 @@ const snapshot: Snapshot = {
 it("Overview states coverage and what the assessment cannot establish", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => Response.json(snapshot)),
+    vi.fn(async (url) =>
+      Response.json(
+        String(url).endsWith("/projects")
+          ? []
+          : String(url).includes("/recommendations")
+            ? { items: [] }
+            : snapshot,
+      ),
+    ),
   );
   render(
     <MemoryRouter>
@@ -123,7 +131,15 @@ it("Overview states coverage and what the assessment cannot establish", async ()
 
 it("the run button is reachable by keyboard and activates with Enter", async () => {
   const f = vi.fn(async (_u: string, init?: RequestInit) =>
-    init?.method === "POST" ? Response.json(snapshot, { status: 201 }) : Response.json(snapshot),
+    init?.method === "POST"
+      ? Response.json(snapshot, { status: 201 })
+      : Response.json(
+          String(_u).endsWith("/projects")
+            ? []
+            : String(_u).includes("/recommendations")
+              ? { items: [] }
+              : snapshot,
+        ),
   );
   vi.stubGlobal("fetch", f);
   render(
